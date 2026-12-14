@@ -2,38 +2,56 @@
 
 This document defines what a correct answer is. Every implementation (the oracle and every candidate) must return the same answers for the same inputs. It says nothing about how to compute them fast: zones, weight classes and precomputed tables are implementation details and live elsewhere.
 
-All quantities are integers: grams, centimetres, cents (BRL), days. Times are instants in UTC; local dates and times come from IANA time zones.
+Nothing here is specific to one country. What changes between countries is isolated in a **country adapter** (section 1). Brazil is the first adapter and is used in the examples.
+
+All quantities are integers: grams, centimetres, minor currency units (cents), days. Times are instants in UTC; local dates and times come from IANA time zones.
 
 ## 1. Geography
 
-### CEP
+### Postal codes and postal keys
 
-A CEP is an 8-digit postal code, handled as an integer from `0` to `99_999_999`. Leading zeros are not significant (`01310-100` is `1310100`). A **CEP range** is a closed interval `[start, end]`.
+Carriers price by ranges or prefixes of postal codes. To treat every country the same way, each postal code is turned into a **postal key**: an integer such that the order of keys matches the order of postal codes. A **postal range** is a closed interval of keys `[start, end]`. A prefix is also a range.
 
-### Municipality
+The country adapter defines:
+
+- `normalize(raw) → code`: canonical form, or an error if the code is malformed;
+- `encode(code) → key`: order-preserving integer.
+
+Two encodings cover most countries:
+
+- **Numeric codes** (Brazil, Portugal, Germany, US): remove separators and read the digits as an integer. Brazil: `01310-100` → `1310100`. Portugal: `4000-123` → `4000123`.
+- **Alphanumeric codes** (UK, Canada, Netherlands): uppercase, remove spaces, right-pad to the country's maximum length with `0`, and read the result as a base-36 number (`0`–`9` = 0–9, `A`–`Z` = 10–35). A prefix `P` covers the range from `P` padded with `0` to `P` padded with `Z`.
+
+Where only part of a code is hierarchical (Ireland's Eircode: only the first three characters), the adapter encodes that part only.
+
+### Administrative areas
+
+Areas form a tree whose root is the country. Depth varies by country.
 
 | Field | Notes |
 |---|---|
-| `ibge_code` | 7-digit IBGE code, the key |
-| `state` | two-letter state code (UF) |
-| `time_zone` | IANA name, e.g. `America/Sao_Paulo`, `America/Manaus` |
-| `cep_ranges` | one or more CEP ranges |
+| `id` | Brazil: state code (UF) for states, 7-digit IBGE code for municipalities |
+| `parent` | empty for the root |
+| `time_zone` | IANA name, optional. An area without one takes its nearest ancestor's |
+| `postal_ranges` | leaves only |
 
-Every CEP belongs to **at most one** municipality. A CEP that belongs to none does not exist; asking for it is an error, not "undeliverable".
+Brazil: country > state > municipality. Portugal would be country > district > municipality (concelho).
+
+Every postal key belongs to **at most one** leaf. A key that belongs to none does not exist; asking for it is an error, not "undeliverable". The leaf containing the destination key is the **destination area**.
 
 ## 2. Calendars
 
 ### Holidays
 
-A holiday is `(date, scope)`, where scope is `national`, a state (`UF`) or a municipality (`ibge_code`). A date is a **holiday at municipality M** if it is a national holiday, a holiday of M's state, or a holiday of M.
+A holiday is `(date, area)`, attached to any node of the tree. A date is a **holiday at leaf M** if it is attached to M or to any of M's ancestors. In Brazil this gives the national, state and municipal layers.
 
 ### Location business day
 
-A date is a business day for location L if its weekday is in L's `working_weekdays` and it is not a holiday at L's municipality.
+A date is a business day for location L if its weekday is in L's `working_weekdays` and it is not a holiday at L's area.
 
 ### Carrier working day
 
-Each carrier service has `working_weekdays` (for most, Monday to Friday; some include Saturday). A date is a **carrier working day** if its weekday is in that set and it is not a national holiday.
+Each carrier service has `working_weekdays` (usually Monday to Friday; some include Saturday, and some countries rest on Friday and Saturday). A date is a **carrier working day** if its weekday is in that set and it is not a holiday attached to the root (a national holiday).
 
 ## 3. Locations
 
@@ -43,7 +61,7 @@ Anywhere that ships an order: a distribution centre, a store that ships (ship-fr
 |---|---|
 | `id` | |
 | `kind` | `dc`, `store` or `seller`. Informational only |
-| `municipality` | gives its state and time zone |
+| `area` | a leaf; gives its holidays and time zone |
 | `working_weekdays` | e.g. Monday to Saturday |
 | `cutoff` | local time of day. Orders at or after it start counting from the next business day |
 | `handling_days` | business days between the start day and handing the parcel to the carrier. May be 0 |
@@ -62,7 +80,9 @@ A carrier offers one or more services (e.g. "standard" and "express"). Each serv
 | `method` | the delivery method shown to the shopper: `same_day`, `express` or `standard` |
 | `working_weekdays` | see carrier working day |
 | `cubic_divisor` | cm³ per kg used for cubic weight, e.g. 6000 |
-| `restricted` | CEP ranges where the service does not deliver, whatever the rate table says |
+| `restricted` | postal ranges where the service does not deliver, whatever the rate table says |
+
+All services in a dataset quote prices in one currency. A dataset that mixes currencies is rejected.
 
 ### Rate table
 
@@ -72,12 +92,12 @@ Each row is:
 
 | Field | Notes |
 |---|---|
-| `cep_start`, `cep_end` | closed CEP range |
+| `key_start`, `key_end` | closed postal range |
 | `weight_min`, `weight_max` | grams, half-open `(weight_min, weight_max]`; the first band starts at 0 |
-| `price` | cents |
+| `price` | minor currency units |
 | `transit_days` | carrier working days. May be 0 (delivered on the dispatch day) |
 
-Rows of one table must not overlap: for any CEP and weight there is at most one row. A table that breaks this is invalid and is rejected when loaded. A CEP or weight with no matching row is not served.
+Rows of one table must not overlap: for any key and weight there is at most one row. A table that breaks this is invalid and is rejected when loaded. A key or weight with no matching row is not served.
 
 ## 5. SKUs and stock
 
@@ -93,12 +113,12 @@ Rows of one table must not overlap: for any CEP and weight there is at most one 
 
 ## 6. Delivery options
 
-Given a SKU, a destination CEP `c` (in municipality `M`) and an instant `now`, a **delivery option** exists for every pair (location L, service S) where:
+Given a SKU, a destination postal key `k` (in destination area `M`) and an instant `now`, a **delivery option** exists for every pair (location L, service S) where:
 
 1. L has stock of the SKU;
 2. S has a rate table for origin L;
-3. `c` is not in any of S's `restricted` ranges;
-4. the table has a row covering `c` and the billable weight for S.
+3. `k` is not in any of S's `restricted` ranges;
+4. the table has a row covering `k` and the billable weight for S.
 
 ### Delivery date
 
@@ -110,7 +130,7 @@ Given a SKU, a destination CEP `c` (in municipality `M`) and an instant `now`, a
 
 "Move forward n days" means take the next qualifying day, n times. With n = 0 the day does not change.
 
-Destination holidays only affect the last day: a parcel in transit is not delayed by a holiday in a town it passes through.
+Holidays at the destination only affect the last day: a parcel in transit is not delayed by a holiday in a town it passes through.
 
 ## 7. The promise
 
@@ -127,9 +147,9 @@ A method with no options is absent from the promise.
 
 ### Tier
 
-The **tier** of a delivery date is the number of calendar days between `now`'s date in the **destination's** time zone and the delivery date: 0 is "today", 1 is "tomorrow", and so on. Tiers from 10 on are reported as `10` ("10 or more days").
+The **tier** of a delivery date is the number of calendar days between `now`'s date in the **destination area's** time zone and the delivery date: 0 is "today", 1 is "tomorrow", and so on. Tiers from 10 on are reported as `10` ("10 or more days").
 
-The SKU's **best tier** for the CEP is the smallest tier across its methods. A SKU with no options is **undeliverable** to that CEP.
+The SKU's **best tier** for the destination is the smallest tier across its methods. A SKU with no options is **undeliverable** there.
 
 ### Time dependence
 
@@ -142,7 +162,7 @@ The query a listing or search page sends:
 | Input | Notes |
 |---|---|
 | `skus` | ordered list of candidate SKUs, as returned by search or category browsing (relevance order) |
-| `cep`, `now` | |
+| `postal_code`, `now` | the raw code; the country adapter normalizes and encodes it |
 | `max_tier` | optional: keep only SKUs whose best tier is ≤ this |
 | `methods` | optional: keep only SKUs with at least one of these methods (the best tier is then taken over these methods only) |
 | `sort` | `relevance` (input order) or `fastest` (best tier ascending, then input order) |
@@ -164,10 +184,11 @@ Phase 4 replaces `transit_days` with a value learned from delivery history (a qu
 
 - Carts, quantities above 1, splitting an order across locations
 - Pickup points and scheduled delivery
+- Delivery areas drawn as a radius or polygon instead of postal ranges (see the open questions in `PLAN.md`)
 - Carrier capacity, location capacity, stock reservations
 - Freight price rules (free shipping, discounts); price is only a tie-break here
 
-## Worked example
+## Worked example (Brazil)
 
 `now` is Monday 2027-03-08, 10:00 in `America/Sao_Paulo`. A DC in São Paulo works Monday to Friday, cutoff 14:00, `handling_days` 1. A standard service works Monday to Friday, and its row for the destination has `transit_days` 2. No holidays.
 

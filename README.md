@@ -2,7 +2,7 @@
 
 A study project: what is the fastest way to answer "can this product reach this postal code, and by when?" for millions of products and every region of a country, fast enough to filter and sort product listings and search results?
 
-Brazil first, with fully synthetic data.
+The core is country-agnostic; Brazil is the first country, with fully synthetic data.
 
 ## The problem
 

@@ -2,29 +2,31 @@
 
 ## Goal
 
-Find, by measurement, the best-performing way to compute delivery promises (delivery methods and estimated dates) for a very large catalog and every region of a country, so they can be used to **filter and sort product listings and search results**. Brazil first. Everything is synthetic.
+Find, by measurement, the best-performing way to compute delivery promises (delivery methods and estimated dates) for a very large catalog and every region of a country, so they can be used to **filter and sort product listings and search results**. Everything is synthetic.
+
+The core is **country-agnostic**: what differs between countries (postal code format, administrative areas, holidays, time zones) sits behind a country adapter. Brazil is the first adapter; a second, small country (Portugal) is added later to prove the core does not depend on Brazil.
 
 This is a learning project. The output is code, a reproducible benchmark and a report. It is not a product.
 
 ## The question
 
-Given a postal code (CEP) and a product query (category, search term), return the products that can be delivered there, with their fastest delivery tier, fast enough to serve a listing page. Keep it fresh when stock changes, and cheap to rebuild when carrier tables change.
+Given a postal code and a product query (category, search term), return the products that can be delivered there, with their fastest delivery tier, fast enough to serve a listing page. Keep it fresh when stock changes, and cheap to rebuild when carrier tables change.
 
 ## Domain model (summary)
 
 Full spec in `docs/domain.md` (P0-1).
 
 - **Location**: anywhere that ships: distribution centers, stores (ship-from-store), marketplace sellers. Each has a handling time, a cutoff time and a calendar.
-- **Carrier rate table**: rows of `(CEP range, weight band) → price, transit days`, per origin and service. Real tables have tens of thousands of rows; each carrier slices CEPs differently.
-- **Calendar**: business days, national, state and municipal holidays, carrier-specific non-working days.
+- **Carrier rate table**: rows of `(postal range, weight band) → price, transit days`, per origin and service. Postal codes become order-preserving integer keys, so ranges and prefixes are intervals in any country. Real tables have tens of thousands of rows; each carrier slices the country differently.
+- **Calendar**: business days, holidays attached to any level of the administrative area tree (in Brazil: national, state, municipal), carrier-specific non-working days.
 - **SKU**: weight and dimensions (weight class), and stock per location.
-- **Promise**: for a SKU and a CEP, the best delivery method over all locations with stock, as a date and as a **tier** (same day, 1 day, 2 days, ... 10+ days).
+- **Promise**: for a SKU and a postal code, the best delivery method over all locations with stock, as a date and as a **tier** (same day, 1 day, 2 days, ... 10+ days).
 
 ## The core idea to test
 
-The product × CEP matrix is too big to build. Split it by how fast each part changes:
+The product × postal code matrix is too big to build. Split it by how fast each part changes:
 
-1. **CEP → zone.** Overlay the CEP ranges of every rate table. The resulting elementary intervals are zones where no table changes its answer. Changes almost never.
+1. **Postal key → zone.** Overlay the postal ranges of every rate table. The resulting elementary intervals are zones where no table changes its answer. Changes almost never.
 2. **(location, zone, weight class) → tier and methods.** Precomputed from the rate tables and calendar (deterministic), or from delivery history (statistical). Changes when tables or calendars change.
 3. **SKU → locations with stock.** Sparse, changes all the time.
 
@@ -38,16 +40,17 @@ Both promise types end up in the same table (2), so the query side does not care
 |---|---|---|
 | **0. Oracle** | Compute every promise directly from raw tables, slowly. Ground truth for correctness. | Speed, by design |
 | **A. Fully materialized** | Each product document in the search index carries `zone:tier` tokens. | Index size; a rate table change means reindexing everything |
-| **B. Query-time expansion** | Each product carries only `locations_with_stock`. The query turns the CEP into "locations serving this zone within X days" and filters on that. | Large filter clauses when there are many locations |
+| **B. Query-time expansion** | Each product carries only `locations_with_stock`. The query turns the postal code into "locations serving this zone within X days" and filters on that. | Large filter clauses when there are many locations |
 | **C. Bitmap sidecar** | A dedicated service holds Roaring bitmaps (stock per SKU, serving locations per zone and tier) and filters or post-filters search results. | Pagination and facet counts across two systems |
 
-C is written in both **Rust and Go** from the same spec. The benchmark picks the language as well as the architecture. Every candidate must match the oracle on a sampled set of (SKU, CEP) pairs, 100%.
+C is written in both **Rust and Go** from the same spec. The benchmark picks the language as well as the architecture. Every candidate must match the oracle on a sampled set of (SKU, postal code) pairs, 100%.
 
 ## Synthetic data
 
-- **Geography**: real IBGE municipality list (public: coordinates, state, population) with invented, hierarchical CEP ranges.
+- **Geography (Brazil)**: real IBGE municipality list (public: coordinates, state, population) with invented, hierarchical CEP ranges.
+- **Geography (Portugal, later)**: real district and municipality list with invented postal ranges, at a small scale, to check portability.
 - **Network**: DCs, ship-from-store locations and marketplace sellers.
-- **Carriers**: around 8, with different CEP granularity, restricted areas, cutoffs and calendars.
+- **Carriers**: around 8, with different postal range granularity, restricted areas, cutoffs and calendars.
 - **Catalog and stock**: weight classes, skewed stock distribution, a stream of stock events.
 - **Delivery history**: generated with noise and delays, to train the statistical promise.
 - **Scales**: S (10k SKUs, 5 locations), M (1M SKUs, 50 locations), L (10M variants, 500 locations).
@@ -66,7 +69,7 @@ Written in `docs/benchmark-protocol.md` and committed before any candidate runs.
 
 | Phase | Outcome |
 |---|---|
-| 0. Spec and oracle | Domain spec, calendar, CEP zones, reference implementation, golden tests |
+| 0. Spec and oracle | Domain spec, calendar, postal zones, reference implementation, golden tests |
 | 1. Synthetic data | Generator for all scales, with a data card |
 | 2. Harness and protocol | Workloads, measurement harness, frozen criteria |
 | 3. Candidates | A, B, C (Rust and Go), all checked against the oracle |
@@ -77,14 +80,16 @@ Written in `docs/benchmark-protocol.md` and committed before any candidate runs.
 
 - [x] P0-1: Domain spec (`docs/domain.md`)
 - [ ] P0-2: Business-day calendar and delivery date arithmetic
-- [ ] P0-3: CEP zones from overlapping rate tables
-- [ ] P0-4: Reference oracle: promise for one (SKU, CEP), and brute-force listing filter
+- [ ] P0-3: Postal zones from overlapping rate tables
+- [ ] P0-4: Reference oracle: promise for one (SKU, postal code), and brute-force listing filter
 - [ ] P0-5: Golden test cases written by hand
+- [ ] P0-6: Country adapter interface, with the Brazil adapter
 
 The oracle and the data generator are in Python (uv). They only need to be correct and readable; speed is the candidates' job.
 
 ## Open questions
 
 - Which open-source search engine hosts A and B (OpenSearch, Typesense, Meilisearch, Tantivy)? Decided in Phase 2.
-- Pickup points (search by radius) are left out for now.
+- Pickup points are left out for now.
+- Delivery areas drawn as a radius or polygon (same-day, quick commerce, countries without useful postal codes) need a geographic key such as H3 cells instead of postal ranges. The zone idea still holds (a set of keys where no table changes its answer), only the lookup changes from intervals to a hash by cell. Out of scope until the postal version is measured.
 - How to compare deterministic and statistical promises for accuracy, not only speed (needs a held-out slice of synthetic history).
