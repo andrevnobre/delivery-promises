@@ -75,7 +75,7 @@ Written in `docs/benchmark-protocol.md` and committed before any candidate runs.
 
 ## Phase 0 tasks
 
-- [ ] P0-1: Domain spec (`docs/domain.md`)
+- [x] P0-1: Domain spec (`docs/domain.md`)
 - [ ] P0-2: Business-day calendar and delivery date arithmetic
 - [ ] P0-3: CEP zones from overlapping rate tables
 - [ ] P0-4: Reference oracle: promise for one (SKU, CEP), and brute-force listing filter
