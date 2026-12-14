@@ -47,7 +47,7 @@ C is written in both **Rust and Go** from the same spec. The benchmark picks the
 
 ## Synthetic data
 
-- **Geography (Brazil)**: real IBGE municipality list (public: coordinates, state, population) with invented, hierarchical CEP ranges.
+- **Geography (Brazil)**: real IBGE municipality list (public: coordinates, state, population) with invented, hierarchical CEP ranges. Each municipality gets a share of its state's CEP block proportional to its population (decided 2026-12-14), so CEP density looks like the real one without using real CEP data.
 - **Geography (Portugal, later)**: real district and municipality list with invented postal ranges, at a small scale, to check portability.
 - **Network**: DCs, ship-from-store locations and marketplace sellers.
 - **Carriers**: around 8, with different postal range granularity, restricted areas, cutoffs and calendars.
@@ -84,6 +84,16 @@ Written in `docs/benchmark-protocol.md` and committed before any candidate runs.
 - [x] P0-4: Reference oracle: promise for one (SKU, postal code), and brute-force listing filter
 - [x] P0-5: Golden test cases written by hand
 - [x] P0-6: Country adapter interface, with the Brazil adapter
+
+## Phase 1 tasks
+
+- [ ] P1-1: Geography: municipalities and CEP ranges (#7)
+- [ ] P1-2: Holidays (#8)
+- [ ] P1-3: Fulfilment network (#9)
+- [ ] P1-4: Carriers, services and rate tables (#10)
+- [ ] P1-5: Catalog and stock, with a stock event stream (#11)
+- [ ] P1-6: Delivery history (#12)
+- [ ] P1-7: Output format, data card and validation (#13)
 
 The oracle and the data generator are in Python (uv). They only need to be correct and readable; speed is the candidates' job.
 
