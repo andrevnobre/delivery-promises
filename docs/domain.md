@@ -79,6 +79,7 @@ A carrier offers one or more services (e.g. "standard" and "express"). Each serv
 |---|---|
 | `id` | |
 | `carrier` | |
+| `currency` | ISO 4217 code of its prices |
 | `method` | the delivery method shown to the shopper: `same_day`, `express` or `standard` |
 | `working_weekdays` | see carrier working day |
 | `cubic_divisor` | cm³ per kg used for cubic weight, e.g. 6000 |
@@ -172,9 +173,11 @@ The query a listing or search page sends:
 
 Output:
 
-- the page: for each SKU, its best tier and, per method, tier and price;
+- the page: for each SKU, its best tier and, per method, tier and price (only the methods in `methods`, when it is set);
 - `total`: how many SKUs pass the filters;
 - `tier_counts`: for each tier 0 to 10, how many of the SKUs that pass the `methods` filter (ignoring `max_tier`) have that best tier. This is what feeds a filter like "arrives tomorrow (1,240)".
+
+A candidate list that repeats a SKU, or names one that does not exist, is an error.
 
 Undeliverable SKUs never appear in the output when `max_tier` or `methods` is set. Without either, they stay, with no tier, after every deliverable SKU when sorting by `fastest`.
 
