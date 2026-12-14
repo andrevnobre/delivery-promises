@@ -20,7 +20,9 @@ The country adapter defines:
 Two encodings cover most countries:
 
 - **Numeric codes** (Brazil, Portugal, Germany, US): remove separators and read the digits as an integer. Brazil: `01310-100` → `1310100`. Portugal: `4000-123` → `4000123`.
-- **Alphanumeric codes** (UK, Canada, Netherlands): uppercase, remove spaces, right-pad to the country's maximum length with `0`, and read the result as a base-36 number (`0`–`9` = 0–9, `A`–`Z` = 10–35). A prefix `P` covers the range from `P` padded with `0` to `P` padded with `Z`.
+- **Alphanumeric codes** (UK, Canada, Netherlands): uppercase, right-pad to the country's maximum length with a padding symbol, and read the result as a base-37 number: padding = 0, `0`–`9` = 1–10, `A`–`Z` = 11–36. The padding symbol must sort below `0`: padding with `0` would give `W1` and `W10` the same key. A prefix `P` covers the range from `P` padded with the padding symbol to `P` padded with `Z`.
+
+  Where the code has parts of variable length, the adapter pads each part to a fixed width before encoding, so the hierarchy survives. UK example: the outward code (2 to 4 characters) is padded to 4, then the inward code (3) follows.
 
 Where only part of a code is hierarchical (Ireland's Eircode: only the first three characters), the adapter encodes that part only.
 
