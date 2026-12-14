@@ -87,8 +87,8 @@ Written in `docs/benchmark-protocol.md` and committed before any candidate runs.
 
 ## Phase 1 tasks
 
-- [ ] P1-1: Geography: municipalities and CEP ranges (#7)
-- [ ] P1-2: Holidays (#8)
+- [x] P1-1: Geography: municipalities and CEP ranges (#7)
+- [x] P1-2: Holidays (#8)
 - [ ] P1-3: Fulfilment network (#9)
 - [ ] P1-4: Carriers, services and rate tables (#10)
 - [ ] P1-5: Catalog and stock, with a stock event stream (#11)
