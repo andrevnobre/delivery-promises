@@ -80,3 +80,16 @@ def test_errors(ds, case):
             promise(ds, case["sku"], case["postal_code"], datetime.fromisoformat(case["now"]))
         else:
             run_listing(ds, case["query"])
+
+
+def test_overlapping_rows_are_rejected():
+    from promise_ref.dataset import InvalidDataset
+
+    doc = json.loads((GOLDEN / CASES["dataset"]).read_text())
+    rows = doc["rate_tables"][0]["rows"]
+    rows.append({**rows[0], "from": "05000000", "to": "05000000", "weight_min": 500, "weight_max": 700})
+    with pytest.raises(InvalidDataset, match="overlap"):
+        from_json(doc)
+    # Same keys, touching weight bands: fine.
+    rows[-1] = {**rows[0], "weight_min": 5000, "weight_max": 9000}
+    from_json(doc)

@@ -29,6 +29,13 @@ class Holidays:
         """Attached to the leaf or to any of its ancestors."""
         return any(day in self._by_area.get(a, ()) for a in self.tree.ancestors_and_self(leaf))
 
+    def dates_at(self, leaf: str) -> frozenset[date]:
+        """Every holiday at the leaf: its own and its ancestors'."""
+        days: set[date] = set()
+        for a in self.tree.ancestors_and_self(leaf):
+            days |= self._by_area.get(a, set())
+        return frozenset(days)
+
     def is_national(self, day: date) -> bool:
         return day in self._by_area.get(self.tree.root.id, ())
 

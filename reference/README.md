@@ -15,6 +15,9 @@ uv run pytest -q
 | `model.py` | 3–5: locations, services, rate tables, SKUs, billable weight |
 | `calendar.py` | 2, 6, 7: holidays, business days, the five-step delivery date, tier |
 | `dataset.py` | the JSON dataset format, loading and validation |
+| `zones.py` | postal zones (not used by the oracle): sweep, signatures, lookup; see [docs/zones.md](../docs/zones.md) |
 | `oracle.py` | 6–8: delivery options, best option per method, promise, listing query |
 
 The golden cases in [`../golden`](../golden) run with the rest of the tests (`tests/test_golden.py`).
+
+`scripts/zone_count.py` runs the toy zone measurement reported in docs/zones.md.

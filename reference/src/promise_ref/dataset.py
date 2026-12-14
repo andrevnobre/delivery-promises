@@ -54,11 +54,14 @@ class Dataset:
                 raise InvalidDataset(f"rate table for unknown service {service}")
             if origin not in self.locations:
                 raise InvalidDataset(f"rate table from unknown location {origin}")
-            rows = table.rows
+            # Sorted by start key, a row can only overlap rows that start before it ends.
+            rows = sorted(table.rows, key=lambda r: r.keys.start)
             for i, a in enumerate(rows):
                 if not (0 <= a.weight_min < a.weight_max) or a.transit_days < 0 or a.price < 0:
                     raise InvalidDataset(f"rate table {service}/{origin}: invalid row {a}")
                 for b in rows[i + 1 :]:
+                    if b.keys.start > a.keys.end:
+                        break
                     if a.overlaps(b):
                         raise InvalidDataset(f"rate table {service}/{origin}: rows overlap: {a} and {b}")
         for sku, location in self.stock:

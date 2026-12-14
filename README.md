@@ -20,7 +20,7 @@ This repo tries a few ways to split the problem along those lines, implements th
 
 ## Status
 
-Phase 0: domain spec and a slow, correct reference implementation. See [PLAN.md](PLAN.md).
+Phase 0 is done: domain spec, a slow and correct reference implementation, hand-written golden cases and postal zones. Next is Phase 1, the synthetic data generator. See [PLAN.md](PLAN.md).
 
 ## License
 

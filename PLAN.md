@@ -80,7 +80,7 @@ Written in `docs/benchmark-protocol.md` and committed before any candidate runs.
 
 - [x] P0-1: Domain spec (`docs/domain.md`)
 - [x] P0-2: Business-day calendar and delivery date arithmetic
-- [ ] P0-3: Postal zones from overlapping rate tables
+- [x] P0-3: Postal zones from overlapping rate tables
 - [x] P0-4: Reference oracle: promise for one (SKU, postal code), and brute-force listing filter
 - [x] P0-5: Golden test cases written by hand
 - [x] P0-6: Country adapter interface, with the Brazil adapter
