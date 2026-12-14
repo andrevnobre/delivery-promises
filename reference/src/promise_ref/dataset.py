@@ -59,7 +59,8 @@ class Dataset:
             for i, a in enumerate(rows):
                 if not (0 <= a.weight_min < a.weight_max) or a.transit_days < 0 or a.price < 0:
                     raise InvalidDataset(f"rate table {service}/{origin}: invalid row {a}")
-                for b in rows[i + 1 :]:
+                for j in range(i + 1, len(rows)):  # indices, not a slice: a slice copies the rest each time
+                    b = rows[j]
                     if b.keys.start > a.keys.end:
                         break
                     if a.overlaps(b):

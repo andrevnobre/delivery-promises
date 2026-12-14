@@ -18,7 +18,7 @@ class Method(StrEnum):
     STANDARD = "standard"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Location:
     id: str
     kind: str  # dc, store or seller; informational only
@@ -29,7 +29,7 @@ class Location:
     priority: int = 0
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Service:
     id: str
     carrier: str
@@ -40,7 +40,7 @@ class Service:
     restricted: tuple[PostalRange, ...] = ()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class RateRow:
     keys: PostalRange
     weight_min: int  # grams, exclusive
@@ -57,14 +57,14 @@ class RateRow:
         )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class RateTable:
     service: str
     origin: str  # location id
     rows: tuple[RateRow, ...]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Sku:
     id: str
     weight: int  # grams

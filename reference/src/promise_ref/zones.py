@@ -26,10 +26,12 @@ from datetime import date
 
 from .dataset import Dataset
 
-# What a key "sees" in one rate table: (service, origin, weight_min, weight_max, price, transit_days).
-RowView = tuple[str, str, int, int, int, int]
+# What a key "sees" in one rate table: the bands of every row covering it,
+# as sorted (weight_min, weight_max, price, transit_days).
+Band = tuple[int, int, int, int]
+TableView = tuple[str, str, tuple[Band, ...]]  # (service, origin, bands)
 AreaClass = tuple[str, frozenset[date]]  # (time zone, holidays at the leaf)
-Signature = tuple[AreaClass | None, frozenset[RowView]]
+Signature = tuple[AreaClass | None, frozenset[TableView]]
 
 
 @dataclass
@@ -61,57 +63,85 @@ def signature_at(ds: Dataset, key: int, include_area: bool = True) -> Signature 
     if leaf is None:
         return None
     restricted = {s.id for s in ds.services.values() if any(key in r for r in s.restricted)}
-    rows = frozenset(
-        (t.service, t.origin, r.weight_min, r.weight_max, r.price, r.transit_days)
-        for t in ds.tables.values()
-        if t.service not in restricted
-        for r in t.rows
-        if key in r.keys
-    )
-    return (area_class(ds, leaf) if include_area else None, rows)
+    views = []
+    for t in ds.tables.values():
+        if t.service in restricted:
+            continue
+        bands = tuple(sorted((r.weight_min, r.weight_max, r.price, r.transit_days) for r in t.rows if key in r.keys))
+        if bands:
+            views.append((t.service, t.origin, bands))
+    return (area_class(ds, leaf) if include_area else None, frozenset(views))
 
 
 def build_zones(ds: Dataset, include_area: bool = True) -> ZoneMap:
-    """Sweep over every range boundary, keeping the set of things active at each point."""
-    # Every range contributes "add at start" and "remove at end + 1".
-    events: dict[int, list[tuple[int, object]]] = defaultdict(list)
+    """Sweep over every range boundary, keeping what is active at each point.
 
-    def add(start: int, end: int, item: object) -> None:
-        events[start].append((+1, item))
-        events[end + 1].append((-1, item))
+    Per rate table, the multiset of bands covering the current point is kept and
+    only re-read for tables touched at that point, so the cost grows with the
+    number of boundaries, not with (intervals × rows).
+    """
+    # Events at each point: ranges that start there (+1) and ranges that ended just before (-1).
+    events: dict[int, list[tuple[int, str, object]]] = defaultdict(list)
+
+    def add(start: int, end: int, kind: str, item: object) -> None:
+        events[start].append((+1, kind, item))
+        events[end + 1].append((-1, kind, item))
 
     for area in ds.tree.areas.values():
         for r in area.postal_ranges:
-            add(r.start, r.end, ("area", area.id))
+            add(r.start, r.end, "area", area.id)
     for svc in ds.services.values():
         for r in svc.restricted:
-            add(r.start, r.end, ("restricted", svc.id))
-    for t in ds.tables.values():
+            add(r.start, r.end, "restricted", svc.id)
+    tables = list(ds.tables.values())
+    for i, t in enumerate(tables):
         for r in t.rows:
-            add(r.keys.start, r.keys.end, ("row", (t.service, t.origin, r.weight_min, r.weight_max, r.price, r.transit_days)))
+            add(r.keys.start, r.keys.end, "row", (i, (r.weight_min, r.weight_max, r.price, r.transit_days)))
 
-    points = sorted(events)
-    active: dict[object, int] = defaultdict(int)
+    interned: dict[object, object] = {}
+
+    def intern(x):
+        return interned.setdefault(x, x)
+
+    areas_active: dict[str, int] = defaultdict(int)
+    restricted_active: dict[str, int] = defaultdict(int)
+    bands_active: list[dict[Band, int]] = [defaultdict(int) for _ in tables]
+    views: dict[int, TableView] = {}  # table index → current view, only for tables with bands
     classes: dict[str, AreaClass] = {}
     raw_intervals = 0
+    merged: list[list] = []  # [start, end, signature]
 
-    # (start, end, signature) after merging neighbours with the same signature.
-    merged: list[list] = []
+    points = sorted(events)
     for p, nxt in zip(points, points[1:]):
-        for delta, item in events[p]:
-            active[item] += delta
-            if active[item] == 0:
-                del active[item]
-        leaves = [x for kind, x in active if kind == "area"]
-        if not leaves:
+        touched = set()
+        for delta, kind, item in events[p]:
+            if kind == "row":
+                i, band = item
+                counts = bands_active[i]
+                counts[band] += delta
+                if counts[band] == 0:
+                    del counts[band]
+                touched.add(i)
+            else:
+                active = areas_active if kind == "area" else restricted_active
+                active[item] += delta
+                if active[item] == 0:
+                    del active[item]
+        for i in touched:
+            if bands_active[i]:
+                t = tables[i]
+                views[i] = intern((t.service, t.origin, intern(tuple(sorted(bands_active[i])))))
+            else:
+                views.pop(i, None)
+
+        if not areas_active:
             continue  # a gap: keys in no area are errors, not zones
         raw_intervals += 1
-        (leaf,) = leaves  # validated: areas never overlap
-        restricted = {x for kind, x in active if kind == "restricted"}
-        rows = frozenset(x for kind, x in active if kind == "row" and x[0] not in restricted)
+        (leaf,) = areas_active  # validated: areas never overlap
+        rows = frozenset(v for v in views.values() if v[0] not in restricted_active)
         if include_area and leaf not in classes:
             classes[leaf] = area_class(ds, leaf)
-        sig = (classes[leaf] if include_area else None, rows)
+        sig = intern((classes[leaf] if include_area else None, rows))
         start, end = p, nxt - 1
         if merged and merged[-1][1] == start - 1 and merged[-1][2] == sig:
             merged[-1][1] = end

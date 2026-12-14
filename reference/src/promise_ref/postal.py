@@ -22,7 +22,7 @@ class InvalidPostalCode(ValueError):
     pass
 
 
-@dataclass(frozen=True, order=True)
+@dataclass(frozen=True, order=True, slots=True)
 class PostalRange:
     """Closed interval of postal keys."""
 
