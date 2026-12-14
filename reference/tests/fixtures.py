@@ -63,5 +63,6 @@ def service(**kw) -> Service:
         method=Method.STANDARD,
         working_weekdays=MON_FRI,
         cubic_divisor=6000,
+        currency="BRL",
     )
     return Service(**{**defaults, **kw})

@@ -1,0 +1,96 @@
+{
+  "country": "BR",
+  "areas": [
+    {"id": "BR", "parent": null},
+    {"id": "SP", "parent": "BR", "time_zone": "America/Sao_Paulo"},
+    {"id": "AM", "parent": "BR", "time_zone": "America/Manaus"},
+    {"id": "PE", "parent": "BR", "time_zone": "America/Recife"},
+    {"id": "3550308", "parent": "SP", "postal_ranges": [["01000000", "05999999"]]},
+    {"id": "3509502", "parent": "SP", "postal_ranges": [["13000000", "13139999"]]},
+    {"id": "1302603", "parent": "AM", "postal_ranges": [["69000000", "69099999"]]},
+    {"id": "2605459", "parent": "PE", "time_zone": "America/Noronha", "postal_ranges": [["53990000", "53999999"]]}
+  ],
+  "holidays": [
+    {"date": "2027-04-21", "area": "BR"},
+    {"date": "2027-07-09", "area": "SP"},
+    {"date": "2027-01-25", "area": "3550308"}
+  ],
+  "locations": [
+    {"id": "dc-sp", "kind": "dc", "area": "3550308", "working_weekdays": ["mon", "tue", "wed", "thu", "fri"], "cutoff": "14:00", "handling_days": 1, "priority": 2},
+    {"id": "dc-sp-north", "kind": "dc", "area": "3550308", "working_weekdays": ["mon", "tue", "wed", "thu", "fri"], "cutoff": "14:00", "handling_days": 1, "priority": 1},
+    {"id": "dc-sp-west", "kind": "dc", "area": "3550308", "working_weekdays": ["mon", "tue", "wed", "thu", "fri"], "cutoff": "14:00", "handling_days": 1, "priority": 1},
+    {"id": "store-campinas", "kind": "store", "area": "3509502", "working_weekdays": ["mon", "tue", "wed", "thu", "fri", "sat"], "cutoff": "12:00", "handling_days": 0, "priority": 3},
+    {"id": "seller-manaus", "kind": "seller", "area": "1302603", "working_weekdays": ["mon", "tue", "wed", "thu", "fri"], "cutoff": "14:00", "handling_days": 2, "priority": 4}
+  ],
+  "services": [
+    {"id": "std-a", "carrier": "carrier-a", "method": "standard", "working_weekdays": ["mon", "tue", "wed", "thu", "fri"], "cubic_divisor": 6000, "currency": "BRL"},
+    {"id": "std-b", "carrier": "carrier-b", "method": "standard", "working_weekdays": ["mon", "tue", "wed", "thu", "fri"], "cubic_divisor": 6000, "currency": "BRL"},
+    {"id": "exp-c", "carrier": "carrier-c", "method": "express", "working_weekdays": ["mon", "tue", "wed", "thu", "fri"], "cubic_divisor": 5000, "currency": "BRL", "restricted": [["53990000", "53999999"]]},
+    {"id": "sameday-d", "carrier": "carrier-d", "method": "same_day", "working_weekdays": ["mon", "tue", "wed", "thu", "fri", "sat"], "cubic_divisor": 6000, "currency": "BRL"}
+  ],
+  "rate_tables": [
+    {"service": "std-a", "origin": "dc-sp", "rows": [
+      {"from": "01000000", "to": "05999999", "weight_min": 0, "weight_max": 1000, "price": 1500, "transit_days": 1},
+      {"from": "01000000", "to": "05999999", "weight_min": 1000, "weight_max": 5000, "price": 2000, "transit_days": 1},
+      {"from": "13000000", "to": "13139999", "weight_min": 0, "weight_max": 1000, "price": 1800, "transit_days": 2},
+      {"from": "13000000", "to": "13139999", "weight_min": 1000, "weight_max": 5000, "price": 2500, "transit_days": 2},
+      {"from": "69000000", "to": "69099999", "weight_min": 0, "weight_max": 1000, "price": 4000, "transit_days": 6},
+      {"from": "69000000", "to": "69099999", "weight_min": 1000, "weight_max": 5000, "price": 6000, "transit_days": 7},
+      {"from": "53990000", "to": "53999999", "weight_min": 0, "weight_max": 5000, "price": 9000, "transit_days": 8}
+    ]},
+    {"service": "std-a", "origin": "dc-sp-north", "rows": [
+      {"from": "01000000", "to": "05999999", "weight_min": 0, "weight_max": 1000, "price": 1500, "transit_days": 1},
+      {"from": "01000000", "to": "05999999", "weight_min": 1000, "weight_max": 5000, "price": 2000, "transit_days": 1}
+    ]},
+    {"service": "std-a", "origin": "dc-sp-west", "rows": [
+      {"from": "01000000", "to": "05999999", "weight_min": 0, "weight_max": 1000, "price": 1500, "transit_days": 1},
+      {"from": "01000000", "to": "05999999", "weight_min": 1000, "weight_max": 5000, "price": 2000, "transit_days": 1}
+    ]},
+    {"service": "std-b", "origin": "dc-sp-west", "rows": [
+      {"from": "01000000", "to": "05999999", "weight_min": 0, "weight_max": 5000, "price": 1500, "transit_days": 1}
+    ]},
+    {"service": "std-a", "origin": "store-campinas", "rows": [
+      {"from": "13000000", "to": "13139999", "weight_min": 0, "weight_max": 5000, "price": 1000, "transit_days": 1},
+      {"from": "01000000", "to": "05999999", "weight_min": 0, "weight_max": 5000, "price": 1600, "transit_days": 2}
+    ]},
+    {"service": "std-a", "origin": "seller-manaus", "rows": [
+      {"from": "69000000", "to": "69099999", "weight_min": 0, "weight_max": 5000, "price": 1200, "transit_days": 1},
+      {"from": "01000000", "to": "05999999", "weight_min": 0, "weight_max": 5000, "price": 4500, "transit_days": 5},
+      {"from": "13000000", "to": "13139999", "weight_min": 0, "weight_max": 5000, "price": 4800, "transit_days": 6}
+    ]},
+    {"service": "exp-c", "origin": "dc-sp", "rows": [
+      {"from": "01000000", "to": "05999999", "weight_min": 0, "weight_max": 1000, "price": 2500, "transit_days": 0},
+      {"from": "01000000", "to": "05999999", "weight_min": 1000, "weight_max": 5000, "price": 3500, "transit_days": 0},
+      {"from": "13000000", "to": "13139999", "weight_min": 0, "weight_max": 5000, "price": 3000, "transit_days": 1},
+      {"from": "53990000", "to": "53999999", "weight_min": 0, "weight_max": 5000, "price": 12000, "transit_days": 3}
+    ]},
+    {"service": "sameday-d", "origin": "store-campinas", "rows": [
+      {"from": "13000000", "to": "13139999", "weight_min": 0, "weight_max": 2000, "price": 1500, "transit_days": 0}
+    ]}
+  ],
+  "skus": [
+    {"id": "book", "weight": 500, "length": 20, "width": 15, "height": 3},
+    {"id": "pillow", "weight": 400, "length": 40, "width": 30, "height": 20},
+    {"id": "phone", "weight": 300, "length": 15, "width": 8, "height": 5},
+    {"id": "mug", "weight": 1000, "length": 10, "width": 10, "height": 10},
+    {"id": "kettle", "weight": 1001, "length": 10, "width": 10, "height": 10},
+    {"id": "lamp", "weight": 800, "length": 10, "width": 10, "height": 10},
+    {"id": "chair", "weight": 800, "length": 10, "width": 10, "height": 10},
+    {"id": "desk", "weight": 800, "length": 10, "width": 10, "height": 10},
+    {"id": "ghost", "weight": 100, "length": 5, "width": 5, "height": 5}
+  ],
+  "stock": [
+    {"sku": "book", "location": "dc-sp", "available": 10},
+    {"sku": "book", "location": "store-campinas", "available": 2},
+    {"sku": "pillow", "location": "dc-sp", "available": 5},
+    {"sku": "phone", "location": "seller-manaus", "available": 3},
+    {"sku": "phone", "location": "store-campinas", "available": 0},
+    {"sku": "mug", "location": "dc-sp", "available": 1},
+    {"sku": "kettle", "location": "dc-sp", "available": 1},
+    {"sku": "lamp", "location": "dc-sp", "available": 4},
+    {"sku": "lamp", "location": "dc-sp-west", "available": 4},
+    {"sku": "chair", "location": "dc-sp-north", "available": 1},
+    {"sku": "chair", "location": "dc-sp-west", "available": 1},
+    {"sku": "desk", "location": "dc-sp-west", "available": 1}
+  ]
+}

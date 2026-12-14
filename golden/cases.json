@@ -1,0 +1,1069 @@
+{
+  "dataset": "dataset.json",
+  "notes": "Expected values are derived by hand from docs/domain.md, never copied from an implementation's output. 2027-03-08 is a Monday. Unless a case says otherwise, now = Monday 2027-03-08 10:00 in São Paulo.",
+  "promise_cases": [
+    {
+      "name": "book-to-campinas",
+      "why": "Four options. dc-sp: ready Tue 9; std +2 → Thu 11, exp +1 → Wed 10. store-campinas: 10:00 is before its 12:00 cutoff, ready Mon 8; std +1 → Tue 9; same-day +0 → Mon 8. Standard goes to the store (earlier date).",
+      "sku": "book",
+      "postal_code": "13010-000",
+      "now": "2027-03-08T10:00:00-03:00",
+      "expect": {
+        "best_tier": 0,
+        "methods": {
+          "standard": {
+            "date": "2027-03-09",
+            "tier": 1,
+            "price": 1000,
+            "location": "store-campinas",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-03-10",
+            "tier": 2,
+            "price": 3000,
+            "location": "dc-sp",
+            "service": "exp-c"
+          },
+          "same_day": {
+            "date": "2027-03-08",
+            "tier": 0,
+            "price": 1500,
+            "location": "store-campinas",
+            "service": "sameday-d"
+          }
+        }
+      }
+    },
+    {
+      "name": "book-to-campinas-after-store-cutoff",
+      "why": "12:30 is after the store's 12:00 cutoff but before dc-sp's 14:00. Store starts Tue 9: std → Wed 10, same-day → Tue 9. dc-sp unchanged.",
+      "sku": "book",
+      "postal_code": "13010-000",
+      "now": "2027-03-08T12:30:00-03:00",
+      "expect": {
+        "best_tier": 1,
+        "methods": {
+          "standard": {
+            "date": "2027-03-10",
+            "tier": 2,
+            "price": 1000,
+            "location": "store-campinas",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-03-10",
+            "tier": 2,
+            "price": 3000,
+            "location": "dc-sp",
+            "service": "exp-c"
+          },
+          "same_day": {
+            "date": "2027-03-09",
+            "tier": 1,
+            "price": 1500,
+            "location": "store-campinas",
+            "service": "sameday-d"
+          }
+        }
+      }
+    },
+    {
+      "name": "at-store-cutoff-exactly",
+      "why": "12:00 is the store's cutoff: an order at exactly 12:00 is already after it. Same answer as 12:30.",
+      "sku": "book",
+      "postal_code": "13010-000",
+      "now": "2027-03-08T12:00:00-03:00",
+      "expect": {
+        "best_tier": 1,
+        "methods": {
+          "standard": {
+            "date": "2027-03-10",
+            "tier": 2,
+            "price": 1000,
+            "location": "store-campinas",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-03-10",
+            "tier": 2,
+            "price": 3000,
+            "location": "dc-sp",
+            "service": "exp-c"
+          },
+          "same_day": {
+            "date": "2027-03-09",
+            "tier": 1,
+            "price": 1500,
+            "location": "store-campinas",
+            "service": "sameday-d"
+          }
+        }
+      }
+    },
+    {
+      "name": "book-to-sao-paulo-price-breaks-the-tie",
+      "why": "Standard: dc-sp ready Tue 9 +1 → Wed 10 at 1500; store ready Mon 8 +2 → Wed 10 at 1600. Same date, lower price wins. No same-day row to São Paulo.",
+      "sku": "book",
+      "postal_code": "01310-100",
+      "now": "2027-03-08T10:00:00-03:00",
+      "expect": {
+        "best_tier": 1,
+        "methods": {
+          "standard": {
+            "date": "2027-03-10",
+            "tier": 2,
+            "price": 1500,
+            "location": "dc-sp",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-03-09",
+            "tier": 1,
+            "price": 2500,
+            "location": "dc-sp",
+            "service": "exp-c"
+          }
+        }
+      }
+    },
+    {
+      "name": "range-upper-boundary-is-inclusive",
+      "why": "05999-999 is the last CEP of the São Paulo range and of the rate rows: same answer as 01310-100.",
+      "sku": "book",
+      "postal_code": "05999-999",
+      "now": "2027-03-08T10:00:00-03:00",
+      "expect": {
+        "best_tier": 1,
+        "methods": {
+          "standard": {
+            "date": "2027-03-10",
+            "tier": 2,
+            "price": 1500,
+            "location": "dc-sp",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-03-09",
+            "tier": 1,
+            "price": 2500,
+            "location": "dc-sp",
+            "service": "exp-c"
+          }
+        }
+      }
+    },
+    {
+      "name": "pillow-cubic-weight-moves-the-band",
+      "why": "Pillow weighs 400 g but is 40×30×20 cm. std-a (divisor 6000): 24000×1000/6000 = 4000 g → band (1000,5000], price 2500, +2 → Thu 11. exp-c (divisor 5000): 4800 g → 3000, +1 → Wed 10.",
+      "sku": "pillow",
+      "postal_code": "13010-000",
+      "now": "2027-03-08T10:00:00-03:00",
+      "expect": {
+        "best_tier": 2,
+        "methods": {
+          "standard": {
+            "date": "2027-03-11",
+            "tier": 3,
+            "price": 2500,
+            "location": "dc-sp",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-03-10",
+            "tier": 2,
+            "price": 3000,
+            "location": "dc-sp",
+            "service": "exp-c"
+          }
+        }
+      }
+    },
+    {
+      "name": "mug-exactly-on-a-band-limit",
+      "why": "1000 g is inside (0,1000]: std 1500, exp 2500. Cubic weight is only 167 g.",
+      "sku": "mug",
+      "postal_code": "01310-100",
+      "now": "2027-03-08T10:00:00-03:00",
+      "expect": {
+        "best_tier": 1,
+        "methods": {
+          "standard": {
+            "date": "2027-03-10",
+            "tier": 2,
+            "price": 1500,
+            "location": "dc-sp",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-03-09",
+            "tier": 1,
+            "price": 2500,
+            "location": "dc-sp",
+            "service": "exp-c"
+          }
+        }
+      }
+    },
+    {
+      "name": "kettle-one-gram-over-the-limit",
+      "why": "1001 g falls in (1000,5000]: std 2000, exp 3500.",
+      "sku": "kettle",
+      "postal_code": "01310-100",
+      "now": "2027-03-08T10:00:00-03:00",
+      "expect": {
+        "best_tier": 1,
+        "methods": {
+          "standard": {
+            "date": "2027-03-10",
+            "tier": 2,
+            "price": 2000,
+            "location": "dc-sp",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-03-09",
+            "tier": 1,
+            "price": 3500,
+            "location": "dc-sp",
+            "service": "exp-c"
+          }
+        }
+      }
+    },
+    {
+      "name": "phone-to-manaus-seller-time-zone",
+      "why": "Only seller-manaus has stock (store-campinas has 0). 10:00 in São Paulo is 09:00 in Manaus, before cutoff; handling 2 → Wed 10, +1 → Thu 11. Tier counts from Mon 8 in Manaus: 3.",
+      "sku": "phone",
+      "postal_code": "69005-000",
+      "now": "2027-03-08T10:00:00-03:00",
+      "expect": {
+        "best_tier": 3,
+        "methods": {
+          "standard": {
+            "date": "2027-03-11",
+            "tier": 3,
+            "price": 1200,
+            "location": "seller-manaus",
+            "service": "std-a"
+          }
+        }
+      }
+    },
+    {
+      "name": "phone-to-sao-paulo-zero-stock-is-no-stock",
+      "why": "store-campinas would deliver Wed 10, but it has 0 units. seller-manaus: ready Wed 10, +5 → Thu 11, Fri 12, Mon 15, Tue 16, Wed 17.",
+      "sku": "phone",
+      "postal_code": "01310-100",
+      "now": "2027-03-08T10:00:00-03:00",
+      "expect": {
+        "best_tier": 9,
+        "methods": {
+          "standard": {
+            "date": "2027-03-17",
+            "tier": 9,
+            "price": 4500,
+            "location": "seller-manaus",
+            "service": "std-a"
+          }
+        }
+      }
+    },
+    {
+      "name": "book-to-noronha-restricted-and-capped",
+      "why": "exp-c has a row for Noronha but lists it as restricted, so no express. Standard: ready Tue 9, +8 working days → Fri 19. Today in Noronha is Mon 8: 11 days, capped to 10.",
+      "sku": "book",
+      "postal_code": "53990-000",
+      "now": "2027-03-08T10:00:00-03:00",
+      "expect": {
+        "best_tier": 10,
+        "methods": {
+          "standard": {
+            "date": "2027-03-19",
+            "tier": 10,
+            "price": 9000,
+            "location": "dc-sp",
+            "service": "std-a"
+          }
+        }
+      }
+    },
+    {
+      "name": "lamp-priority-then-service-id",
+      "why": "Standard to São Paulo: dc-sp/std-a, dc-sp-west/std-a and dc-sp-west/std-b all arrive Wed 10 at 1500. dc-sp-west has priority 1 (dc-sp has 2); between its two services, std-a < std-b.",
+      "sku": "lamp",
+      "postal_code": "01310-100",
+      "now": "2027-03-08T10:00:00-03:00",
+      "expect": {
+        "best_tier": 1,
+        "methods": {
+          "standard": {
+            "date": "2027-03-10",
+            "tier": 2,
+            "price": 1500,
+            "location": "dc-sp-west",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-03-09",
+            "tier": 1,
+            "price": 2500,
+            "location": "dc-sp",
+            "service": "exp-c"
+          }
+        }
+      }
+    },
+    {
+      "name": "chair-location-id-breaks-the-tie",
+      "why": "dc-sp-north and dc-sp-west: same date, price and priority. dc-sp-north < dc-sp-west.",
+      "sku": "chair",
+      "postal_code": "01310-100",
+      "now": "2027-03-08T10:00:00-03:00",
+      "expect": {
+        "best_tier": 2,
+        "methods": {
+          "standard": {
+            "date": "2027-03-10",
+            "tier": 2,
+            "price": 1500,
+            "location": "dc-sp-north",
+            "service": "std-a"
+          }
+        }
+      }
+    },
+    {
+      "name": "desk-service-id-breaks-the-tie",
+      "why": "Only dc-sp-west: std-a and std-b tie on everything else; std-a < std-b.",
+      "sku": "desk",
+      "postal_code": "01310-100",
+      "now": "2027-03-08T10:00:00-03:00",
+      "expect": {
+        "best_tier": 2,
+        "methods": {
+          "standard": {
+            "date": "2027-03-10",
+            "tier": 2,
+            "price": 1500,
+            "location": "dc-sp-west",
+            "service": "std-a"
+          }
+        }
+      }
+    },
+    {
+      "name": "ghost-has-no-stock",
+      "why": "No location has stock: undeliverable.",
+      "sku": "ghost",
+      "postal_code": "01310-100",
+      "now": "2027-03-08T10:00:00-03:00",
+      "expect": {
+        "best_tier": null,
+        "methods": {}
+      }
+    },
+    {
+      "name": "municipal-holiday-at-origin",
+      "why": "Fri 2027-01-22. Mon 25 is a São Paulo city holiday, so dc-sp is ready Tue 26: std +2 → Thu 28, exp +1 → Wed 27. The store (Campinas) is ready Fri 22: std +1 → Mon 25 (not a holiday in Campinas), same-day Fri 22.",
+      "sku": "book",
+      "postal_code": "13010-000",
+      "now": "2027-01-22T10:00:00-03:00",
+      "expect": {
+        "best_tier": 0,
+        "methods": {
+          "standard": {
+            "date": "2027-01-25",
+            "tier": 3,
+            "price": 1000,
+            "location": "store-campinas",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-01-27",
+            "tier": 5,
+            "price": 3000,
+            "location": "dc-sp",
+            "service": "exp-c"
+          },
+          "same_day": {
+            "date": "2027-01-22",
+            "tier": 0,
+            "price": 1500,
+            "location": "store-campinas",
+            "service": "sameday-d"
+          }
+        }
+      }
+    },
+    {
+      "name": "municipal-holiday-at-destination-on-the-last-day",
+      "why": "Thu 2027-01-21 to São Paulo. dc-sp: ready Fri 22, +1 → Mon 25, a São Paulo city holiday → Tue 26. Store: ready Thu 21, +2 → Fri 22, Mon 25 → also pushed to Tue 26. Same date, dc-sp is cheaper. Express: ready Fri 22, +0.",
+      "sku": "book",
+      "postal_code": "01310-100",
+      "now": "2027-01-21T10:00:00-03:00",
+      "expect": {
+        "best_tier": 1,
+        "methods": {
+          "standard": {
+            "date": "2027-01-26",
+            "tier": 5,
+            "price": 1500,
+            "location": "dc-sp",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-01-22",
+            "tier": 1,
+            "price": 2500,
+            "location": "dc-sp",
+            "service": "exp-c"
+          }
+        }
+      }
+    },
+    {
+      "name": "national-holiday-during-transit",
+      "why": "Mon 2027-04-19; Wed 21 is national. dc-sp ready Tue 20: std +2 → Thu 22, Fri 23; exp +1 → Thu 22. Store ready Mon 19: std +1 → Tue 20.",
+      "sku": "book",
+      "postal_code": "13010-000",
+      "now": "2027-04-19T10:00:00-03:00",
+      "expect": {
+        "best_tier": 0,
+        "methods": {
+          "standard": {
+            "date": "2027-04-20",
+            "tier": 1,
+            "price": 1000,
+            "location": "store-campinas",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-04-22",
+            "tier": 3,
+            "price": 3000,
+            "location": "dc-sp",
+            "service": "exp-c"
+          },
+          "same_day": {
+            "date": "2027-04-19",
+            "tier": 0,
+            "price": 1500,
+            "location": "store-campinas",
+            "service": "sameday-d"
+          }
+        }
+      }
+    },
+    {
+      "name": "state-holiday-stops-handling-not-transit",
+      "why": "Thu 2027-07-08; Fri 9 is a SP state holiday. dc-sp can't handle on Fri 9: ready Mon 12; std +1 → Tue 13; exp +0 → Mon 12. The store has handling 0, ready Thu 8, and the carrier ignores state holidays: +2 → Fri 9, Mon 12. Fri 9 is a holiday at the destination too, but not the last day.",
+      "sku": "book",
+      "postal_code": "01310-100",
+      "now": "2027-07-08T10:00:00-03:00",
+      "expect": {
+        "best_tier": 4,
+        "methods": {
+          "standard": {
+            "date": "2027-07-12",
+            "tier": 4,
+            "price": 1600,
+            "location": "store-campinas",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-07-12",
+            "tier": 4,
+            "price": 2500,
+            "location": "dc-sp",
+            "service": "exp-c"
+          }
+        }
+      }
+    },
+    {
+      "name": "saturday-location-and-carriers",
+      "why": "Fri 2027-03-12 13:00, after the store's cutoff. The store works Saturday: ready Sat 13. sameday-d works Saturday → Sat 13. std-a doesn't: dispatch Mon 15, +1 → Tue 16. dc-sp is before its cutoff: ready Mon 15; std +2 → Wed 17, exp +1 → Tue 16.",
+      "sku": "book",
+      "postal_code": "13010-000",
+      "now": "2027-03-12T13:00:00-03:00",
+      "expect": {
+        "best_tier": 1,
+        "methods": {
+          "standard": {
+            "date": "2027-03-16",
+            "tier": 4,
+            "price": 1000,
+            "location": "store-campinas",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-03-16",
+            "tier": 4,
+            "price": 3000,
+            "location": "dc-sp",
+            "service": "exp-c"
+          },
+          "same_day": {
+            "date": "2027-03-13",
+            "tier": 1,
+            "price": 1500,
+            "location": "store-campinas",
+            "service": "sameday-d"
+          }
+        }
+      }
+    },
+    {
+      "name": "now-given-in-utc",
+      "why": "02:30 UTC on Tue 9 is still Mon 8, 23:30 in São Paulo. Everything is after cutoff: dc-sp ready Wed 10, std +1 → Thu 11, exp → Wed 10; the store starts Tue 9, std +2 → Thu 11 at a higher price. Tiers count from Mon 8 (the destination's date), not from the UTC date.",
+      "sku": "book",
+      "postal_code": "01310-100",
+      "now": "2027-03-09T02:30:00+00:00",
+      "expect": {
+        "best_tier": 2,
+        "methods": {
+          "standard": {
+            "date": "2027-03-11",
+            "tier": 3,
+            "price": 1500,
+            "location": "dc-sp",
+            "service": "std-a"
+          },
+          "express": {
+            "date": "2027-03-10",
+            "tier": 2,
+            "price": 2500,
+            "location": "dc-sp",
+            "service": "exp-c"
+          }
+        }
+      }
+    },
+    {
+      "name": "origin-and-destination-on-different-dates",
+      "why": "03:30 UTC on Tue 9: Mon 8, 23:30 in Manaus (after the seller's cutoff → start Tue 9, ready Thu 11), already Tue 9 in São Paulo. +5 → Fri 12, Mon 15, Tue 16, Wed 17, Thu 18. Tier counts from Tue 9 in São Paulo: 9 (from the seller's date it would be 10).",
+      "sku": "phone",
+      "postal_code": "01310-100",
+      "now": "2027-03-09T03:30:00+00:00",
+      "expect": {
+        "best_tier": 9,
+        "methods": {
+          "standard": {
+            "date": "2027-03-18",
+            "tier": 9,
+            "price": 4500,
+            "location": "seller-manaus",
+            "service": "std-a"
+          }
+        }
+      }
+    }
+  ],
+  "listing_cases": [
+    {
+      "name": "default-relevance-keeps-undeliverable",
+      "why": "Campinas promises: ghost none; pillow best 2; book best 0; phone (seller, ready Wed 10, +6 → Thu 18) best 10. No filter: everything stays, in input order.",
+      "query": {
+        "skus": [
+          "ghost",
+          "pillow",
+          "book",
+          "phone"
+        ],
+        "postal_code": "13010-000",
+        "now": "2027-03-08T10:00:00-03:00"
+      },
+      "expect": {
+        "total": 4,
+        "tier_counts": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "page": [
+          {
+            "sku": "ghost",
+            "best_tier": null,
+            "methods": {}
+          },
+          {
+            "sku": "pillow",
+            "best_tier": 2,
+            "methods": {
+              "standard": {
+                "tier": 3,
+                "price": 2500
+              },
+              "express": {
+                "tier": 2,
+                "price": 3000
+              }
+            }
+          },
+          {
+            "sku": "book",
+            "best_tier": 0,
+            "methods": {
+              "standard": {
+                "tier": 1,
+                "price": 1000
+              },
+              "express": {
+                "tier": 2,
+                "price": 3000
+              },
+              "same_day": {
+                "tier": 0,
+                "price": 1500
+              }
+            }
+          },
+          {
+            "sku": "phone",
+            "best_tier": 10,
+            "methods": {
+              "standard": {
+                "tier": 10,
+                "price": 4800
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "fastest-puts-undeliverable-last",
+      "why": "Sorted by best tier; ghost has none and goes last.",
+      "query": {
+        "skus": [
+          "ghost",
+          "pillow",
+          "book",
+          "phone"
+        ],
+        "postal_code": "13010-000",
+        "now": "2027-03-08T10:00:00-03:00",
+        "sort": "fastest"
+      },
+      "expect": {
+        "total": 4,
+        "tier_counts": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "page": [
+          {
+            "sku": "book",
+            "best_tier": 0,
+            "methods": {
+              "standard": {
+                "tier": 1,
+                "price": 1000
+              },
+              "express": {
+                "tier": 2,
+                "price": 3000
+              },
+              "same_day": {
+                "tier": 0,
+                "price": 1500
+              }
+            }
+          },
+          {
+            "sku": "pillow",
+            "best_tier": 2,
+            "methods": {
+              "standard": {
+                "tier": 3,
+                "price": 2500
+              },
+              "express": {
+                "tier": 2,
+                "price": 3000
+              }
+            }
+          },
+          {
+            "sku": "phone",
+            "best_tier": 10,
+            "methods": {
+              "standard": {
+                "tier": 10,
+                "price": 4800
+              }
+            }
+          },
+          {
+            "sku": "ghost",
+            "best_tier": null,
+            "methods": {}
+          }
+        ]
+      }
+    },
+    {
+      "name": "max-tier-filters-but-counts-ignore-it",
+      "why": "max_tier 2 keeps pillow (2) and book (0), drops phone (10) and ghost. tier_counts ignore max_tier.",
+      "query": {
+        "skus": [
+          "ghost",
+          "pillow",
+          "book",
+          "phone"
+        ],
+        "postal_code": "13010-000",
+        "now": "2027-03-08T10:00:00-03:00",
+        "max_tier": 2
+      },
+      "expect": {
+        "total": 2,
+        "tier_counts": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "page": [
+          {
+            "sku": "pillow",
+            "best_tier": 2,
+            "methods": {
+              "standard": {
+                "tier": 3,
+                "price": 2500
+              },
+              "express": {
+                "tier": 2,
+                "price": 3000
+              }
+            }
+          },
+          {
+            "sku": "book",
+            "best_tier": 0,
+            "methods": {
+              "standard": {
+                "tier": 1,
+                "price": 1000
+              },
+              "express": {
+                "tier": 2,
+                "price": 3000
+              },
+              "same_day": {
+                "tier": 0,
+                "price": 1500
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "method-filter-recomputes-best-tier",
+      "why": "Express only: pillow 2, book 2; phone and ghost have no express. Only express is shown, and book's best tier becomes 2. Sort fastest is a tie, so input order.",
+      "query": {
+        "skus": [
+          "ghost",
+          "pillow",
+          "book",
+          "phone"
+        ],
+        "postal_code": "13010-000",
+        "now": "2027-03-08T10:00:00-03:00",
+        "methods": [
+          "express"
+        ],
+        "sort": "fastest"
+      },
+      "expect": {
+        "total": 2,
+        "tier_counts": [
+          0,
+          0,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "page": [
+          {
+            "sku": "pillow",
+            "best_tier": 2,
+            "methods": {
+              "express": {
+                "tier": 2,
+                "price": 3000
+              }
+            }
+          },
+          {
+            "sku": "book",
+            "best_tier": 2,
+            "methods": {
+              "express": {
+                "tier": 2,
+                "price": 3000
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "two-methods",
+      "why": "Standard or same-day: pillow 3 (standard), book 0 (same-day), phone 10.",
+      "query": {
+        "skus": [
+          "ghost",
+          "pillow",
+          "book",
+          "phone"
+        ],
+        "postal_code": "13010-000",
+        "now": "2027-03-08T10:00:00-03:00",
+        "methods": [
+          "standard",
+          "same_day"
+        ],
+        "sort": "fastest"
+      },
+      "expect": {
+        "total": 3,
+        "tier_counts": [
+          1,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "page": [
+          {
+            "sku": "book",
+            "best_tier": 0,
+            "methods": {
+              "standard": {
+                "tier": 1,
+                "price": 1000
+              },
+              "same_day": {
+                "tier": 0,
+                "price": 1500
+              }
+            }
+          },
+          {
+            "sku": "pillow",
+            "best_tier": 3,
+            "methods": {
+              "standard": {
+                "tier": 3,
+                "price": 2500
+              }
+            }
+          },
+          {
+            "sku": "phone",
+            "best_tier": 10,
+            "methods": {
+              "standard": {
+                "tier": 10,
+                "price": 4800
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "pagination-total-is-before-slicing",
+      "why": "Fastest order is book, pillow, phone, ghost; offset 1, limit 2 gives pillow and phone. total stays 4.",
+      "query": {
+        "skus": [
+          "ghost",
+          "pillow",
+          "book",
+          "phone"
+        ],
+        "postal_code": "13010-000",
+        "now": "2027-03-08T10:00:00-03:00",
+        "sort": "fastest",
+        "offset": 1,
+        "limit": 2
+      },
+      "expect": {
+        "total": 4,
+        "tier_counts": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "page": [
+          {
+            "sku": "pillow",
+            "best_tier": 2,
+            "methods": {
+              "standard": {
+                "tier": 3,
+                "price": 2500
+              },
+              "express": {
+                "tier": 2,
+                "price": 3000
+              }
+            }
+          },
+          {
+            "sku": "phone",
+            "best_tier": 10,
+            "methods": {
+              "standard": {
+                "tier": 10,
+                "price": 4800
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "arrives-today",
+      "why": "max_tier 0: only book (same-day from the store).",
+      "query": {
+        "skus": [
+          "ghost",
+          "pillow",
+          "book",
+          "phone"
+        ],
+        "postal_code": "13010-000",
+        "now": "2027-03-08T10:00:00-03:00",
+        "max_tier": 0
+      },
+      "expect": {
+        "total": 1,
+        "tier_counts": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "page": [
+          {
+            "sku": "book",
+            "best_tier": 0,
+            "methods": {
+              "standard": {
+                "tier": 1,
+                "price": 1000
+              },
+              "express": {
+                "tier": 2,
+                "price": 3000
+              },
+              "same_day": {
+                "tier": 0,
+                "price": 1500
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "error_cases": [
+    {
+      "name": "postal-code-in-no-area",
+      "why": "Well-formed CEP that belongs to no municipality: an error, not undeliverable.",
+      "kind": "promise",
+      "sku": "book",
+      "postal_code": "10000-000",
+      "now": "2027-03-08T10:00:00-03:00",
+      "error": "unknown_postal_code"
+    },
+    {
+      "name": "malformed-postal-code",
+      "why": "Not 8 digits.",
+      "kind": "promise",
+      "sku": "book",
+      "postal_code": "1310-100",
+      "now": "2027-03-08T10:00:00-03:00",
+      "error": "invalid_postal_code"
+    },
+    {
+      "name": "unknown-sku",
+      "why": "Not in the catalog.",
+      "kind": "promise",
+      "sku": "nope",
+      "postal_code": "01310-100",
+      "now": "2027-03-08T10:00:00-03:00",
+      "error": "unknown_sku"
+    },
+    {
+      "name": "duplicate-sku-in-listing",
+      "why": "A candidate list must not repeat SKUs.",
+      "kind": "listing",
+      "query": {
+        "skus": [
+          "book",
+          "book"
+        ],
+        "postal_code": "01310-100",
+        "now": "2027-03-08T10:00:00-03:00"
+      },
+      "error": "duplicate_sku"
+    }
+  ]
+}
