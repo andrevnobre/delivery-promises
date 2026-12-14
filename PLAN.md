@@ -89,8 +89,8 @@ Written in `docs/benchmark-protocol.md` and committed before any candidate runs.
 
 - [x] P1-1: Geography: municipalities and CEP ranges (#7)
 - [x] P1-2: Holidays (#8)
-- [ ] P1-3: Fulfilment network (#9)
-- [ ] P1-4: Carriers, services and rate tables (#10)
+- [x] P1-3: Fulfilment network (#9)
+- [x] P1-4: Carriers, services and rate tables (#10)
 - [ ] P1-5: Catalog and stock, with a stock event stream (#11)
 - [ ] P1-6: Delivery history (#12)
 - [ ] P1-7: Output format, data card and validation (#13)

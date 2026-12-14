@@ -56,3 +56,50 @@ Municipal holidays, per municipality:
 Carnival and Corpus Christi are not national holidays in Brazil but are commonly declared locally, which is why they sit at this level.
 
 **Area classes.** 5,429 of 5,571 municipalities have a unique (time zone, holiday set). As the toy measurement in [zones.md](zones.md) predicted, full zones will be close to one per municipality.
+
+## Fulfilment network (#9)
+
+All invented, placed on real municipalities.
+
+| Scale | DCs | Stores | Sellers | Total |
+|---|---:|---:|---:|---:|
+| S | 3 | 1 | 1 | 5 |
+| M | 8 | 30 | 12 | 50 |
+| L | 20 | 300 | 180 | 500 |
+
+- **DCs**: the most populous municipalities, skipping any within 300 km of a DC already placed. Monday to Friday (30% also Saturday), cutoff 14:00–17:00, handling 0 (30%) or 1 day, priority 1.
+- **Stores**: municipalities with 100k+ people, drawn by population; a big city can have several. Monday to Saturday, cutoff 11:00–16:00, handling 0 (60%) or 1, priority 2.
+- **Sellers**: any municipality, drawn by population^0.7. Monday to Friday, cutoff 12:00–15:00, handling 1–3 days, priority 3.
+
+## Carriers and rate tables (#10)
+
+All invented. Eight services that slice the country differently:
+
+| Service | Method | Destinations sliced by | Picks up from | Weight bands (kg) | Cubic divisor |
+|---|---|---|---|---|---:|
+| economy | standard | 3-digit CEP prefix, all states | every location | 0.3 · 1 · 2 · 5 · 10 · 30 | 6000 |
+| post | standard | municipality, all states (Mon–Sat) | DCs, stores | 0.5 · 1 · 2 · 5 · 10 · 30 | 6000 |
+| express | express | capital vs rest of state | DCs | 1 · 5 · 10 · 30 | 5000 |
+| south | standard | municipality, PR/SC/RS only | locations in the South and SP | 1 · 5 · 15 | 6000 |
+| northeast | standard | 3-digit prefix, Northeast only | locations in the Northeast and SP | 1 · 5 · 15 | 6000 |
+| heavy | standard | state | DCs | 10 · 30 · 50 · 100 | 3333 |
+| sameday | same day | municipalities within 40 km (Mon–Sat) | DCs and stores with handling 0, in cities of 500k+ | 5 | 6000 |
+| nextday | express | municipalities within 300 km, always 1 day | DCs, stores | 2 · 10 | 6000 |
+
+- **Transit days**: from the distance between the origin and the **farthest** municipality in the range (carriers quote conservatively): base days + distance ÷ km per day, +1 or +2 days if the range touches the North, and +1 on 15% of routes as noise. Same-day and next-day are fixed at 0 and 1.
+- **Prices**: grow with weight band and distance, rounded to 10 cents.
+- **Restricted ranges**: economy doesn't serve the interior of AM, RR, AP and AC. Post has "risk areas": 2% of the 1,000-key units of each city above 1 million people.
+
+| | S | M |
+|---|---:|---:|
+| Rate tables | 24 | 190 |
+| Rows | 172,612 | 1,680,703 |
+| Build and validation time (with geography) | 0.7 s | 2.8 s |
+| Full zones | 6,466 | 6,663 |
+| Carrier-only zones | 6,396 | 6,663 |
+| Population reached by standard (min across origins) | 99% | 99% |
+| Population reached by same day (max across origins) | 10% | 10% |
+
+Scale L would have about ten times M's rows, which doesn't fit in Python objects. It will be generated straight to Parquet (#13).
+
+**What this says about zones.** With a carrier priced per municipality and risk areas inside the large cities, carrier-only zones don't help: at M they equal full zones. On real-like data, plan for about one zone per municipality, plus the extra splits of the large cities.
