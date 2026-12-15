@@ -57,7 +57,7 @@ Measured with the reference on seed 42 (`sizes()`); "per day" counts two start d
 | E per day (× 2 start days) | 1.0 M | 10.2 M | ~100 M |
 | Reference build (zones + R) | 0.3 s | 2.7 s | – |
 
-L is estimated by scaling M with the rate rows (×8.7) and locations (×10); the Go and Rust libraries will give exact numbers. The weight classes don't grow with scale: they come from the band edges, not the catalog.
+L is estimated by scaling M with the rate rows (×8.7) and locations (×10). The Go library (`lib/go`) builds the same zones at L: 6,663 zones, 7,254 intervals and 18 weight classes, unchanged from M. A rate table only adds origins, never new boundaries. The weight classes don't grow with scale: they come from the band edges, not the catalog.
 
 ## What it means for each candidate
 
@@ -66,3 +66,16 @@ L is estimated by scaling M with the rate rows (×8.7) and locations (×10); the
 - **A can't store a tier per zone per document.** 10 M SKUs × 6,663 zones is 67 billion values, and they change with every slot. A must materialize something coarser and accept the cost of changing it; that's its open question (#26).
 - **B is the same union, done by the engine.** "Locations that reach the zone within t" (per weight class) becomes a terms filter on each document's stocked locations. Its open question is expressing the minimum over locations for `fastest` and `tier_counts` (#27).
 - **Stock events** only touch "SKU → locations with stock": no layer of the table changes. **Rate changes** (W3) rebuild R for one service, and E where it depended on it.
+
+## The Go library
+
+`lib/go` builds zones and weight classes once, and E per query for the query's zone only (`Table.Slice`). Measured on an Apple M3 Pro with one thread and no HTTP, over the correctness queries:
+
+| | M | L |
+|---|---:|---:|
+| Load (Parquet → memory) | 1.7 s | 17 s |
+| Zones + weight classes | 0.3 s | 3.0 s |
+| Heap after load | 0.16 GB | 1.4 GB |
+| One query: p50 / p99 | 0.15 / 1.4 ms | 1.3 / 26 ms |
+
+At L the query time is mostly random reads of stock. The category's SKUs are scattered across a 10 M row array ordered by SKU id. Ordering stock by category is the first tuning to try in C (#24).

@@ -59,3 +59,18 @@ jobs:
         with:
           go-version-file: harness/loadgen/go.mod
       - run: go vet ./... && go test ./...
+
+  lib-go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: lib/go/go.mod
+      - name: Generate S and its expected answers
+        run: |
+          (cd generator && uv run python -m promise_gen generate S --seed 42)
+          (cd harness && uv run python -m promise_harness workload S --seed 42 && uv run python -m promise_harness expected S --seed 42)
+      - working-directory: lib/go
+        run: go vet ./... && go test -short -race ./...

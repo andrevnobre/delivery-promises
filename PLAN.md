@@ -110,7 +110,7 @@ The oracle and the data generator are in Python (uv). They only need to be corre
 ## Phase 3 tasks
 
 - [x] P3-1: Promise table spec and Python reference (#21)
-- [ ] P3-2: Go library: loader and promise table (#22)
+- [x] P3-2: Go library: loader and promise table (#22)
 - [ ] P3-3: Rust library: loader and promise table (#23)
 - [ ] P3-4: Candidate C-go: bitmap sidecar (#24)
 - [ ] P3-5: Candidate C-rust: bitmap sidecar (#25)
