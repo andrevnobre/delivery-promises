@@ -145,3 +145,5 @@ Reviewed and approved by André on 2026-12-14, all as drafted: OpenSearch for A 
 **Why.** Found while writing the workload generator (#16), before any candidate existed or was measured. Keeping the filtered shares as written keeps the filtered paths, which are the harder ones for candidates, at the weight that was agreed; the alternative (scaling all four up to 100%) would have made "none" 59%.
 
 **Effect on results.** None measured yet.
+
+Approved by André on 2026-12-15.
