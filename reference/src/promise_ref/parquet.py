@@ -31,7 +31,7 @@ def _weekdays(names: list[str]) -> frozenset[int]:
 
 def load_parquet(directory: Path, *, with_stock: bool = True) -> Dataset:
     manifest = json.loads((directory / "manifest.json").read_text())
-    if manifest.get("format") != 1:
+    if manifest.get("format") != 2:
         raise InvalidDataset(f"unsupported format {manifest.get('format')}")
     adapter = ADAPTERS[manifest["country"]]
 
@@ -87,3 +87,15 @@ def load_parquet(directory: Path, *, with_stock: bool = True) -> Dataset:
     ds = Dataset(adapter, tree, holidays, locations, services, tables, skus, stock)
     ds.validate()
     return ds
+
+
+def load_categories(directory: Path) -> dict[str, list[str]]:
+    """Category id → its SKU ids in relevance order (highest first): the candidate list a
+    category listing passes to `oracle.listing` (docs/candidate-interface.md)."""
+    sk = pq.read_table(directory / "skus.parquet", columns=["id", "category", "relevance"]).sort_by(
+        [("relevance", "descending")]
+    )
+    out: dict[str, list[str]] = defaultdict(list)
+    for sku, cat in zip(sk["id"].to_pylist(), sk["category"].to_pylist()):
+        out[cat].append(sku)
+    return dict(out)

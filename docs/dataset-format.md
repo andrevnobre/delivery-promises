@@ -78,7 +78,7 @@ One directory per dataset, as written by `promise_gen generate`:
 
 | File | Columns |
 |---|---|
-| `manifest.json` | `format` (1), `country`, `scale`, `seed`, `year`, `events_start`, `sources`, `counts`, `files` (SHA-256 per file) |
+| `manifest.json` | `format` (2), `country`, `scale`, `seed`, `year`, `events_start`, `sources`, `counts`, `files` (SHA-256 per file) |
 | `areas.parquet` | `id`, `parent`, `time_zone` (null = inherited) |
 | `area_ranges.parquet` | `area`, `key_start`, `key_end` |
 | `holidays.parquet` | `date`, `area` |
@@ -86,12 +86,13 @@ One directory per dataset, as written by `promise_gen generate`:
 | `services.parquet` | `id`, `carrier`, `method`, `working_weekdays`, `cubic_divisor`, `currency` |
 | `restricted.parquet` | `service`, `key_start`, `key_end` |
 | `rate_rows.parquet` | `service`, `origin`, `key_start`, `key_end`, `weight_min`, `weight_max`, `price`, `transit_days` |
-| `skus.parquet` | `id`, `product`, `weight`, `length`, `width`, `height` |
+| `skus.parquet` | `id`, `product`, `weight`, `length`, `width`, `height`, `category`, `relevance` (int64, unique, higher first) |
+| `categories.parquet` | `id`, `skus` (how many), `traffic_weight` (sums to 1), largest first |
 | `stock.parquet` | `sku`, `location`, `available` (sorted by SKU, then location) |
 | `stock_events.parquet` | `ts` (UTC, ms), `sku`, `location`, `available` (new absolute value), in time order |
 | `delivery_history.parquet` | `service`, `origin`, `dest_area`, `dest_key`, `dispatch_date`, `promised_days`, `promised_date`, `actual_date`, `actual_days` (working days of transit, before a destination holiday moves the date), `period` (`train` or `holdout`) |
 | `history_truth.parquet` | `service`, `origin`, `dest_state`, `bias_days`, `late_probability`. Debugging only: estimators must not read it |
 
-Unlike JSON, postal ranges here are **already encoded as keys** (int64), so readers don't need the country adapter for ranges; they still need it to encode the postal code in a query. `product` is extra information (variants of one product); the spec doesn't use it.
+Unlike JSON, postal ranges here are **already encoded as keys** (int64), so readers don't need the country adapter for ranges; they still need it to encode the postal code in a query. `product` is extra information (variants of one product); the spec doesn't use it. `category`, `relevance` and `categories.parquet` (format 2) exist for the benchmark: a listing query names a category, and its candidate list is the category's SKUs by `relevance` descending ([candidate-interface.md](candidate-interface.md)).
 
 The reference reads this with `promise_ref.parquet.load_parquet`. That builds Python objects for everything: fine for S and M, too much for L, which candidates read directly.

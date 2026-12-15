@@ -188,3 +188,24 @@ Most (service, origin, municipality) routes are sparse **on purpose**: an estima
 `history_truth.parquet` holds the true bias and late probability of each (service, origin, state) route. It's for debugging and for checking estimators afterwards; an estimator must never read it.
 
 Generation time with history: S 1.0 s, M 6.1 s, L 50.6 s (peak memory 5.7 GB).
+
+## Categories and relevance (#14)
+
+All invented. For the benchmark (protocol, section 3): a listing query names one category instead of a full-text search.
+
+- **Categories.** Every SKU is in one leaf category, and the variants of a product share it. Target sizes are Zipf-like, size(r) = largest × r^−a, with `a` solved so the sizes add up to the catalog: at L, 200,000 SKUs down to 100 (a ≈ 0.74). M and S keep the same shape with sizes scaled by catalog size (M: 20,000 down to 10). Shuffled products are laid end to end over the target sizes, so a category can end up one product (up to 10 SKUs) off its target; that's why the smallest at L hold 92 or 93 SKUs, not 100, and the largest can hold a couple more than 200,000. Ids follow size: `c-00000000` is the largest.
+- **Relevance.** Popularity times log-normal noise (σ 0.5), stored as an integer rank over the catalog: unique, higher first, so every candidate orders a category the same way with no float or tie-break questions. The head stays on top (the 1,000 most popular SKUs have a median rank in the top 0.3%); in the tail, where popularities are nearly equal, the noise reshuffles freely.
+- **Traffic.** A weight per category for the workload generator (#16): Zipf over size rank, 1 / rank, so larger categories are browsed more often.
+
+| | S | M | L |
+|---|---:|---:|---:|
+| Categories | 2,590 | 27,303 | 27,303 |
+| SKUs per category: min / median / p90 / p99 / max | 1 / 3 / 7 / 26 / 200 | 2 / 17 / 56 / 305 / 20,001 | 92 / 168 / 554 / 3,068 / 200,000 |
+| SKUs in the category of an average query (weighted by traffic) | 52 | 3,654 | 36,542 |
+| Traffic to the 100 largest categories | 62% | 48% | 48% |
+
+Seed 7 (tuning) gives the same shape: 27,303 categories at M and L, the smallest at L with 93 SKUs. At S many tiny targets end up empty, so seed 7 has 2,564 categories.
+
+The last row of the table is what a listing costs: a query at L has to work out the delivery promise of about 36 thousand SKUs on average to fill `total` and `tier_counts`, and 200 thousand for the largest category. Paging only shortens the output, not the work.
+
+Generating categories takes 2.7 s at L. Written as `category` and `relevance` in `skus.parquet` and as `categories.parquet` (format 2, [dataset-format.md](dataset-format.md)); `validate` checks them at every scale.

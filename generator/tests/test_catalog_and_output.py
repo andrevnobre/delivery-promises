@@ -98,3 +98,11 @@ def test_scale_s_round_trip_and_determinism(tmp_path):
     counts = json.loads((tmp_path / "a" / "manifest.json").read_text())["counts"]
     assert counts["skus"] == 10_000 and counts["shipments"] > 90_000
     assert (tmp_path / "a" / "history_truth.parquet").exists()
+    assert report["categories"]["skus_max"] == 200 and counts["categories"] == report["categories"]["categories"]
+
+    from promise_ref.parquet import load_categories
+
+    by_cat = load_categories(tmp_path / "a")
+    assert sum(map(len, by_cat.values())) == 10_000
+    rel = dict(zip(*pq.read_table(tmp_path / "a" / "skus.parquet", columns=["id", "relevance"]).to_pydict().values()))
+    assert all(rel[a] > rel[b] for skus in by_cat.values() for a, b in zip(skus, skus[1:]))

@@ -63,6 +63,45 @@ def validate_structure(directory: Path) -> dict:
     return {"dataset": directory.name, "rate_rows": len(rr), "stock_events": len(ev), "problems": problems}
 
 
+def category_summary(directory: Path) -> tuple[dict, list[str]]:
+    """#14, every scale, in numpy: categories exist and match their counts, variants share one,
+    relevance is a permutation of 0..n-1, traffic weights sum to 1."""
+    import numpy as np
+    import pyarrow.compute as pc
+
+    problems = []
+    sk = pq.read_table(directory / "skus.parquet", columns=["product", "category", "relevance"])
+    cats = pq.read_table(directory / "categories.parquet")
+    ids = cats["id"].to_numpy(zero_copy_only=False)
+    sizes = cats["skus"].to_numpy()
+    idx = pc.index_in(sk["category"], cats["id"]).to_numpy(zero_copy_only=False)
+    if np.isnan(idx.astype(float)).any():
+        problems.append("SKUs in categories that don't exist")
+        return {}, problems
+    idx = idx.astype(np.int64)
+    if not (np.bincount(idx, minlength=len(ids)) == sizes).all():
+        problems.append("category sizes don't match their SKUs")
+    product = pc.dictionary_encode(sk["product"]).combine_chunks().indices.to_numpy()
+    if (np.unique(np.stack([product, idx]), axis=1).shape[1]) != len(np.unique(product)):
+        problems.append("variants of a product in different categories")
+    rel = sk["relevance"].to_numpy()
+    if not (np.sort(rel) == np.arange(len(rel))).all():
+        problems.append("relevance is not a permutation of 0..n-1")
+    traffic = cats["traffic_weight"].to_numpy()
+    if abs(traffic.sum() - 1) > 1e-9 or (np.diff(sizes) > 0).any():
+        problems.append("traffic weights don't sum to 1, or categories aren't in size order")
+    p50, p90, p99 = np.percentile(sizes, [50, 90, 99])
+    summary = {
+        "categories": len(ids),
+        "skus_min": int(sizes.min()),
+        "skus_p50_p90_p99": [int(p50), int(p90), int(p99)],
+        "skus_max": int(sizes.max()),
+        "skus_per_query_traffic_weighted": round(float((traffic * sizes).sum())),
+        "traffic_to_top_100": round(float(traffic[:100].sum()), 3),
+    }
+    return summary, problems
+
+
 def history_summary(directory: Path) -> tuple[dict, list[str]]:
     """Shape of the delivery history, and impossible values."""
     import numpy as np
@@ -121,7 +160,8 @@ def validate(directory: Path, raw_dir: Path, samples: int, seed: int) -> dict:
     if json.loads((directory / "manifest.json").read_text())["scale"] == "L":
         report = validate_structure(directory)
         report["history"], more = history_summary(directory)
-        report["problems"] += more
+        report["categories"], more_c = category_summary(directory)
+        report["problems"] += more + more_c
         return report
     t0 = time.perf_counter()
     ds = load_parquet(directory)  # runs Dataset.validate()
@@ -174,11 +214,13 @@ def validate(directory: Path, raw_dir: Path, samples: int, seed: int) -> dict:
         problems.append(f"only {share:.1%} of sampled (SKU, postal code) pairs are deliverable")
 
     history, more = history_summary(directory)
-    problems += more + check_history_dates(ds, directory, samples, seed)
+    categories, more_c = category_summary(directory)
+    problems += more + more_c + check_history_dates(ds, directory, samples, seed)
 
     return {
         "dataset": directory.name,
         "history": history,
+        "categories": categories,
         "load_seconds": round(load_s, 1),
         "samples": samples,
         "oracle_ms_per_promise": round(1000 * oracle_s / samples, 2),

@@ -16,13 +16,14 @@ from promise_ref.dataset import WEEKDAYS
 
 from .carriers import Geo, generate_services, iter_tables
 from .catalog import EVENTS, SKUS, generate_catalog, generate_events, generate_stock
+from .categories import generate_categories
 from .geography import generate_areas
 from .history import generate_history
 from .holidays import generate_holidays
 from .network import generate_network
 from .sources import MUNICIPALITIES_SHA256, MUNICIPALITIES_URL, POPULATION_URL, load_municipalities
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 EVENTS_START = "2027-03-08T10:00:00-03:00"  # a Monday, mid-morning in São Paulo
 RATE_SCHEMA = pa.schema(
     [
@@ -146,6 +147,8 @@ def write_dataset(raw_dir: Path, out: Path, scale: str, seed: int = 42, year: in
     kinds = [l.kind for l in locs]
     cat = generate_catalog(SKUS[scale], kinds.count("seller"), seed)
     sku_ids = _ids("sku-", len(cat))
+    cats = generate_categories(cat, seed)
+    cat_ids = _ids("c-", len(cats))
     _write(
         pa.table(
             {
@@ -155,10 +158,13 @@ def write_dataset(raw_dir: Path, out: Path, scale: str, seed: int = 42, year: in
                 "length": cat.length,
                 "width": cat.width,
                 "height": cat.height,
+                "category": cat_ids.take(pa.array(cats.sku_category)),
+                "relevance": cats.relevance,
             }
         ),
         out / "skus.parquet",
     )
+    _write(pa.table({"id": cat_ids, "skus": cats.sizes, "traffic_weight": cats.traffic}), out / "categories.parquet")
     loc_ids = pa.array([l.id for l in locs], pa.string())
     stock = generate_stock(cat, kinds, scale, seed)
     _write(
@@ -179,6 +185,7 @@ def write_dataset(raw_dir: Path, out: Path, scale: str, seed: int = 42, year: in
     )
     counts |= {
         "products": int(cat.product.max()) + 1,
+        "categories": len(cats),
         "skus": len(cat),
         "stock_rows": len(stock.sku),
         "skus_with_stock": int(len(np.unique(stock.sku[stock.available > 0]))),
