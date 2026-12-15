@@ -13,3 +13,4 @@ harness/loadgen/bin/
 results/**/work/
 results/**/*-quick/
 *.test
+target/
