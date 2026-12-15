@@ -459,11 +459,24 @@ func (ds *Dataset) loadServices() error {
 	return nil
 }
 
-// ReadRates reads rate rows in the rate_rows.parquet schema (the dataset's or a W3 file).
-func (ds *Dataset) ReadRates(path string) (Rates, error) {
+// ReadRates reads rate rows in the rate_rows.parquet schema.
+func (ds *Dataset) ReadRates(path string) (Rates, error) { return ds.readRates(path, nil) }
+
+// readRates with an optional check per row: keep it, skip it, or fail.
+func (ds *Dataset) readRates(path string, check func(*RateRow) (bool, error)) (Rates, error) {
 	var r Rates
 	err := readBatches(path, func(rows []RateRow) error {
-		for _, x := range rows {
+		for k := range rows {
+			x := &rows[k]
+			if check != nil {
+				keep, err := check(x)
+				if err != nil {
+					return err
+				}
+				if !keep {
+					continue
+				}
+			}
 			s, ok := ds.SvcIndex[x.Service]
 			if !ok {
 				return fmt.Errorf("rate row for unknown service %s", x.Service)
@@ -473,7 +486,7 @@ func (ds *Dataset) ReadRates(path string) (Rates, error) {
 				return fmt.Errorf("rate row from unknown location %s", x.Origin)
 			}
 			if !(0 <= x.WMin && x.WMin < x.WMax) || x.Transit < 0 || x.Price < 0 || x.Start > x.End {
-				return fmt.Errorf("invalid rate row %+v", x)
+				return fmt.Errorf("invalid rate row %+v", *x)
 			}
 			r.Service = append(r.Service, int16(s))
 			r.Origin = append(r.Origin, int16(o))
