@@ -51,3 +51,30 @@ Same method as C-go ("W1 direct": the W1 schedule at 100 req/s for 70 s, against
 ## A (S only, amendment 3)
 
 ## B
+
+M-7 only: L needs a 12 GB heap, and Docker Desktop has 8.3 GB (open with André).
+
+**Baseline** (commit 1487af7). Quick run, quiet machine:
+
+- p99 at 100 req/s: 144 ms (gate 50). At 25 req/s: 39 ms.
+- Freshness p99: 9.9 s (gate 5).
+- Propagation 3.3 s; memory 7.5 GB; correctness 200/200.
+
+"Probe" is `TestProbeVariants`: the first 400 W1 queries, one at a time, straight to OpenSearch, timing the `_msearch` ("full" = counts + page).
+
+| # | Tried | Before → after | Kept |
+|---|---|---|---|
+| 1 | **Where the time goes.** Probe of the parts. | Counts and page each cost about the same; the category filter alone is 1.3 ms. Both run in parallel inside `_msearch`, so the score query is the cost | Diagnosis |
+| 2 | One search instead of two: aggregation over the category, page filter as `post_filter` | Probe full p50 8.9 → 7.8 ms, p99 equal. It saves CPU, not latency (the two searches run in parallel) | No: superseded by #5 |
+| 3 | `cl` field, `<category>\|<location>`, instead of `terms` on `locs` (whose postings span the whole index) | Probe full p50 13.7 → 8.6 ms, p90 26 → 18 ms (same index, both fields) | **Yes** |
+| 4 | **Profile API** on the slowest page search (a 20,000-document category): 70% of the time is `dis_max` advancing its sub-clauses. Clauses per query at M-7: 104. Grouped by (tier, service, location set), contiguous bands merged: 22 | Probe full p50 8.6 → 3.6 ms, p99 24 → 12 ms | **Yes** |
+| 5 | Page without scores unless it sorts by tier; total from the counts (`track_total_hits: false` on the page); relevance + filter as a plain filter; index sorted by (`cat`, `rank`) | Measured together with #3 and #4 in the quick run below | **Yes** |
+
+**After #3–#5**, quick run on M-7:
+
+- p99 at 100 req/s: 144 → 16.5 ms. At 25 req/s: 39 → 27 ms.
+- Freshness p99: 9.9 → 2.2 s.
+- Propagation: 3.3 → 1.3 s.
+- Golden 32/32; correctness 200/200, and 5000/5000 with `promise_harness check --workloads M-7`.
+
+All M gates pass.

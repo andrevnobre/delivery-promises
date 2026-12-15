@@ -19,6 +19,7 @@ func mapping(ds *promise.Dataset) map[string]any {
 		"cat":  map[string]any{"type": "keyword"},
 		"rank": map[string]any{"type": "integer"},
 		"locs": map[string]any{"type": "keyword"},
+		"cl":   map[string]any{"type": "keyword"}, // "<category>|<location>" per stocked location
 	}
 	for s := range ds.Services {
 		props["w"+strconv.Itoa(s)] = map[string]any{"type": "integer"}
@@ -29,13 +30,15 @@ func mapping(ds *promise.Dataset) map[string]any {
 			"number_of_replicas": 0,
 			"refresh_interval":   "1s",
 			"max_result_window":  1_000_000, // probes page deep into big categories
+			"sort.field":         []string{"cat", "rank"},
+			"sort.order":         []string{"asc", "asc"},
 		},
 		"mappings": map[string]any{"dynamic": "strict", "properties": props},
 	}
 }
 
 // updateScript applies one stock event to a document's locs.
-const updateScript = `if (params.on) { if (!ctx._source.locs.contains(params.l)) { ctx._source.locs.add(params.l) } } else { ctx._source.locs.removeIf(x -> x == params.l) }`
+const updateScript = `String k = ctx._source.cat + '|' + params.l; if (params.on) { if (!ctx._source.locs.contains(params.l)) { ctx._source.locs.add(params.l); ctx._source.cl.add(k) } } else { ctx._source.locs.removeIf(x -> x == params.l); ctx._source.cl.removeIf(x -> x == k) }`
 
 // Build creates the index and loads every SKU, in category and relevance order.
 func Build(o *OS, ds *promise.Dataset) error {
@@ -69,13 +72,14 @@ func Build(o *OS, ds *promise.Dataset) error {
 	for c, members := range ds.CatMembers {
 		for rank, sku := range members {
 			entries = ds.Stock.Entries(int(sku), entries[:0])
-			locs := []string{}
+			locs, cl := []string{}, []string{}
 			for _, e := range entries {
 				if e.Qty >= 1 {
 					locs = append(locs, ds.Locations[e.Loc].ID)
+					cl = append(cl, ds.Categories[c]+"|"+ds.Locations[e.Loc].ID)
 				}
 			}
-			doc := map[string]any{"cat": ds.Categories[c], "rank": rank, "locs": locs}
+			doc := map[string]any{"cat": ds.Categories[c], "rank": rank, "locs": locs, "cl": cl}
 			for s := range ds.Services {
 				doc["w"+strconv.Itoa(s)] = ds.SKUs.BillableWeight(int(sku), &ds.Services[s])
 			}

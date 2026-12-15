@@ -25,11 +25,19 @@ A SKU's best tier is a minimum over its stocked locations, and the services and 
 
 A document has best tier ≤ *t* when it has a stocked location in one of those sets, at a level ≤ *t*, for a band that holds its weight. The query is:
 
-- a `dis_max` over the tiers, each a `constant_score` with boost `11 − t` over a `bool.should` of (`range` on `w<s>` for band *p*) ∧ (`terms` on `locs`). `dis_max` takes the maximum, so **a document scores 11 − (its best tier)**, or 0 when nothing delivers. That one score answers every question:
-- **`tier_counts`**: a `histogram` aggregation on `_score` over the category (search 1, `size: 0`).
-- **`max_tier` and `methods`**: `min_score` = 11 − `max_tier` − ½ (search 2). The methods filter is already in the sets, because services of other methods are left out.
-- **fastest sort**: sort by `_score` descending, then `rank`. Relevance sort is by `rank`.
-- `total`: `hits.total` of search 2, with `track_total_hits`.
+- a `dis_max` over the tiers, each a `constant_score` with boost `11 − t`. `dis_max` takes the maximum, so **a document scores 11 − (its best tier)**, or 0 when nothing delivers.
+- Inside a tier, one clause per (service, set of locations): (`terms` on `cl`) ∧ (`range` on `w<s>` over the bands that set has, contiguous bands merged into one range). `cl` holds `<category>|<location>` per stocked location, so its postings hold only the category's documents. Grouping by location set cuts the clauses at M from ~104 to ~22 per query.
+
+That score answers every question:
+
+- **`tier_counts`**: a `histogram` aggregation on `_score` over the category (search 1, `size: 0`, `track_total_hits` for the category's size).
+- **`total`**: from search 1. Unfiltered, the category's size. With `max_tier` or `methods`, the sum of `tier_counts` up to `max_tier`. The methods filter is already in the sets, because services of other methods are left out.
+- **The page** (search 2, `track_total_hits: false`):
+  - fastest: the score query, `min_score` = 11 − `max_tier` − ½ when filtered, sorted by `_score` descending, then `rank`;
+  - relevance, filtered: the tiers up to `max_tier` as a plain filter (no scoring), sorted by `rank`;
+  - relevance, unfiltered: the category alone, sorted by `rank`.
+
+  The index is sorted by (`cat`, `rank`), so a search sorted by `rank` without a total stops at the page's end.
 
 Both searches go in one `_msearch`. The page's items (tier and price per method) are computed by the service from each hit's `locs`, with the same promise table.
 
@@ -45,7 +53,7 @@ With 500 locations, the filters stay well under OpenSearch's limits (65,536 term
 
 ## Updates
 
-- **Stock event** → one scripted `_bulk` update per event (a stored painless script adds or removes the location from `locs`), in order. It's visible after the next refresh (`refresh_interval: 1s`).
+- **Stock event** → one scripted `_bulk` update per event (a stored painless script adds or removes the location from `locs` and `cl`), in order. It's visible after the next refresh (`refresh_interval: 1s`).
 - **Rate table change** → the service reads and validates the file, builds a new promise table, and swaps it. No reindex.
 
 ## Measured so far (Apple M3 Pro; quick runs)
@@ -61,8 +69,16 @@ With 500 locations, the filters stay well under OpenSearch's limits (65,536 term
 
 The M quick run shared the machine with a full C-go run, so its latency is pessimistic, but not by 10×. B is correct and fresh enough at S, and too slow at M as built.
 
-## Open for tuning (#29)
+## After tuning (#29, seed 7)
 
-- Find where the 200 ms go: the histogram script on `_score` over up to 200 k documents in the category, the `dis_max` scoring, or the second search. The OpenSearch profile API answers that.
-- Freshness: event updates are scripted. A partial update with the whole new `locs`, from a copy of the stock in the service, would avoid scripts, but it means keeping stock state outside the engine.
-- At L the heap is 12 GB. Docker Desktop on this machine has 8.3 GB, so its memory limit has to be raised before any L run of A or B.
+The profile API showed the time in `dis_max` advancing its sub-clauses for every document of the category, and the `terms` on `locs` walking postings over the whole index. Three changes, logged in [docs/tuning-log.md](../../docs/tuning-log.md): the `cl` field, clauses grouped by location set, and a page search that scores only when it sorts by tier. Quick run on M-7, quiet machine:
+
+| | Before | After |
+|---|---:|---:|
+| p99 at 100 req/s | 144 ms | 16.5 ms |
+| Freshness p99 | 9.9 s | 2.2 s |
+| Rate change propagation | 3.3 s | 1.3 s |
+| Memory | 7.5 GB | 7.5 GB |
+| Correctness | 200/200 | 200/200, and 5000/5000 with `check` |
+
+B now passes every M gate on seed 7. At L the heap is 12 GB. Docker Desktop on this machine has 8.3 GB, so its memory limit has to be raised before any L run of A or B.

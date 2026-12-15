@@ -49,7 +49,7 @@ func TestFilterSizes(t *testing.T) {
 				nc++
 			}
 		}
-		b, _ := json.Marshal(scoreQuery(table, lv))
+		b, _ := json.Marshal(scoreQuery(table, q.Category, lv))
 		terms, clauses, bytes = append(terms, nt), append(clauses, nc), append(bytes, len(b))
 	}
 	p := func(x []int, q float64) int { sort.Ints(x); return x[int(q*float64(len(x)-1))] }

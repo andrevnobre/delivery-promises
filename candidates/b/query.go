@@ -7,6 +7,7 @@ import (
 	"math"
 	"sort"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -68,27 +69,58 @@ func levels(t *promise.Table, zone int, now time.Time, methods *[promise.NumMeth
 }
 
 // scoreQuery: a dis_max over tiers, each a constant score of 11 - t, so a document
-// scores 11 - (its best tier), or 0 when nothing delivers.
-func scoreQuery(t *promise.Table, lv [promise.MaxTier + 1]map[band][]string) map[string]any {
+// scores 11 - (its best tier), or 0 when nothing delivers. Locations are matched on cl,
+// "<category>|<location>", whose postings hold only the category's documents; with cat
+// empty, on locs (the whole index's postings, kept to compare).
+func scoreQuery(t *promise.Table, cat string, lv [promise.MaxTier + 1]map[band][]string) map[string]any {
 	var queries []any
 	for tier, bands := range lv {
 		if len(bands) == 0 {
 			continue
 		}
-		keys := make([]band, 0, len(bands))
-		for b := range bands {
-			keys = append(keys, b)
+		// One clause per (service, location set): its locations AND any of its bands, with
+		// contiguous bands merged into one range. At M that's ~22 clauses instead of ~104.
+		type group struct {
+			svc  int
+			locs []string
+			ps   []int
 		}
-		sort.Slice(keys, func(i, j int) bool {
-			return keys[i].svc < keys[j].svc || keys[i].svc == keys[j].svc && keys[i].p < keys[j].p
-		})
+		groups := map[string]*group{}
+		for b, locs := range bands {
+			l := append([]string(nil), locs...)
+			sort.Strings(l)
+			k := strconv.Itoa(b.svc) + "#" + strings.Join(l, ",")
+			g := groups[k]
+			if g == nil {
+				g = &group{svc: b.svc, locs: l}
+				groups[k] = g
+			}
+			g.ps = append(g.ps, b.p)
+		}
+		keys := make([]string, 0, len(groups))
+		for k := range groups {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
 		var should []any
-		for _, b := range keys {
-			e := t.Edges(b.svc)
-			should = append(should, map[string]any{"bool": map[string]any{"filter": []any{
-				map[string]any{"range": map[string]any{"w" + strconv.Itoa(b.svc): map[string]any{"gt": e[b.p-1], "lte": e[b.p]}}},
-				map[string]any{"terms": map[string]any{"locs": bands[b]}},
-			}}})
+		for _, k := range keys {
+			g := groups[k]
+			sort.Ints(g.ps)
+			e, field := t.Edges(g.svc), "w"+strconv.Itoa(g.svc)
+			var ranges []any
+			for i := 0; i < len(g.ps); {
+				j := i
+				for j+1 < len(g.ps) && g.ps[j+1] == g.ps[j]+1 {
+					j++
+				}
+				ranges = append(ranges, map[string]any{"range": map[string]any{field: map[string]any{"gt": e[g.ps[i]-1], "lte": e[g.ps[j]]}}})
+				i = j + 1
+			}
+			var weight any = ranges[0]
+			if len(ranges) > 1 {
+				weight = map[string]any{"bool": map[string]any{"should": ranges, "minimum_should_match": 1}}
+			}
+			should = append(should, map[string]any{"bool": map[string]any{"filter": []any{weight, locTerms(cat, g.locs)}}})
 		}
 		queries = append(queries, map[string]any{"constant_score": map[string]any{
 			"filter": map[string]any{"bool": map[string]any{"should": should, "minimum_should_match": 1}},
@@ -96,6 +128,27 @@ func scoreQuery(t *promise.Table, lv [promise.MaxTier + 1]map[band][]string) map
 		}})
 	}
 	return map[string]any{"dis_max": map[string]any{"queries": queries, "tie_breaker": 0}}
+}
+
+// tierFilter: documents whose best tier is in lv (some clause of those tiers matches).
+func tierFilter(t *promise.Table, cat string, lv [promise.MaxTier + 1]map[band][]string) map[string]any {
+	for _, b := range lv {
+		if len(b) > 0 {
+			return scoreQuery(t, cat, lv)
+		}
+	}
+	return map[string]any{"match_none": map[string]any{}}
+}
+
+func locTerms(cat string, locs []string) map[string]any {
+	if cat == "" {
+		return map[string]any{"terms": map[string]any{"locs": locs}}
+	}
+	cl := make([]string, len(locs))
+	for i, l := range locs {
+		cl[i] = cat + "|" + l
+	}
+	return map[string]any{"terms": map[string]any{"cl": cl}}
 }
 
 type hit struct {
@@ -137,29 +190,35 @@ func (s *Service) Listing(q promise.Query) (promise.Result, *promise.Table, erro
 		}
 		return r, t, &promise.RequestError{Code: "unknown_postal_code"}
 	}
-	score := scoreQuery(t, levels(t, zone, q.Now, q.Methods))
-	query := map[string]any{"bool": map[string]any{
-		"filter": []any{map[string]any{"term": map[string]any{"cat": q.Category}}},
-		"should": []any{score},
-	}}
+	lv := levels(t, zone, q.Now, q.Methods)
+	catFilter := map[string]any{"term": map[string]any{"cat": q.Category}}
 	counts := map[string]any{
-		"size": 0, "query": query, "track_total_hits": true,
-		"aggs": map[string]any{"scores": map[string]any{"histogram": map[string]any{"script": map[string]any{"source": "_score"}, "interval": 1, "min_doc_count": 1}}},
+		"size": 0, "track_total_hits": true,
+		"query": map[string]any{"bool": map[string]any{"filter": []any{catFilter}, "should": []any{scoreQuery(t, q.Category, lv)}}},
+		"aggs":  map[string]any{"scores": map[string]any{"histogram": map[string]any{"script": map[string]any{"source": "_score"}, "interval": 1, "min_doc_count": 1}}},
 	}
-	page := map[string]any{
-		"from": q.Offset, "size": q.Limit, "query": query, "track_total_hits": true, "track_scores": true,
-		"_source": []string{"locs"},
+	// The page needs no total (it comes from the counts) and scores only to sort by
+	// tier. Otherwise it's a filter, sorted by rank: with the index sorted by (cat, rank),
+	// the search stops at the page's end.
+	mt, filtered := promise.MaxTier, q.MaxTier >= 0 || q.Methods != nil
+	if q.MaxTier >= 0 {
+		mt = q.MaxTier
 	}
-	if q.MaxTier >= 0 || q.Methods != nil {
-		mt := promise.MaxTier
-		if q.MaxTier >= 0 {
-			mt = q.MaxTier
+	page := map[string]any{"from": q.Offset, "size": q.Limit, "track_total_hits": false, "_source": []string{"locs"}}
+	var keep [promise.MaxTier + 1]map[band][]string
+	copy(keep[:mt+1], lv[:mt+1])
+	switch {
+	case q.Fastest:
+		page["query"] = map[string]any{"bool": map[string]any{"filter": []any{catFilter}, "should": []any{scoreQuery(t, q.Category, lv)}}}
+		if filtered {
+			page["min_score"] = float64(promise.MaxTier+1-mt) - 0.5
 		}
-		page["min_score"] = float64(promise.MaxTier+1-mt) - 0.5
-	}
-	if q.Fastest {
 		page["sort"] = []any{map[string]any{"_score": "desc"}, map[string]any{"rank": "asc"}}
-	} else {
+	case filtered:
+		page["query"] = map[string]any{"bool": map[string]any{"filter": []any{catFilter, tierFilter(t, q.Category, keep)}}}
+		page["sort"] = []any{map[string]any{"rank": "asc"}}
+	default:
+		page["query"] = catFilter
 		page["sort"] = []any{map[string]any{"rank": "asc"}}
 	}
 	var body []byte
@@ -179,8 +238,13 @@ func (s *Service) Listing(q promise.Query) (promise.Result, *promise.Table, erro
 			r.TierCounts[promise.MaxTier+1-k] += b.DocCount
 		}
 	}
+	if r.Total = resp.Responses[0].Hits.Total.Value; filtered {
+		r.Total = 0
+		for tier := 0; tier <= mt; tier++ {
+			r.Total += r.TierCounts[tier]
+		}
+	}
 	pg := resp.Responses[1].Hits
-	r.Total = pg.Total.Value
 	sl := t.Slice(zone, q.Now)
 	r.Page = make([]promise.Item, 0, len(pg.Hits))
 	var entries []promise.StockEntry
