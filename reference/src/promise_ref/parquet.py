@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
-from datetime import time
+from datetime import date, time
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -43,7 +43,10 @@ def load_base(directory: Path):
     for a in _rows(directory / "areas.parquet"):
         tree.add(Area(a["id"], a["parent"], a["time_zone"], tuple(ranges.get(a["id"], ()))))
     tree.validate()
-    holidays = Holidays(tree, [(h["date"], h["area"]) for h in _rows(directory / "holidays.parquet")])
+    hols = [(h["date"], h["area"]) for h in _rows(directory / "holidays.parquet")]
+    if any(not isinstance(d, date) for d, _ in hols):
+        raise InvalidDataset("holidays.date must be a date column, not text")
+    holidays = Holidays(tree, hols)
 
     locations = {
         l["id"]: Location(

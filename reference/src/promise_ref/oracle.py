@@ -116,9 +116,23 @@ def listing(
     wanted = None if methods is None else list(dict.fromkeys(methods))
     key, destination = resolve(ds.adapter, ds.tree, postal_code)
 
+    promises = [(sku_id, _promise(ds, sku_id, key, destination, now)) for sku_id in skus]
+    return assemble(promises, max_tier=max_tier, methods=wanted, sort=sort, offset=offset, limit=limit)
+
+
+def assemble(
+    promises: Sequence[tuple[str, Promise]],
+    *,
+    max_tier: int | None = None,
+    methods: Sequence[Method] | None = None,
+    sort: str = "relevance",
+    offset: int = 0,
+    limit: int = 48,
+) -> ListingResult:
+    """Section 8 from the promises of the candidate SKUs, in candidate order: filter, count, sort, slice."""
+    wanted = methods
     items = []
-    for sku_id in skus:
-        p = _promise(ds, sku_id, key, destination, now)
+    for sku_id, p in promises:
         shown = {m: mp for m, mp in p.methods.items() if wanted is None or m in wanted}
         items.append(ListingItem(sku_id, p.best_tier(wanted), shown))
 

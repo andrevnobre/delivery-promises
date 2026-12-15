@@ -1,0 +1,6 @@
+{
+  "name": "oracle",
+  "build": ["uv", "sync", "--project", "../../harness"],
+  "start": ["uv", "run", "--project", "../../harness", "python", "-m", "promise_harness.oracle_server", "--data", "{data}", "--listen", "{listen}"],
+  "containers": []
+}
