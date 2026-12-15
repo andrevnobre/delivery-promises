@@ -107,6 +107,20 @@ Frozen in [`docs/benchmark-protocol.md`](docs/benchmark-protocol.md) on 2026-12-
 
 The oracle and the data generator are in Python (uv). They only need to be correct and readable; speed is the candidates' job.
 
+## Phase 3 tasks
+
+- [ ] P3-1: Promise table spec and Python reference (#21)
+- [ ] P3-2: Go library: loader and promise table (#22)
+- [ ] P3-3: Rust library: loader and promise table (#23)
+- [ ] P3-4: Candidate C-go: bitmap sidecar (#24)
+- [ ] P3-5: Candidate C-rust: bitmap sidecar (#25)
+- [ ] P3-6: Candidate A: fully materialized in OpenSearch (#26)
+- [ ] P3-7: Candidate B: query-time expansion in OpenSearch (#27)
+- [ ] P3-8: Design review (#28)
+- [ ] P3-9: Tuning on seed 7 (#29)
+
+The shared pieces come first (protocol section 10: every candidate uses the same loaders). Each candidate starts with a design doc; A and B have an open question to settle there before anything is built at L. Measurement on seed 42 is Phase 5.
+
 ## Open questions
 
 - Pickup points are left out for now.
