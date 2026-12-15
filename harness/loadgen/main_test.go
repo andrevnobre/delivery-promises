@@ -91,3 +91,18 @@ func TestErrorsCount(t *testing.T) {
 		t.Errorf("errors %d, sample %q", res.Errors, res.ErrorSample)
 	}
 }
+
+func TestRequestLog(t *testing.T) {
+	srv := server(0)
+	defer srv.Close()
+	log := filepath.Join(t.TempDir(), "log.csv")
+	res, err := run(Config{Target: srv.URL, Path: "/listing", Speed: 1, Workers: 4, Warmup: 500 * time.Millisecond, Log: log}, schedule(t, 100, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(log)
+	lines := strings.Split(strings.TrimSpace(string(b)), "\n")
+	if len(lines) != 101 || res.StartUnixUs == 0 { // header + every request, warm-up included
+		t.Fatalf("%d lines, start %d", len(lines), res.StartUnixUs)
+	}
+}

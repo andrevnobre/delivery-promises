@@ -22,6 +22,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"sort"
@@ -105,6 +106,7 @@ type Result struct {
 	Workers       int     `json:"workers"`
 	WarmupSeconds float64 `json:"warmup_seconds"`
 	WallSeconds   float64 `json:"wall_seconds"`
+	StartUnixUs   int64   `json:"start_unix_us"` // when the schedule's time 0 was, on the wall clock
 }
 
 type Config struct {
@@ -114,6 +116,7 @@ type Config struct {
 	Speed   float64 // >1 compresses the schedule in time (for calibration)
 	Workers int
 	Limit   time.Duration // stop the schedule here; 0 = whole file
+	Log     string        // if set: one CSV line per request, warm-up included
 }
 
 func run(cfg Config, schedulePath string) (Result, error) {
@@ -163,6 +166,17 @@ func run(cfg Config, schedulePath string) (Result, error) {
 		measured int64
 		wg       sync.WaitGroup
 	)
+	type logLine struct {
+		scheduled time.Time
+		latency   time.Duration
+		ok        bool
+	}
+	var logLines []logLine
+	logRequest := func(l logLine) {
+		mu.Lock()
+		logLines = append(logLines, l)
+		mu.Unlock()
+	}
 	record := func(s sample) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -197,12 +211,25 @@ func run(cfg Config, schedulePath string) (Result, error) {
 				if j.measured {
 					record(sample{done.Sub(j.scheduled), done.Sub(sent), failed, msg})
 				}
+				if cfg.Log != "" {
+					logRequest(logLine{j.scheduled, done.Sub(j.scheduled), !failed})
+				}
 			}
 		}()
 	}
 
+	interrupt := make(chan os.Signal, 1)
+	signal.Notify(interrupt, os.Interrupt) // stop sending, finish what's in flight, write results
+	defer signal.Stop(interrupt)
 	start := time.Now()
+	sentCount := 0
+dispatch:
 	for _, r := range reqs {
+		select {
+		case <-interrupt:
+			break dispatch
+		default:
+		}
 		at := start.Add(scale(r.at))
 		// Sleep most of the way, then yield until the time: sleeps alone are too coarse
 		// for sub-millisecond gaps, spinning alone would eat a whole thread.
@@ -217,22 +244,42 @@ func run(cfg Config, schedulePath string) (Result, error) {
 			_ = late.RecordValue(clamp(time.Since(at)))
 		}
 		jobs <- job{at, m, r.body}
+		sentCount++
 	}
+	reqs = reqs[:sentCount]
 	close(jobs)
 	wg.Wait()
 	wall := time.Since(start)
 
-	span := scale(reqs[len(reqs)-1].at) - scale(warmup)
+	var span time.Duration
+	if len(reqs) > 0 {
+		span = scale(reqs[len(reqs)-1].at) - scale(warmup)
+	}
 	res := Result{
 		Schedule: schedulePath, Target: cfg.Target, Path: cfg.Path, Speed: cfg.Speed,
 		Sent: int64(len(reqs)), Measured: measured, Errors: errs, ErrorSample: errFirst,
 		Latency: summarize(lat), ServiceTime: summarize(svc), DispatchLate: summarize(late),
 		Threads: runtime.GOMAXPROCS(0), Workers: cfg.Workers,
-		WarmupSeconds: scale(warmup).Seconds(), WallSeconds: wall.Seconds(),
+		WarmupSeconds: scale(warmup).Seconds(), WallSeconds: wall.Seconds(), StartUnixUs: start.UnixMicro(),
 	}
 	if span > 0 {
 		res.OfferedRate = float64(measured) / span.Seconds()
 		res.AchievedRate = float64(measured-errs) / span.Seconds()
+	}
+	if cfg.Log != "" {
+		sort.Slice(logLines, func(i, j int) bool { return logLines[i].scheduled.Before(logLines[j].scheduled) })
+		var b bytes.Buffer
+		b.WriteString("scheduled_unix_us,latency_us,ok\n")
+		for _, l := range logLines {
+			ok := 0
+			if l.ok {
+				ok = 1
+			}
+			fmt.Fprintf(&b, "%d,%d,%d\n", l.scheduled.UnixMicro(), l.latency.Microseconds(), ok)
+		}
+		if err := os.WriteFile(cfg.Log, b.Bytes(), 0o644); err != nil {
+			return res, err
+		}
 	}
 	if snap, err := lat.Encode(hdrhistogram.V2CompressedEncodingCookieBase); err == nil {
 		res.Histogram = string(snap)
@@ -359,6 +406,7 @@ func main() {
 	warmup := fs.Duration("warmup", -1, "warm-up to discard (default: the workload manifest's, or 0 for run)")
 	speed := fs.Float64("speed", 1, "compress the schedule in time by this factor (calibration only)")
 	limit := fs.Duration("limit", 0, "stop after this much of the (scaled) schedule; 0 = all")
+	logPath := fs.String("log", "", "run: write one CSV line per request (scheduled time, latency, ok)")
 	out := fs.String("out", "-", "result file (run) or directory (ladder)")
 	schedule := fs.String("schedule", "", "run: schedule file")
 	workloads := fs.String("workloads", "", "ladder: workload directory")
@@ -367,7 +415,7 @@ func main() {
 	_ = fs.Parse(os.Args[2:])
 
 	runtime.GOMAXPROCS(*threads)
-	cfg := Config{Target: *target, Path: *path, Warmup: *warmup, Speed: *speed, Workers: *workers, Limit: *limit}
+	cfg := Config{Target: *target, Path: *path, Warmup: *warmup, Speed: *speed, Workers: *workers, Limit: *limit, Log: *logPath}
 
 	var err error
 	switch cmd {

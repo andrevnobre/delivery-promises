@@ -13,12 +13,14 @@ Each candidate lives in `candidates/<name>/` with a `candidate.json`:
   "name": "noop",
   "build": ["go", "build", "-o", "bin/noop", "."],          // run once, in the candidate's directory
   "start": ["bin/noop", "--data", "{data}", "--listen", "{listen}"],
-  "containers": []                                           // Docker containers whose memory counts (e.g. OpenSearch)
+  "containers": [],                                          // Docker containers whose memory counts (e.g. OpenSearch)
+  "versions": {"go": ["go", "version"]}                      // optional: recorded with the results
 }
 ```
 
 - The harness runs `build`, then `start` with `{data}` replaced by the absolute path of a generated dataset directory ([dataset-format.md](dataset-format.md), format 2) and `{listen}` by `127.0.0.1:<port>`.
-- The candidate reads the dataset from there, by itself, in whatever way it likes. Building its index is part of the cold build (W4).
+- `{work}` (optional in `start`) is replaced by an empty directory, wiped before every start. Anything the candidate keeps on disk (index files, an engine's data directory, bind-mounted into Docker if needed) goes there: its size is the "index size on disk" of W4. The dataset directory is read-only.
+- The candidate reads the dataset from there, by itself, in whatever way it likes. Building its index is part of the cold build (W4), which ends at the first correct answer.
 - The harness polls `GET /ready` until it answers 200. It stops the candidate with SIGTERM, then SIGKILL after 10 s.
 - Memory (protocol, section 6) is the RSS of the started process and its children, plus the memory of every container in `containers`. Containers are started by the candidate's `start`, or by a script it runs, and must be gone after it exits.
 

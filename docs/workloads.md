@@ -96,3 +96,8 @@ At the highest rate of the ladder (800 req/s), the harness adds under 1 ms at p9
 | W2 events tried to find the probes | 83 | 1,930 | 4,289 |
 
 Most of the time at M and L goes into W2 probes: only 5–10% of the events that flip availability change a SKU's best tier somewhere (the SKU is usually stocked elsewhere too), and each try filters all rate rows for one key.
+
+### Options used by the runner
+
+- `--log file.csv`: one line per request, warm-up included (`scheduled_unix_us,latency_us,ok`), so the runner can read latency inside any window (W1 p99 while new rate tables propagate).
+- SIGINT: stop sending, wait for the requests in flight, write the result and the log. The runner uses it to end background W1 when W2 or W3 is done.
