@@ -113,7 +113,7 @@ The oracle and the data generator are in Python (uv). They only need to be corre
 - [x] P3-2: Go library: loader and promise table (#22)
 - [x] P3-3: Rust library: loader and promise table (#23)
 - [x] P3-4: Candidate C-go: bitmap sidecar (#24). Correct at S, M and L; tuned (#29); the full M-7 run passes every gate, up to 800 req/s
-- [ ] P3-5: Candidate C-rust: bitmap sidecar (#25). Built and correct at S, M and L; the quick run passes at S; tuned (#29); the full M-7 run is pending
+- [x] P3-5: Candidate C-rust: bitmap sidecar (#25). Correct at S, M and L; tuned (#29); the full M-7 run passes every gate, up to 800 req/s (p99 at 100 req/s 4.2 ms)
 - [x] P3-6: Candidate A: fully materialized in OpenSearch (#26). Built at S only (amendment 3): no exact materialization fits at M (1.4 × 10¹¹ tier tokens). Correct at S, fails every other gate
 - [ ] P3-7: Candidate B: query-time expansion in OpenSearch (#27). Built and correct at S and M; passes at S; after tuning it passes every M gate on M-7 (p99 16.5 ms, freshness 2.2 s); the full M-7 run is pending; L waits for Docker memory
 - [x] P3-8: Design review (#28). A at S only; B and C as designed
