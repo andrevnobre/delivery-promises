@@ -89,6 +89,8 @@ One directory per dataset, as written by `promise_gen generate`:
 | `skus.parquet` | `id`, `product`, `weight`, `length`, `width`, `height` |
 | `stock.parquet` | `sku`, `location`, `available` (sorted by SKU, then location) |
 | `stock_events.parquet` | `ts` (UTC, ms), `sku`, `location`, `available` (new absolute value), in time order |
+| `delivery_history.parquet` | `service`, `origin`, `dest_area`, `dest_key`, `dispatch_date`, `promised_days`, `promised_date`, `actual_date`, `actual_days` (working days of transit, before a destination holiday moves the date), `period` (`train` or `holdout`) |
+| `history_truth.parquet` | `service`, `origin`, `dest_state`, `bias_days`, `late_probability`. Debugging only: estimators must not read it |
 
 Unlike JSON, postal ranges here are **already encoded as keys** (int64), so readers don't need the country adapter for ranges; they still need it to encode the postal code in a query. `product` is extra information (variants of one product); the spec doesn't use it.
 

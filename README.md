@@ -20,7 +20,7 @@ This repo tries a few ways to split the problem along those lines, implements th
 
 ## Status
 
-Phase 0 is done: domain spec, a slow and correct reference implementation, hand-written golden cases and postal zones. Next is Phase 1, the synthetic data generator. See [PLAN.md](PLAN.md).
+Phases 0 and 1 are done: domain spec, a slow and correct reference implementation, golden cases, postal zones, and a generator for synthetic Brazil-sized datasets (up to 10M SKUs, 15M rate rows, 29M stock rows, 5M past shipments). Next is Phase 2: the benchmark harness and its pre-registered protocol. See [PLAN.md](PLAN.md) and [docs/data-card.md](docs/data-card.md).
 
 ## License
 

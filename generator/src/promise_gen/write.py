@@ -17,6 +17,7 @@ from promise_ref.dataset import WEEKDAYS
 from .carriers import Geo, generate_services, iter_tables
 from .catalog import EVENTS, SKUS, generate_catalog, generate_events, generate_stock
 from .geography import generate_areas
+from .history import generate_history
 from .holidays import generate_holidays
 from .network import generate_network
 from .sources import MUNICIPALITIES_SHA256, MUNICIPALITIES_URL, POPULATION_URL, load_municipalities
@@ -183,6 +184,8 @@ def write_dataset(raw_dir: Path, out: Path, scale: str, seed: int = 42, year: in
         "skus_with_stock": int(len(np.unique(stock.sku[stock.available > 0]))),
         "stock_events": len(events.row),
     }
+
+    counts |= generate_history(out, scale, seed, ms)
 
     manifest = {
         "format": FORMAT_VERSION,

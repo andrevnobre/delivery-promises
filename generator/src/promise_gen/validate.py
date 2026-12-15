@@ -63,9 +63,66 @@ def validate_structure(directory: Path) -> dict:
     return {"dataset": directory.name, "rate_rows": len(rr), "stock_events": len(ev), "problems": problems}
 
 
+def history_summary(directory: Path) -> tuple[dict, list[str]]:
+    """Shape of the delivery history, and impossible values."""
+    import numpy as np
+
+    h = pq.read_table(directory / "delivery_history.parquet").to_pydict()
+    dispatch = np.array(h["dispatch_date"], dtype="datetime64[D]")
+    promised = np.array(h["promised_date"], dtype="datetime64[D]")
+    actual = np.array(h["actual_date"], dtype="datetime64[D]")
+    pdays, adays = np.array(h["promised_days"]), np.array(h["actual_days"])
+    period = np.array(h["period"])
+    problems = []
+    if (actual < dispatch).any() or (promised < dispatch).any():
+        problems.append("deliveries before dispatch")
+    if (dispatch[period == "train"].max() >= dispatch[period == "holdout"].min()):
+        problems.append("training and held-out periods overlap")
+    routes = {}
+    for s, o, a in zip(h["service"], h["origin"], h["dest_area"]):
+        routes[(s, o, a)] = routes.get((s, o, a), 0) + 1
+    per_route = np.array(list(routes.values()))
+    hold = period == "holdout"
+    return {
+        "shipments": len(pdays),
+        "train_share": round(float((~hold).mean()), 3),
+        "routes_service_origin_municipality": len(routes),
+        "routes_with_under_10_shipments": round(float((per_route < 10).mean()), 3),
+        "mean_days_late": round(float((adays - pdays).mean()), 3),
+        "on_time_or_early_holdout": round(float((actual[hold] <= promised[hold]).mean()), 3),
+        "late_by_3_plus_days": round(float((adays - pdays >= 3).mean()), 3),
+    }, problems
+
+
+def check_history_dates(ds, directory: Path, samples: int, seed: int) -> list[str]:
+    """Recompute promised dates with the reference calendar and rate tables, on a sample."""
+    from promise_ref.calendar import is_carrier_working_day, move_forward, next_day_where
+
+    h = pq.read_table(directory / "delivery_history.parquet").to_pylist()
+    rng = random.Random(f"{seed}:history-check")
+    bad = 0
+    for row in rng.sample(h, min(samples, len(h))):
+        svc = ds.services[row["service"]]
+        table = ds.tables[(row["service"], row["origin"])]
+        transit = next(r.transit_days for r in table.rows if row["dest_key"] in r.keys and r.weight_min == 0)
+
+        def ok(d):
+            return is_carrier_working_day(d, svc, ds.holidays)
+
+        arrival = move_forward(row["dispatch_date"], transit, ok)
+        if ds.holidays.is_holiday_at(arrival, row["dest_area"]):
+            arrival = next_day_where(arrival, lambda d: ok(d) and not ds.holidays.is_holiday_at(d, row["dest_area"]))
+        if transit != row["promised_days"] or arrival != row["promised_date"]:
+            bad += 1
+    return [f"{bad} sampled shipments disagree with the reference calendar"] if bad else []
+
+
 def validate(directory: Path, raw_dir: Path, samples: int, seed: int) -> dict:
     if json.loads((directory / "manifest.json").read_text())["scale"] == "L":
-        return validate_structure(directory)
+        report = validate_structure(directory)
+        report["history"], more = history_summary(directory)
+        report["problems"] += more
+        return report
     t0 = time.perf_counter()
     ds = load_parquet(directory)  # runs Dataset.validate()
     load_s = time.perf_counter() - t0
@@ -116,8 +173,12 @@ def validate(directory: Path, raw_dir: Path, samples: int, seed: int) -> dict:
     if share < MIN_DELIVERABLE:
         problems.append(f"only {share:.1%} of sampled (SKU, postal code) pairs are deliverable")
 
+    history, more = history_summary(directory)
+    problems += more + check_history_dates(ds, directory, samples, seed)
+
     return {
         "dataset": directory.name,
+        "history": history,
         "load_seconds": round(load_s, 1),
         "samples": samples,
         "oracle_ms_per_promise": round(1000 * oracle_s / samples, 2),

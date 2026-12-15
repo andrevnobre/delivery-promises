@@ -154,3 +154,37 @@ All invented.
   About 15% of pairs land in tier 10 ("10 or more days"), mostly marketplace SKUs from a single seller to the other side of the country.
 
 - **L** doesn't fit in Python objects, so it gets structural checks in Arrow and numpy: every event refers to an existing stock row, events are in time order, and rate rows never overlap within a table (neighbour check). No problems found.
+
+## Delivery history (#12)
+
+All invented, on the routes of the dataset. For the statistical promise (Phase 4).
+
+Each shipment has an origin (DCs weighted 10, stores 2, sellers 1), a destination drawn **by population** with a key inside that municipality, and one of the services whose rate table from that origin covers the key (chosen at random). The dispatch day is a working day of the service between 1 January and 31 May 2027.
+
+    actual transit = promised transit + route bias + remote extra + noise + late tail
+
+| Part | Drawn | Values |
+|---|---|---|
+| Route bias | once per (service, origin, destination state) | −1 (15%), 0 (65%), +1 (15%), +2 (5%); same-day services 0 (90%) or +1 (10%) |
+| Remote extra | once per municipality | +1 for 30% of towns under 50k people in the North |
+| Noise | per shipment | −1 (10%), 0 (82%), +1 (8%) |
+| Late tail | per shipment, probability drawn per route (2–15%) | 1 + Geometric(0.5) days |
+
+Transit never goes below 0 for same-day services and below 1 for the others. Dates follow the spec: transit counts the service's working days, and a delivery on a holiday at the destination moves to the next working day. Promised dates were recomputed with the reference calendar and rate tables on 2,000 shipments per scale: all agree.
+
+| | S | M | L |
+|---|---:|---:|---:|
+| Shipments | 99,950 | 998,887 | 4,986,895 |
+| Training (Jan–Apr) / held out (May) | 80% / 20% | 80% / 20% | 80% / 20% |
+| Routes by (service, origin, municipality) | 32,498 | 268,990 | 1,731,983 |
+| … with fewer than 10 shipments | 95% | 94% | 96% |
+| Routes by (service, origin, state), where bias lives | 440 | 3,149 | 26,893 |
+| Mean days late (actual − promised) | 0.27 | 0.27 | 0.27 |
+| Held-out shipments on time or early | 70% | 71% | 70% |
+| Late by 3 or more days | 3.0% | 3.1% | 3.1% |
+
+Most (service, origin, municipality) routes are sparse **on purpose**: an estimator has to borrow strength from coarser groups (state, service), which is the interesting part of Phase 4. Bias is drawn per state, so that coarser group is where the signal is; an estimator isn't told that.
+
+`history_truth.parquet` holds the true bias and late probability of each (service, origin, state) route. It's for debugging and for checking estimators afterwards; an estimator must never read it.
+
+Generation time with history: S 1.0 s, M 6.1 s, L 50.6 s (peak memory 5.7 GB).

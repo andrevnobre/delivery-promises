@@ -95,4 +95,6 @@ def test_scale_s_round_trip_and_determinism(tmp_path):
     assert a["files"] == b["files"]
     report = validate(tmp_path / "a", RAW, samples=200, seed=3)
     assert report["problems"] == [] and report["deliverable"] > 0.95
-    assert json.loads((tmp_path / "a" / "manifest.json").read_text())["counts"]["skus"] == 10_000
+    counts = json.loads((tmp_path / "a" / "manifest.json").read_text())["counts"]
+    assert counts["skus"] == 10_000 and counts["shipments"] > 90_000
+    assert (tmp_path / "a" / "history_truth.parquet").exists()

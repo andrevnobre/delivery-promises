@@ -92,7 +92,7 @@ Written in `docs/benchmark-protocol.md` and committed before any candidate runs.
 - [x] P1-3: Fulfilment network (#9)
 - [x] P1-4: Carriers, services and rate tables (#10)
 - [x] P1-5: Catalog and stock, with a stock event stream (#11)
-- [ ] P1-6: Delivery history (#12)
+- [x] P1-6: Delivery history (#12)
 - [x] P1-7: Output format, data card and validation (#13)
 
 The oracle and the data generator are in Python (uv). They only need to be correct and readable; speed is the candidates' job.

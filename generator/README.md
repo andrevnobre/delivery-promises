@@ -23,3 +23,4 @@ The test on real data runs once `data/raw` has the sources, or with `DP_DOWNLOAD
 | `catalog.py` | #11: SKUs, stock and stock events (numpy) |
 | `write.py` | #13: Parquet output and manifest |
 | `validate.py` | #13: validation |
+| `history.py` | #12: delivery history and its ground truth |
