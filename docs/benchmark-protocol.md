@@ -147,3 +147,13 @@ Reviewed and approved by André on 2026-12-14, all as drafted: OpenSearch for A 
 **Effect on results.** None measured yet.
 
 Approved by André on 2026-12-15.
+
+### 2. Scale L is checked against the oracle's answers (2026-12-15)
+
+**Change.** Section 5.3 read: at L, "too big for the oracle", every candidate must give the same output on 2,000 sampled queries, and the oracle is run only on queries where they disagree. Now: at L, as at M, every candidate's output on the 2,000 sampled queries must equal the oracle's answers exactly. The answers are computed once per workload by the batch oracle (`promise_ref.batch`: the oracle's rules and comparison tuples, with the oracle's own filtering, counting and sorting; checked against the oracle, see [correctness.md](correctness.md)). Candidates are still compared with each other, as an extra signal.
+
+**Why.** The premise changed: the batch oracle answers an L query in about a second, so all 2,000 fit in well under an hour. Checking candidates only against each other has a blind spot: two candidates sharing a bug agree, and the bug passes. The new check is strictly stricter.
+
+**Effect on results.** None measured yet.
+
+Approved by André on 2026-12-15.

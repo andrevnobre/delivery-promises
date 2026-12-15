@@ -46,7 +46,7 @@ It's a second implementation of the rules, so it's checked against the oracle:
 
 ## 3. Scale L
 
-The batch oracle handles L too (`promise_harness.expected.Expectations` keeps the data as Arrow and numpy columns and filters rate rows per query). So at L, as at M, every candidate is compared with the oracle's answers on all 2,000 queries. See amendment 2 in the protocol, if approved; until then the protocol's cross-candidate comparison applies, and the oracle answers settle any disagreement.
+The batch oracle handles L too (`promise_harness.expected.Expectations` keeps the data as Arrow and numpy columns and filters rate rows per query). So at L, as at M, every candidate is compared with the oracle's answers on all 2,000 queries (protocol amendment 2). Candidates are also compared with each other, as an extra signal.
 
 ## 4. During W2 and W3
 
