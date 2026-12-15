@@ -157,3 +157,13 @@ Approved by André on 2026-12-15.
 **Effect on results.** None measured yet.
 
 Approved by André on 2026-12-15.
+
+### 3. Candidate A is built at S only (2026-12-15)
+
+**Change.** Section 2 lists A ("each product document carries its tier per zone, or per zone and slot") among the measured candidates at M and L. Now A is built and measured at S only, and reported at M and L as infeasible, with the measured sizes that show why. B, C-go and C-rust are unchanged.
+
+**Why.** Every `now` in the workloads falls in one simulated day with 12 slots at M. A SKU's exact tier for every (slot, zone, method) is about 1.4 × 10⁵ values. For the catalog that's 1.4 × 10¹¹ tokens at M, and the tightest exact encoding found (postal key ranges of constant tier) is still 1.8 × 10¹⁰. That's against a memory gate of 8 GB. An inexact A (coarser destinations) would fit, but it fails the 100% correctness gate by construction. The S build (1.2 × 10⁸ ranges) shows how exact materialization grows on a small catalog. The measurements are in `candidates/a/DESIGN.md`.
+
+**Effect on results.** None measured yet. A has no M or L results, and the winner is chosen among B, C-go and C-rust.
+
+Approved by André on 2026-12-15.
