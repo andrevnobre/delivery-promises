@@ -3,10 +3,13 @@
 One command takes a candidate through the protocol for one dataset:
 
     cd harness
-    uv run python -m promise_harness run <candidate> M --seed 42
+    uv run python -m promise_harness run <candidate> M                     # seed 7: tuning (the default)
+    uv run python -m promise_harness run <candidate> M --seed 42 --final   # the one measurement, Phase 5
     uv run python -m promise_harness report          # results/SUMMARY.md over every candidate
 
-Before the first run of a dataset, generate what it needs (each once):
+Seed 42 is measured once per candidate and scale, with the configuration frozen (protocol section 3). The runner refuses a seed 42 run without `--final`, and a quick run on seed 42. Every run during tuning uses seed 7.
+
+Before the first run of a dataset, generate what it needs (each once, for seed 7 and seed 42):
 
     cd generator && uv run python -m promise_gen generate M --seed 42
     cd harness   && uv run python -m promise_harness workload M --seed 42

@@ -7,7 +7,8 @@
     uv run python -m promise_harness check --target http://127.0.0.1:8080 --golden
     uv run python -m promise_harness check --target http://127.0.0.1:8080 --workloads M-42
     uv run python -m promise_harness run noop M            # calibration: W1 only
-    uv run python -m promise_harness run c-rust L --seed 42
+    uv run python -m promise_harness run c-rust L              # seed 7: tuning
+    uv run python -m promise_harness run c-rust L --seed 42 --final   # the one measurement (Phase 5)
     uv run python -m promise_harness report                # results/SUMMARY.md
 """
 
@@ -41,7 +42,8 @@ def main() -> None:
     r = sub.add_parser("run")
     r.add_argument("candidate")
     r.add_argument("scale", choices=["S", "M", "L"])
-    r.add_argument("--seed", type=int, default=42)
+    r.add_argument("--seed", type=int, default=7, help="7: tuning (default); 42: measurement, with --final")
+    r.add_argument("--final", action="store_true", help="the one measurement run on seed 42, with the configuration frozen (protocol section 3)")
     r.add_argument("--reps", type=int, default=3)
     r.add_argument("--quick", action="store_true", help="short development run; never counts")
     r.add_argument("--yes", action="store_true", help="don't wait for the checklist confirmation")
@@ -87,6 +89,10 @@ def main() -> None:
     elif args.cmd == "run":
         from .runner import run_protocol
 
+        if args.seed == 42 and (args.quick or not args.final):
+            raise SystemExit("seed 42 is measured once, after tuning (protocol section 3): use --final, and never with --quick")
+        if args.final and args.seed != 42:
+            raise SystemExit("--final is the seed 42 measurement")
         s = run_protocol(args.candidate, args.scale, args.seed, reps=args.reps, quick=args.quick, yes=args.yes, out_root=args.out)
         print((Path(s["results"]) / "summary.md").read_text())
     elif args.cmd == "report":
