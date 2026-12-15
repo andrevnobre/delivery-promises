@@ -103,3 +103,54 @@ All invented. Eight services that slice the country differently:
 Scale L would have about ten times M's rows, which doesn't fit in Python objects. It will be generated straight to Parquet (#13).
 
 **What this says about zones.** With a carrier priced per municipality and risk areas inside the large cities, carrier-only zones don't help: at M they equal full zones. On real-like data, plan for about one zone per municipality, plus the extra splits of the large cities.
+
+## Catalog, stock and stock events (#11)
+
+All invented.
+
+**Catalog.** Products with 1 to 10 variants (mean 2.0); variants share weight and dimensions. Weight is log-normal around 600 g (p90 2.8 kg, p99 9.8 kg, clipped to 20 g–80 kg). Volume comes from weight and a log-normal density, so in 36% of SKUs the cubic weight (divisor 6000) is higher than the real weight. Popularity is Zipf-like (1/rank^0.9) over a random order. 80% of products are first-party, 20% belong to one marketplace seller each (sellers drawn Zipf-like).
+
+**Stock.**
+
+- First-party SKUs sit in k DCs, k = 1 + Binomial(DCs − 1, 0.02 + 0.3 × popularity percentile³): the long tail in one or two DCs, the most popular in many.
+- Each store carries a popularity-weighted sample of first-party SKUs (2,000 at S, 20,000 at M and L), 1–10 units each.
+- Marketplace SKUs sit only at their seller.
+- 5% of SKUs have no stock anywhere; 1% of stock rows are explicit zeros.
+
+**Stock events.** Changes to existing stock rows over one hour starting Monday 2027-03-08 10:00 in São Paulo, popular SKUs more often: sell-outs (to 0, 30%), sales (down 1–3 units) and restocks (from 0 back to 5–50). Each event carries the new absolute value; replaying them in order is consistent with the initial stock.
+
+| | S | M | L |
+|---|---:|---:|---:|
+| SKUs | 10,000 | 1,000,000 | 10,000,000 |
+| Products | 5,020 | 500,739 | 5,005,016 |
+| SKUs with stock | 9,445 | 943,659 | 9,456,399 |
+| Stock rows (DC / store / seller) | 12,989 (9,085 / 2,000 / 1,904) | 2,055,305 (1.27 M / 600 k / 190 k) | 29,218,188 (21.3 M / 6.0 M / 1.9 M) |
+| Stock events | 10,000 | 100,000 | 1,000,000 |
+
+## Output and validation (#13)
+
+`uv run python -m promise_gen generate S|M|L` writes Parquet to `data/generated/<scale>-<seed>/` with a `manifest.json` (counts, source pins, SHA-256 of every file). Same seed, same bytes: checked by generating twice. Format: [dataset-format.md](dataset-format.md).
+
+| | S | M | L |
+|---|---:|---:|---:|
+| Locations | 5 | 50 | 500 |
+| Rate tables | 24 | 190 | 1,661 |
+| Rate rows | 172,612 | 1,680,703 | 14,704,309 |
+| Files on disk | 1 MB | 17 MB | 185 MB |
+| Generation time | 0.7 s | 3.6 s | 35.5 s |
+| Peak memory while generating | 0.1 GB | 0.7 GB | 5.5 GB |
+
+`uv run python -m promise_gen validate S|M|L`:
+
+- **S and M** load into the reference `Dataset` (which runs every check of the loader), check events against stock, and run the oracle on 2,000 random (SKU with stock, postal code drawn **by population**, time within the event week).
+
+  | | S | M |
+  |---|---:|---:|
+  | Load time | 0.3 s | 4.2 s |
+  | Oracle, per promise | 4 ms | 7 ms |
+  | Deliverable pairs | 99.8% | 99.5% |
+  | Pairs with standard / express / same day | 99.8% / 79.7% / 3.1% | 99.5% / 80.1% / 2.1% |
+
+  About 15% of pairs land in tier 10 ("10 or more days"), mostly marketplace SKUs from a single seller to the other side of the country.
+
+- **L** doesn't fit in Python objects, so it gets structural checks in Arrow and numpy: every event refers to an existing stock row, events are in time order, and rate rows never overlap within a table (neighbour check). No problems found.

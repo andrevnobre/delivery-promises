@@ -2,7 +2,7 @@
 
 Every implementation reads the same JSON, so the golden cases in [`golden/`](../golden) run against the oracle and against every candidate, whatever its language. Field meanings are in [domain.md](domain.md); this page only covers the encoding.
 
-Phase 1 may add a columnar format for the large synthetic datasets. This JSON stays the format for golden cases.
+There are two encodings: **JSON** for small, hand-written datasets (the golden cases) and **Parquet** for the generated ones. They hold the same things.
 
 ## Dataset
 
@@ -71,3 +71,25 @@ Phase 1 may add a columnar format for the large synthetic datasets. This JSON st
 **`error_cases`**: `kind` (`promise` or `listing`) with the same inputs, and `error`, one of `unknown_postal_code`, `invalid_postal_code`, `unknown_sku`, `duplicate_sku`.
 
 Map these to your language's errors however you like; the code only has to fail with the right kind.
+
+## Parquet (generated datasets)
+
+One directory per dataset, as written by `promise_gen generate`:
+
+| File | Columns |
+|---|---|
+| `manifest.json` | `format` (1), `country`, `scale`, `seed`, `year`, `events_start`, `sources`, `counts`, `files` (SHA-256 per file) |
+| `areas.parquet` | `id`, `parent`, `time_zone` (null = inherited) |
+| `area_ranges.parquet` | `area`, `key_start`, `key_end` |
+| `holidays.parquet` | `date`, `area` |
+| `locations.parquet` | `id`, `kind`, `area`, `working_weekdays` (list of `mon`..`sun`), `cutoff` (`HH:MM`), `handling_days`, `priority` |
+| `services.parquet` | `id`, `carrier`, `method`, `working_weekdays`, `cubic_divisor`, `currency` |
+| `restricted.parquet` | `service`, `key_start`, `key_end` |
+| `rate_rows.parquet` | `service`, `origin`, `key_start`, `key_end`, `weight_min`, `weight_max`, `price`, `transit_days` |
+| `skus.parquet` | `id`, `product`, `weight`, `length`, `width`, `height` |
+| `stock.parquet` | `sku`, `location`, `available` (sorted by SKU, then location) |
+| `stock_events.parquet` | `ts` (UTC, ms), `sku`, `location`, `available` (new absolute value), in time order |
+
+Unlike JSON, postal ranges here are **already encoded as keys** (int64), so readers don't need the country adapter for ranges; they still need it to encode the postal code in a query. `product` is extra information (variants of one product); the spec doesn't use it.
+
+The reference reads this with `promise_ref.parquet.load_parquet`. That builds Python objects for everything: fine for S and M, too much for L, which candidates read directly.

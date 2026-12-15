@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Reference implementation (oracle) for delivery-promises: slow and obviously correct"
 requires-python = ">=3.12"
 dependencies = [
+    "pyarrow>=26.0.1",
     "tzdata>=2026.6",
 ]
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 import bisect
 import math
 import random
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from promise_ref.model import MON_FRI, MON_SAT, Location, Method, RateRow, RateTable, Service
@@ -179,16 +180,16 @@ def _restricted(c: Carrier, geo: Geo, seed: int) -> tuple[PostalRange, ...]:
     return ()
 
 
-def generate_carriers(
-    areas: list[GeneratedArea], municipalities: list[Municipality], network: Network, seed: int
-) -> tuple[dict[str, Service], dict[tuple[str, str], RateTable]]:
-    geo = Geo.build(areas, municipalities)
-    services: dict[str, Service] = {}
-    tables: dict[tuple[str, str], RateTable] = {}
-    shared_grids: dict[str, list] = {}
+def generate_services(geo: Geo, seed: int) -> dict[str, Service]:
+    return {
+        c.id: Service(c.id, c.id, c.method, c.weekdays, c.divisor, "BRL", _restricted(c, geo, seed)) for c in CARRIERS
+    }
 
+
+def iter_tables(geo: Geo, network: Network, seed: int) -> Iterator[RateTable]:
+    """One table at a time, so scale L can be written out without holding every row."""
+    shared_grids: dict[str, list] = {}
     for c in CARRIERS:
-        services[c.id] = Service(c.id, c.id, c.method, c.weekdays, c.divisor, "BRL", _restricted(c, geo, seed))
         for loc in network.locations:
             origin = network.town_of[loc.id]
             if not _serves(c, loc, origin):
@@ -216,5 +217,12 @@ def generate_carriers(
                     price = round((c.price_base + i * c.price_step + dist * c.price_per_km) / 10) * 10
                     rows.append(RateRow(keys, lower, upper, price, days))
                     lower = upper
-            tables[(c.id, loc.id)] = RateTable(c.id, loc.id, tuple(rows))
-    return services, tables
+            yield RateTable(c.id, loc.id, tuple(rows))
+
+
+def generate_carriers(
+    areas: list[GeneratedArea], municipalities: list[Municipality], network: Network, seed: int
+) -> tuple[dict[str, Service], dict[tuple[str, str], RateTable]]:
+    geo = Geo.build(areas, municipalities)
+    tables = {(t.service, t.origin): t for t in iter_tables(geo, network, seed)}
+    return generate_services(geo, seed), tables

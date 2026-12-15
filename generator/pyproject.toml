@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Synthetic data generator for delivery-promises"
 requires-python = ">=3.12"
 dependencies = [
+    "numpy>=2.5.5",
     "promise-ref",
+    "pyarrow>=26.0.1",
 ]
 
 [build-system]

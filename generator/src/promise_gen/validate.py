@@ -1,0 +1,129 @@
+"""#13: validate a generated dataset: the loader's checks, events, and the oracle on a sample.
+
+The sample draws postal codes by population (not by key: most keys are empty
+space, see the data card), SKUs among those with stock, and a time within the
+week the events start in. It flags data that would make benchmarks meaningless,
+such as most stocked SKUs being deliverable nowhere.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+import time
+from collections import Counter
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import pyarrow.parquet as pq
+
+from promise_ref.oracle import promise
+from promise_ref.parquet import load_parquet
+
+from .sources import load_municipalities
+
+MIN_DELIVERABLE = 0.95
+
+
+def validate_structure(directory: Path) -> dict:
+    """For scale L, which doesn't fit in Python objects: checks done in Arrow and numpy.
+
+    - every stock event refers to an existing stock row, and events are in time order;
+    - within each rate table, rows sorted by key never overlap: a row starting
+      inside the previous one must have the same keys and a higher weight band.
+      (Checks neighbours only; the generator never nests ranges.)
+    """
+    import numpy as np
+    import pyarrow as pa
+    import pyarrow.compute as pc
+
+    problems = []
+    stock = pq.read_table(directory / "stock.parquet", columns=["sku", "location"])
+    ev = pq.read_table(directory / "stock_events.parquet")
+    joined = ev.select(["sku", "location"]).join(stock.append_column("ok", pa.array(np.ones(len(stock), bool))), ["sku", "location"])
+    missing = len(ev) - pc.sum(joined["ok"].fill_null(False).cast(pa.int64())).as_py()
+    if missing:
+        problems.append(f"{missing} events refer to stock rows that don't exist")
+    ts = ev["ts"].to_numpy()
+    if (np.diff(ts.astype("int64")) < 0).any():
+        problems.append("events are not in timestamp order")
+
+    rr = pq.read_table(directory / "rate_rows.parquet").sort_by(
+        [("service", "ascending"), ("origin", "ascending"), ("key_start", "ascending"), ("weight_min", "ascending")]
+    )
+    table = pc.binary_join_element_wise(rr["service"], rr["origin"], "|").to_numpy(zero_copy_only=False)
+    ks, ke = rr["key_start"].to_numpy(), rr["key_end"].to_numpy()
+    wmin, wmax = rr["weight_min"].to_numpy(), rr["weight_max"].to_numpy()
+    same = table[1:] == table[:-1]
+    inside = ks[1:] <= ke[:-1]
+    ok = (ks[1:] == ks[:-1]) & (ke[1:] == ke[:-1]) & (wmin[1:] >= wmax[:-1])
+    bad = int((same & inside & ~ok).sum())
+    if bad:
+        problems.append(f"{bad} overlapping rate rows")
+    return {"dataset": directory.name, "rate_rows": len(rr), "stock_events": len(ev), "problems": problems}
+
+
+def validate(directory: Path, raw_dir: Path, samples: int, seed: int) -> dict:
+    if json.loads((directory / "manifest.json").read_text())["scale"] == "L":
+        return validate_structure(directory)
+    t0 = time.perf_counter()
+    ds = load_parquet(directory)  # runs Dataset.validate()
+    load_s = time.perf_counter() - t0
+    manifest = json.loads((directory / "manifest.json").read_text())
+    problems = []
+
+    ev = pq.read_table(directory / "stock_events.parquet").to_pydict()
+    missing = sum(1 for s, l in zip(ev["sku"], ev["location"]) if (s, l) not in ds.stock)
+    if missing:
+        problems.append(f"{missing} events refer to stock rows that don't exist")
+    if ev["ts"] != sorted(ev["ts"]):
+        problems.append("events are not in timestamp order")
+
+    rng = random.Random(f"{seed}:validate")
+    pop = {m.ibge_code: m.population or 1 for m in load_municipalities(raw_dir)}
+    leaves = [a for a in ds.tree.areas.values() if a.postal_ranges]
+    weights = [pop[a.id] for a in leaves]
+    stocked = sorted({s for (s, _), q in ds.stock.items() if q > 0})
+    start = datetime.fromisoformat(manifest["events_start"])
+
+    tiers, methods, undeliverable = Counter(), Counter(), []
+    t0 = time.perf_counter()
+    for _ in range(samples):
+        area = rng.choices(leaves, weights)[0]
+        r = rng.choice(area.postal_ranges)
+        key = rng.randint(r.start, r.end)
+        sku = rng.choice(stocked)
+        now = start + timedelta(minutes=rng.randrange(7 * 24 * 60))
+        p = promise(ds, sku, f"{key:08d}", now)
+        best = p.best_tier()
+        if best is None:
+            undeliverable.append(sku)
+        else:
+            tiers[best] += 1
+        methods.update(m.value for m in p.methods)
+    oracle_s = time.perf_counter() - t0
+
+    heaviest = Counter()  # service → largest weight any of its tables accepts
+    for t in ds.tables.values():
+        heaviest[t.service] = max(heaviest[t.service], max((r.weight_max for r in t.rows), default=0))
+
+    def too_big(sku_id: str) -> bool:
+        sku = ds.skus[sku_id]
+        return all(sku.billable_weight(s) > heaviest[s.id] for s in ds.services.values())
+
+    big = sum(1 for s in set(undeliverable) if too_big(s))
+    share = 1 - len(undeliverable) / samples
+    if share < MIN_DELIVERABLE:
+        problems.append(f"only {share:.1%} of sampled (SKU, postal code) pairs are deliverable")
+
+    return {
+        "dataset": directory.name,
+        "load_seconds": round(load_s, 1),
+        "samples": samples,
+        "oracle_ms_per_promise": round(1000 * oracle_s / samples, 2),
+        "deliverable": round(share, 4),
+        "undeliverable_because_too_big": big,
+        "best_tier_histogram": dict(sorted(tiers.items())),
+        "share_with_method": {m: round(c / samples, 3) for m, c in methods.most_common()},
+        "problems": problems,
+    }

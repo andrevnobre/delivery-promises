@@ -1,0 +1,89 @@
+"""Load a generated dataset from Parquet (docs/dataset-format.md) into a Dataset.
+
+Postal ranges in Parquet are already encoded as keys. Loading builds Python
+objects for everything, which is fine for scales S and M; scale L is meant to
+be read by the candidates directly.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from datetime import time
+from pathlib import Path
+
+import pyarrow.parquet as pq
+
+from .areas import Area, AreaTree
+from .calendar import Holidays
+from .dataset import ADAPTERS, WEEKDAYS, Dataset, InvalidDataset
+from .model import Location, Method, RateRow, RateTable, Service, Sku
+from .postal import PostalRange
+
+
+def _rows(path: Path) -> list[dict]:
+    return pq.read_table(path).to_pylist()
+
+
+def _weekdays(names: list[str]) -> frozenset[int]:
+    return frozenset(WEEKDAYS.index(n) for n in names)
+
+
+def load_parquet(directory: Path, *, with_stock: bool = True) -> Dataset:
+    manifest = json.loads((directory / "manifest.json").read_text())
+    if manifest.get("format") != 1:
+        raise InvalidDataset(f"unsupported format {manifest.get('format')}")
+    adapter = ADAPTERS[manifest["country"]]
+
+    ranges: dict[str, list[PostalRange]] = defaultdict(list)
+    for r in _rows(directory / "area_ranges.parquet"):
+        ranges[r["area"]].append(PostalRange(r["key_start"], r["key_end"]))
+    tree = AreaTree()
+    for a in _rows(directory / "areas.parquet"):
+        tree.add(Area(a["id"], a["parent"], a["time_zone"], tuple(ranges.get(a["id"], ()))))
+    tree.validate()
+    holidays = Holidays(tree, [(h["date"], h["area"]) for h in _rows(directory / "holidays.parquet")])
+
+    locations = {
+        l["id"]: Location(
+            l["id"], l["kind"], l["area"], _weekdays(l["working_weekdays"]),
+            time.fromisoformat(l["cutoff"]), l["handling_days"], l["priority"],
+        )
+        for l in _rows(directory / "locations.parquet")
+    }
+
+    restricted: dict[str, list[PostalRange]] = defaultdict(list)
+    for r in _rows(directory / "restricted.parquet"):
+        restricted[r["service"]].append(PostalRange(r["key_start"], r["key_end"]))
+    services = {
+        s["id"]: Service(
+            s["id"], s["carrier"], Method(s["method"]), _weekdays(s["working_weekdays"]),
+            s["cubic_divisor"], s["currency"], tuple(restricted.get(s["id"], ())),
+        )
+        for s in _rows(directory / "services.parquet")
+    }
+
+    rows: dict[tuple[str, str], list[RateRow]] = defaultdict(list)
+    keys: dict[tuple[int, int], PostalRange] = {}
+    rr = pq.read_table(directory / "rate_rows.parquet").to_pydict()
+    for svc, origin, s, e, wmin, wmax, price, days in zip(
+        rr["service"], rr["origin"], rr["key_start"], rr["key_end"],
+        rr["weight_min"], rr["weight_max"], rr["price"], rr["transit_days"],
+    ):
+        k = keys.setdefault((s, e), PostalRange(s, e))  # share range objects across bands and tables
+        rows[(svc, origin)].append(RateRow(k, wmin, wmax, price, days))
+    tables = {key: RateTable(key[0], key[1], tuple(v)) for key, v in rows.items()}
+
+    sk = pq.read_table(directory / "skus.parquet").to_pydict()
+    skus = {
+        i: Sku(i, w, l, wd, h)
+        for i, w, l, wd, h in zip(sk["id"], sk["weight"], sk["length"], sk["width"], sk["height"])
+    }
+    stock = {}
+    if with_stock:
+        st = pq.read_table(directory / "stock.parquet").to_pydict()
+        stock = {(s, l): a for s, l, a in zip(st["sku"], st["location"], st["available"])}
+
+    ds = Dataset(adapter, tree, holidays, locations, services, tables, skus, stock)
+    ds.validate()
+    return ds

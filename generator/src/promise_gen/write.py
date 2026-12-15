@@ -1,0 +1,205 @@
+"""#13: write a whole dataset to Parquet, streaming the big parts. Format: docs/dataset-format.md."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from promise_ref.dataset import WEEKDAYS
+
+from .carriers import Geo, generate_services, iter_tables
+from .catalog import EVENTS, SKUS, generate_catalog, generate_events, generate_stock
+from .geography import generate_areas
+from .holidays import generate_holidays
+from .network import generate_network
+from .sources import MUNICIPALITIES_SHA256, MUNICIPALITIES_URL, POPULATION_URL, load_municipalities
+
+FORMAT_VERSION = 1
+EVENTS_START = "2027-03-08T10:00:00-03:00"  # a Monday, mid-morning in São Paulo
+RATE_SCHEMA = pa.schema(
+    [
+        ("service", pa.string()),
+        ("origin", pa.string()),
+        ("key_start", pa.int64()),
+        ("key_end", pa.int64()),
+        ("weight_min", pa.int64()),
+        ("weight_max", pa.int64()),
+        ("price", pa.int64()),
+        ("transit_days", pa.int64()),
+    ]
+)
+
+
+def _write(table: pa.Table, path: Path) -> None:
+    pq.write_table(table, path, compression="zstd")
+
+
+def _days(weekdays: frozenset[int]) -> list[str]:
+    return [WEEKDAYS[d] for d in sorted(weekdays)]
+
+
+def _ids(prefix: str, n: int) -> pa.Array:
+    return pa.array([f"{prefix}{i:08d}" for i in range(n)], pa.string())
+
+
+def write_dataset(raw_dir: Path, out: Path, scale: str, seed: int = 42, year: int = 2027) -> dict:
+    t0 = time.perf_counter()
+    out.mkdir(parents=True, exist_ok=True)
+    counts: dict[str, int] = {}
+
+    ms = load_municipalities(raw_dir)
+    areas = generate_areas(ms, seed)
+    _write(
+        pa.table(
+            {
+                "id": [a.id for a in areas],
+                "parent": [a.parent for a in areas],
+                "time_zone": [a.time_zone for a in areas],
+            }
+        ),
+        out / "areas.parquet",
+    )
+    ranges = [(a.id, s, e) for a in areas for s, e in a.postal_ranges]
+    _write(
+        pa.table({"area": [r[0] for r in ranges], "key_start": [r[1] for r in ranges], "key_end": [r[2] for r in ranges]}),
+        out / "area_ranges.parquet",
+    )
+    states = [a.id for a in areas if a.parent == "BR"]
+    hols = generate_holidays(ms, states, year, seed)
+    _write(pa.table({"date": [d for d, _ in hols], "area": [a for _, a in hols]}), out / "holidays.parquet")
+    counts |= {"areas": len(areas), "area_ranges": len(ranges), "holidays": len(hols)}
+
+    network = generate_network(ms, scale, seed)
+    locs = network.locations
+    _write(
+        pa.table(
+            {
+                "id": [l.id for l in locs],
+                "kind": [l.kind for l in locs],
+                "area": [l.area for l in locs],
+                "working_weekdays": [_days(l.working_weekdays) for l in locs],
+                "cutoff": [l.cutoff.strftime("%H:%M") for l in locs],
+                "handling_days": [l.handling_days for l in locs],
+                "priority": [l.priority for l in locs],
+            }
+        ),
+        out / "locations.parquet",
+    )
+    counts["locations"] = len(locs)
+
+    geo = Geo.build(areas, ms)
+    services = generate_services(geo, seed)
+    svcs = list(services.values())
+    _write(
+        pa.table(
+            {
+                "id": [s.id for s in svcs],
+                "carrier": [s.carrier for s in svcs],
+                "method": [s.method.value for s in svcs],
+                "working_weekdays": [_days(s.working_weekdays) for s in svcs],
+                "cubic_divisor": [s.cubic_divisor for s in svcs],
+                "currency": [s.currency for s in svcs],
+            }
+        ),
+        out / "services.parquet",
+    )
+    restricted = [(s.id, r.start, r.end) for s in svcs for r in s.restricted]
+    _write(
+        pa.table(
+            {"service": [r[0] for r in restricted], "key_start": [r[1] for r in restricted], "key_end": [r[2] for r in restricted]},
+            schema=pa.schema([("service", pa.string()), ("key_start", pa.int64()), ("key_end", pa.int64())]),
+        ),
+        out / "restricted.parquet",
+    )
+
+    n_rows = n_tables = 0
+    with pq.ParquetWriter(out / "rate_rows.parquet", RATE_SCHEMA, compression="zstd") as writer:
+        for t in iter_tables(geo, network, seed):
+            n = len(t.rows)
+            writer.write_table(
+                pa.table(
+                    {
+                        "service": [t.service] * n,
+                        "origin": [t.origin] * n,
+                        "key_start": [r.keys.start for r in t.rows],
+                        "key_end": [r.keys.end for r in t.rows],
+                        "weight_min": [r.weight_min for r in t.rows],
+                        "weight_max": [r.weight_max for r in t.rows],
+                        "price": [r.price for r in t.rows],
+                        "transit_days": [r.transit_days for r in t.rows],
+                    },
+                    schema=RATE_SCHEMA,
+                )
+            )
+            n_rows += n
+            n_tables += 1
+    counts |= {"services": len(svcs), "restricted": len(restricted), "rate_tables": n_tables, "rate_rows": n_rows}
+
+    kinds = [l.kind for l in locs]
+    cat = generate_catalog(SKUS[scale], kinds.count("seller"), seed)
+    sku_ids = _ids("sku-", len(cat))
+    _write(
+        pa.table(
+            {
+                "id": sku_ids,
+                "product": _ids("p-", int(cat.product.max()) + 1).take(pa.array(cat.product)),
+                "weight": cat.weight,
+                "length": cat.length,
+                "width": cat.width,
+                "height": cat.height,
+            }
+        ),
+        out / "skus.parquet",
+    )
+    loc_ids = pa.array([l.id for l in locs], pa.string())
+    stock = generate_stock(cat, kinds, scale, seed)
+    _write(
+        pa.table({"sku": sku_ids.take(pa.array(stock.sku)), "location": loc_ids.take(pa.array(stock.location)), "available": stock.available}),
+        out / "stock.parquet",
+    )
+    events = generate_events(cat, stock, EVENTS[scale], datetime.fromisoformat(EVENTS_START), seed)
+    _write(
+        pa.table(
+            {
+                "ts": pa.array(events.ts, pa.timestamp("ms", tz="UTC")),
+                "sku": sku_ids.take(pa.array(stock.sku[events.row])),
+                "location": loc_ids.take(pa.array(stock.location[events.row])),
+                "available": events.available,
+            }
+        ),
+        out / "stock_events.parquet",
+    )
+    counts |= {
+        "products": int(cat.product.max()) + 1,
+        "skus": len(cat),
+        "stock_rows": len(stock.sku),
+        "skus_with_stock": int(len(np.unique(stock.sku[stock.available > 0]))),
+        "stock_events": len(events.row),
+    }
+
+    manifest = {
+        "format": FORMAT_VERSION,
+        "country": "BR",
+        "scale": scale,
+        "seed": seed,
+        "year": year,
+        "events_start": EVENTS_START,
+        "sources": {
+            "municipalities": {"url": MUNICIPALITIES_URL, "sha256": MUNICIPALITIES_SHA256},
+            "population": {"url": POPULATION_URL},
+        },
+        "counts": counts,
+        "files": {
+            p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(out.glob("*.parquet"))
+        },
+    }
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    manifest["generation_seconds"] = round(time.perf_counter() - t0, 1)  # not written: it would break determinism
+    return manifest
