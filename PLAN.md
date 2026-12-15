@@ -57,7 +57,7 @@ C is written in both **Rust and Go** from the same spec. The benchmark picks the
 
 ## Benchmark (to be frozen before any results)
 
-Written in `docs/benchmark-protocol.md` and committed before any candidate runs. Measured together, on the same machine:
+Frozen in [`docs/benchmark-protocol.md`](docs/benchmark-protocol.md) on 2026-12-14, before any candidate was written. Measured together, on the same machine:
 
 - latency p50 and p99 of a listing page query (filter, and sort by fastest tier)
 - throughput (QPS) at a fixed latency budget
@@ -99,7 +99,6 @@ The oracle and the data generator are in Python (uv). They only need to be corre
 
 ## Open questions
 
-- Which open-source search engine hosts A and B (OpenSearch, Typesense, Meilisearch, Tantivy)? Decided in Phase 2.
 - Pickup points are left out for now.
 - Delivery areas drawn as a radius or polygon (same-day, quick commerce, countries without useful postal codes) need a geographic key such as H3 cells instead of postal ranges. The zone idea still holds (a set of keys where no table changes its answer), only the lookup changes from intervals to a hash by cell. Out of scope until the postal version is measured.
 - How to compare deterministic and statistical promises for accuracy, not only speed (needs a held-out slice of synthetic history).
