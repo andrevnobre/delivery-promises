@@ -27,6 +27,7 @@ func mapping(slots int) map[string]any {
 		"settings": map[string]any{
 			"number_of_shards": 1, "number_of_replicas": 0, "refresh_interval": "1s",
 			"max_result_window": 1_000_000, "mapping.total_fields.limit": 10_000,
+			"sort.field": []string{"cat", "rank"}, "sort.order": []string{"asc", "asc"},
 		},
 		"mappings": map[string]any{"dynamic": "strict", "properties": props},
 	}

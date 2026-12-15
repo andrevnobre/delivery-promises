@@ -84,7 +84,11 @@ func (s *Service) Listing(q promise.Query) (promise.Result, *promise.Table, erro
 		v = s.view.Load()
 		t = v.table
 	}
-	var tiers []any
+	mt, filtered := promise.MaxTier, q.MaxTier >= 0 || q.Methods != nil
+	if q.MaxTier >= 0 {
+		mt = q.MaxTier
+	}
+	var tiers, upTo []any // per tier its clauses; upTo: any clause of tiers <= mt
 	for tier := 0; tier <= promise.MaxTier; tier++ {
 		var should []any
 		for m := 0; m < promise.NumMethods; m++ {
@@ -92,33 +96,42 @@ func (s *Service) Listing(q promise.Query) (promise.Result, *promise.Table, erro
 				should = append(should, map[string]any{"term": map[string]any{field(slot, m, tier): key}})
 			}
 		}
+		if tier <= mt {
+			upTo = append(upTo, should...)
+		}
 		tiers = append(tiers, map[string]any{"constant_score": map[string]any{
 			"filter": map[string]any{"bool": map[string]any{"should": should, "minimum_should_match": 1}},
 			"boost":  promise.MaxTier + 1 - tier,
 		}})
 	}
+	catFilter := map[string]any{"term": map[string]any{"cat": q.Category}}
 	query := map[string]any{"bool": map[string]any{
-		"filter": []any{map[string]any{"term": map[string]any{"cat": q.Category}}},
+		"filter": []any{catFilter},
 		"should": []any{map[string]any{"dis_max": map[string]any{"queries": tiers, "tie_breaker": 0}}},
 	}}
 	counts := map[string]any{
-		"size": 0, "query": query,
+		"size": 0, "query": query, "track_total_hits": true,
 		"aggs": map[string]any{"scores": map[string]any{"histogram": map[string]any{"script": map[string]any{"source": "_score"}, "interval": 1, "min_doc_count": 1}}},
 	}
-	page := map[string]any{
-		"from": q.Offset, "size": q.Limit, "query": query, "track_total_hits": true, "track_scores": true,
-		"_source": []string{"locs"},
-	}
-	if q.MaxTier >= 0 || q.Methods != nil {
-		mt := promise.MaxTier
-		if q.MaxTier >= 0 {
-			mt = q.MaxTier
+	// As in B after tuning: the page scores only to sort by tier, and its total comes from
+	// the counts; the index is sorted by (cat, rank), so a rank-sorted page stops early.
+	page := map[string]any{"from": q.Offset, "size": q.Limit, "track_total_hits": false, "_source": []string{"locs"}}
+	switch {
+	case q.Fastest:
+		page["query"] = query
+		if filtered {
+			page["min_score"] = float64(promise.MaxTier+1-mt) - 0.5
 		}
-		page["min_score"] = float64(promise.MaxTier+1-mt) - 0.5
-	}
-	if q.Fastest {
 		page["sort"] = []any{map[string]any{"_score": "desc"}, map[string]any{"rank": "asc"}}
-	} else {
+	case filtered:
+		var f any = map[string]any{"match_none": map[string]any{}}
+		if len(upTo) > 0 {
+			f = map[string]any{"bool": map[string]any{"should": upTo, "minimum_should_match": 1}}
+		}
+		page["query"] = map[string]any{"bool": map[string]any{"filter": []any{catFilter, f}}}
+		page["sort"] = []any{map[string]any{"rank": "asc"}}
+	default:
+		page["query"] = catFilter
 		page["sort"] = []any{map[string]any{"rank": "asc"}}
 	}
 	var body []byte
@@ -138,8 +151,13 @@ func (s *Service) Listing(q promise.Query) (promise.Result, *promise.Table, erro
 			r.TierCounts[promise.MaxTier+1-k] += b.DocCount
 		}
 	}
+	if r.Total = resp.Responses[0].Hits.Total.Value; filtered {
+		r.Total = 0
+		for tier := 0; tier <= mt; tier++ {
+			r.Total += r.TierCounts[tier]
+		}
+	}
 	pg := resp.Responses[1].Hits
-	r.Total = pg.Total.Value
 	sl := t.Slice(zone, q.Now)
 	var entries []promise.StockEntry
 	for _, h := range pg.Hits {

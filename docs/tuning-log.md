@@ -2,6 +2,10 @@
 
 Protocol sections 3 and 10: each candidate gets one working session of tuning on seed 7, at M and L. Every optimization tried is logged here with numbers before and after, kept or not. At the end, each candidate's configuration is frozen at a recorded commit. Seed 42 is measured once after that, in Phase 5.
 
+## Frozen configurations
+
+Tuning ended on 2026-12-15. Every candidate is frozen at the commit that records this line in the log; the hash goes in #29. Seed 42 is measured with that commit, with `--final`.
+
 ## Before tuning: what touched seed 42
 
 Seed 42 is for measurement only. During development (#21 to #27), seed 42 was used in these ways, listed so a reader can judge them:
@@ -49,6 +53,14 @@ Same method as C-go ("W1 direct": the W1 schedule at 100 req/s for 70 s, against
 | 1 | `lib/rust`: the two `lib/go` changes. Holidays as a bitset per area instead of a `HashSet`. The arrival cache as a list per (location, service), each behind its own lock, instead of one `HashMap` behind one `RwLock` | M-7 p99 4.4 → 3.96 ms. L-7 p50 4.17 → 3.29 ms, p99 19.3 → 14.7 ms. Expected answers equal on M-7 (5000) and L-7 (2000) | **Yes** |
 
 ## A (S only, amendment 3)
+
+**Baseline** (commit 0554418), quick run on S-7, quiet machine: p99 199 ms already at 25 req/s; freshness p99 23.5 s; a rate change not visible within W3's 15 minutes; index 5.3 GB; golden 32/32, correctness 200/200.
+
+| # | Tried | Before → after | Kept |
+|---|---|---|---|
+| 1 | B's page change (#5 there): the page scores only to sort by tier, total from the counts, index sorted by (`cat`, `rank`) | p99 at 25 req/s 199 → 164 ms. Freshness 23.5 → 27.8 s (one sample each, within noise). Golden 32/32, correctness 200/200 | **Yes** |
+
+A's costs are in the documents: ~13,000 ranges per SKU, all rewritten by any stock event and rematerialized by any rate change. Nothing in a query can fix that, so the session stopped here.
 
 ## B
 
