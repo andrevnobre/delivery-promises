@@ -15,6 +15,26 @@ To keep this from happening again, the runner now defaults to seed 7, and refuse
 
 ## C-go
 
+Seed 7. "W1 direct" is the W1 schedule at 100 req/s for 70 s (10 s warm-up) against one candidate process, with the harness's load generator. "Bench" is one listing in a tight loop over the W1 queries (`go test -bench Listing`, `PROMISE_QUERIES=w1`). Quiet machine.
+
+**Baseline** (commit 15eff1f), M-7:
+
+- W1 direct: p50 1.67 ms, p99 4.94 ms.
+- Bench: 152 µs and 58 KB per listing.
+- The no-op candidate under the same load: p50 0.83 ms, p99 2.14 ms. That's the floor of HTTP plus the load generator.
+
+| # | Tried | Before → after | Kept |
+|---|---|---|---|
+| 1 | **Hypothesis: GC causes the p99.** Checked with `GODEBUG=gctrace=1` during W1. | One GC every ~20 s, marking ~1 ms (M). At L: every 10–30 s, 1–6 ms. | Not a cause. Nothing changed |
+| 2 | **Where the time goes under load.** Timed the handler inside the server. | Handler p50 0.85 ms, p99 3.3 ms under sparse load, vs 0.12 / 0.42 ms in a tight loop for the same queries. Sparse requests run on cold caches and maybe efficiency cores, so memory touched per query is what to cut. | Diagnosis |
+| 3 | `lib/go`: holidays as a bitset per area instead of a map; the arrival cache as an immutable list per (location, service), read without a lock, instead of a map behind an RWMutex | Slice 66 → 30 µs; listing 152 → 115 µs; W1 direct p50 1.67 → 1.43 ms, p99 4.94 → 3.92 ms. Correct at S and M-7 | **Yes** |
+| 4 | Scatter: intersect each location's bitmap with a precomputed range bitmap per category, then iterate in batches (`NextMany`) instead of `AdvanceIfNeeded` + `Next` | 115 → 115 µs; allocations 58 KB → 235 KB per listing | No |
+
+At L-7 after #3:
+
+- Bench (one thread, W1 queries): p50 0.83 ms, p99 5.5 ms.
+- W1 direct: p50 3.6 ms, p99 15.4 ms (gate 100 ms).
+
 ## C-rust
 
 ## A (S only, amendment 3)

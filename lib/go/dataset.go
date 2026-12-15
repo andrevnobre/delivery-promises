@@ -71,14 +71,41 @@ type Areas struct {
 	TZ       []*time.Location // inherited
 	TZName   []string
 	Leaves   Intervals // postal key → leaf area index
-	holidays []map[Day]bool
-	national map[Day]bool
+	holidays []daySet
+	national daySet
 	Class    []int32 // leaf → area class (time zone name and holiday set)
 	Classes  int
 }
 
-func (a *Areas) HolidayAt(d Day, leaf int) bool { return a.holidays[leaf][d] }
-func (a *Areas) National(d Day) bool            { return a.national[d] }
+func (a *Areas) HolidayAt(d Day, leaf int) bool { return a.holidays[leaf].has(d) }
+func (a *Areas) National(d Day) bool            { return a.national.has(d) }
+
+// daySet is a bitset of days from lo: holidays are looked up for every option of every
+// query, and a map lookup was a tenth of building a slice.
+type daySet struct {
+	lo   Day
+	bits []uint64
+}
+
+func newDaySet(days []Day) daySet {
+	if len(days) == 0 {
+		return daySet{}
+	}
+	lo, hi := days[0], days[0]
+	for _, d := range days {
+		lo, hi = min(lo, d), max(hi, d)
+	}
+	s := daySet{lo: lo, bits: make([]uint64, (hi-lo)/64+1)}
+	for _, d := range days {
+		s.bits[(d-lo)/64] |= 1 << ((d - lo) % 64)
+	}
+	return s
+}
+
+func (s daySet) has(d Day) bool {
+	i := d - s.lo
+	return i >= 0 && int(i/64) < len(s.bits) && s.bits[i/64]&(1<<(i%64)) != 0
+}
 
 type Dataset struct {
 	Dir        string
@@ -364,25 +391,24 @@ func (ds *Dataset) loadAreas() error {
 			root = i
 		}
 	}
-	a.national = map[Day]bool{}
-	for _, d := range own[root] {
-		a.national[d] = true
-	}
-	a.holidays = make([]map[Day]bool, len(rows))
+	a.national = newDaySet(own[root])
+	a.holidays = make([]daySet, len(rows))
 	a.Class = make([]int32, len(rows))
 	classes := map[string]int32{}
 	for i := range rows {
 		set := map[Day]bool{}
 		var days []int
+		var all []Day
 		for j := i; j >= 0; j = a.Parent[j] {
 			for _, d := range own[j] {
 				if !set[d] {
 					set[d] = true
 					days = append(days, int(d))
+					all = append(all, d)
 				}
 			}
 		}
-		a.holidays[i] = set
+		a.holidays[i] = newDaySet(all)
 		sort.Ints(days)
 		key := fmt.Sprint(a.TZName[i], days)
 		c, ok := classes[key]

@@ -2,7 +2,7 @@ package promise
 
 import (
 	"sort"
-	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -54,21 +54,27 @@ type Table struct {
 	classLo  [][]int64 // class → per service, (lo, hi]: the weights the class stands for
 	classHi  [][]int64
 
-	mu       sync.RWMutex
-	arrivals map[arrivalKey]Day
+	// arrivals: per (location, service), the dates by transit days for each start day
+	// seen so far. Read without locks; a miss computes a whole run and appends a copy.
+	arrivals   []atomic.Pointer[[]arrivalRun]
+	maxTransit []int // per service
 }
 
-type arrivalKey struct {
-	loc, svc int16
-	transit  int16
-	start    Day
+type arrivalRun struct {
+	start Day
+	days  []Day // index: transit days
 }
 
 const inf = int64(1) << 62
 
 func NewTable(ds *Dataset, r *Rates) *Table {
-	t := &Table{DS: ds, Rates: r, Zones: BuildZones(ds, r), arrivals: map[arrivalKey]Day{}}
+	t := &Table{DS: ds, Rates: r, Zones: BuildZones(ds, r)}
 	nSvc := len(ds.Services)
+	t.arrivals = make([]atomic.Pointer[[]arrivalRun], len(ds.Locations)*nSvc)
+	t.maxTransit = make([]int, nSvc)
+	for i := 0; i < r.Len(); i++ {
+		t.maxTransit[r.Service[i]] = max(t.maxTransit[r.Service[i]], int(r.Transit[i]))
+	}
 	sets := make([]map[int32]bool, nSvc)
 	for s := range sets {
 		sets[s] = map[int32]bool{}
@@ -132,14 +138,15 @@ func (t *Table) classify() {
 
 func (t *Table) Classes() int { return len(t.classPos) }
 
-// arrival: steps 2 to 4 (no destination yet), cached: it depends on few things.
+// arrival: steps 2 to 4 (no destination yet), cached per (location, service, start day).
 func (t *Table) arrival(loc, svc int, start Day, transit int) Day {
-	k := arrivalKey{int16(loc), int16(svc), int16(transit), start}
-	t.mu.RLock()
-	d, ok := t.arrivals[k]
-	t.mu.RUnlock()
-	if ok {
-		return d
+	p := &t.arrivals[loc*len(t.DS.Services)+svc]
+	if runs := p.Load(); runs != nil {
+		for _, r := range *runs {
+			if r.start == start {
+				return r.days[transit]
+			}
+		}
 	}
 	ds := t.DS
 	l, s := &ds.Locations[loc], &ds.Services[svc]
@@ -150,11 +157,22 @@ func (t *Table) arrival(loc, svc int, start Day, transit int) Day {
 	if !carOK(ready) {
 		dispatch = nextDayWhere(ready, carOK)
 	}
-	d = moveForward(dispatch, transit, carOK)
-	t.mu.Lock()
-	t.arrivals[k] = d
-	t.mu.Unlock()
-	return d
+	run := arrivalRun{start: start, days: make([]Day, t.maxTransit[svc]+1)}
+	run.days[0] = dispatch
+	for k := 1; k < len(run.days); k++ {
+		run.days[k] = nextDayWhere(run.days[k-1], carOK)
+	}
+	for {
+		old := p.Load()
+		var next []arrivalRun
+		if old != nil {
+			next = append(next, *old...)
+		}
+		next = append(next, run)
+		if p.CompareAndSwap(old, &next) {
+			return run.days[transit]
+		}
+	}
 }
 
 // delivery: step 5 on top of the cached arrival.
