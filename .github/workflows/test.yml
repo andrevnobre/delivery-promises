@@ -25,3 +25,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv run pytest -q
+
+  noop:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: candidates/noop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: candidates/noop/go.mod
+      - run: go vet ./... && go test ./...

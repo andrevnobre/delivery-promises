@@ -1,0 +1,6 @@
+{
+  "name": "noop",
+  "build": ["go", "build", "-o", "bin/noop", "."],
+  "start": ["bin/noop", "--data", "{data}", "--listen", "{listen}"],
+  "containers": []
+}
