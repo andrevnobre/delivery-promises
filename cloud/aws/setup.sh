@@ -6,7 +6,8 @@ cd "$(dirname "$0")"
 . ./.state/instance
 root=$(cd ../.. && pwd)
 SSH="./ssh.sh"
-RS="ssh -i .state/key.pem -o UserKnownHostsFile=.state/known_hosts"
+here=$(pwd)
+RS="ssh -i $here/.state/key.pem -o UserKnownHostsFile=$here/.state/known_hosts"
 until $SSH true 2>/dev/null; do sleep 5; done
 $SSH 'bash -s' <<'REMOTE'
 set -eu
