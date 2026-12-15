@@ -240,3 +240,27 @@ func (sl *Slice) Promise(class int, stock []StockEntry) [NumMethods]Option {
 	}
 	return out
 }
+
+// Edges of a service's weight bands, sorted. Band p holds the weights in
+// (edges[p-1], edges[p]]; a rate row covers the bands between its weight_min and weight_max.
+func (t *Table) Edges(svc int) []int32 { return t.edges[svc] }
+
+// Offers calls fn for every rate row offered at the zone (one per location, service and
+// band), with its delivery date at now. Restricted services are already left out.
+func (t *Table) Offers(zone int, now time.Time, fn func(loc, svc int, row int32, date Day)) {
+	ds, z := t.DS, t.Zones
+	dest := int(z.Leaf[zone])
+	starts := map[int]Day{}
+	from, to := z.Views(zone)
+	for v := from; v < to; v++ {
+		loc, svc := int(z.ViewLoc[v]), int(z.ViewSvc[v])
+		start, ok := starts[loc]
+		if !ok {
+			start = ds.StartDay(&ds.Locations[loc], now)
+			starts[loc] = start
+		}
+		for _, row := range z.ViewBands(v) {
+			fn(loc, svc, row, t.delivery(loc, svc, start, int(t.Rates.Transit[row]), dest))
+		}
+	}
+}
