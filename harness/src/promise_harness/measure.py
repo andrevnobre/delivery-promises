@@ -228,24 +228,33 @@ def run_w3(running: Running, workloads: Path, out_dir: Path, *, speed: float = 1
     status, resp = c.request("POST", "/rate-tables", {"service": service, "path": str(path)})
     c.close()
 
-    def watch(p: dict) -> dict:
-        cl, answers, seen = Client(running.url), [], None
-        while True:
-            _, body = cl.listing(p["query"])
-            answers.append((time.time(), body))
-            if body.get("page") == p["after"] and seen is None:
-                seen = len(answers)
-            if seen is not None and len(answers) - seen >= CONFIRM:
-                break
-            if time.time() - submitted > W3_TIMEOUT:
-                break
-            time.sleep(PROBE_EVERY * 5)
-        cl.close()
-        v = judge_probe(answers, p["before"], p["after"], submitted)
-        return {"lag_s": v.lag_s, "wrong": v.wrong}
+    # Every round asks all the probes that haven't confirmed yet, in parallel, then waits.
+    # (One probe per worker until it confirmed made later probes start seconds after the
+    # submit, which showed up as lag: about 5 s at S for a swap that took 30 ms.)
+    local = threading.local()
 
+    def ask(i: int) -> tuple[int, float, dict]:
+        if not hasattr(local, "client"):
+            local.client = Client(running.url)
+        _, body = local.client.listing(probes[i]["query"])
+        return i, time.time(), body
+
+    answers: list[list] = [[] for _ in probes]
+    seen: list[int | None] = [None] * len(probes)
+    pending = set(range(len(probes)))
     with ThreadPoolExecutor(max_workers=16) as ex:
-        results = list(ex.map(watch, probes))
+        while pending and time.time() - submitted <= W3_TIMEOUT:
+            for i, t, body in ex.map(ask, sorted(pending)):
+                answers[i].append((t, body))
+                if seen[i] is None and body.get("page") == probes[i]["after"]:
+                    seen[i] = len(answers[i])
+                if seen[i] is not None and len(answers[i]) - seen[i] >= CONFIRM:
+                    pending.discard(i)
+            time.sleep(PROBE_EVERY * 5)
+    results = []
+    for i, p in enumerate(probes):
+        v = judge_probe(answers[i], p["before"], p["after"], submitted)
+        results.append({"lag_s": v.lag_s, "wrong": v.wrong})
     done = time.time()
     stop.set()
     loader.join()

@@ -1,0 +1,6 @@
+{
+  "name": "c-go",
+  "build": ["go", "build", "-o", "bin/c-go", "."],
+  "start": ["bin/c-go", "--data", "{data}", "--listen", "{listen}"],
+  "containers": []
+}
