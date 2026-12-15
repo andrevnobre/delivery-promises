@@ -95,6 +95,16 @@ Frozen in [`docs/benchmark-protocol.md`](docs/benchmark-protocol.md) on 2026-12-
 - [x] P1-6: Delivery history (#12)
 - [x] P1-7: Output format, data card and validation (#13)
 
+## Phase 2 tasks
+
+- [ ] P2-1: Categories and relevance scores (#14)
+- [ ] P2-2: Candidate interface (#15)
+- [ ] P2-3: Workload generator (#16)
+- [ ] P2-4: Load generator (#17)
+- [ ] P2-5: Correctness checker (#18)
+- [ ] P2-6: Resource, freshness and rebuild measurements (#19)
+- [ ] P2-7: Runner and results format (#20)
+
 The oracle and the data generator are in Python (uv). They only need to be correct and readable; speed is the candidates' job.
 
 ## Open questions
