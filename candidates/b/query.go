@@ -79,7 +79,9 @@ func scoreQuery(t *promise.Table, lv [promise.MaxTier + 1]map[band][]string) map
 		for b := range bands {
 			keys = append(keys, b)
 		}
-		sort.Slice(keys, func(i, j int) bool { return keys[i].svc < keys[j].svc || keys[i].svc == keys[j].svc && keys[i].p < keys[j].p })
+		sort.Slice(keys, func(i, j int) bool {
+			return keys[i].svc < keys[j].svc || keys[i].svc == keys[j].svc && keys[i].p < keys[j].p
+		})
 		var should []any
 		for _, b := range keys {
 			e := t.Edges(b.svc)
