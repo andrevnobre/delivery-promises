@@ -13,6 +13,9 @@ fn root() -> PathBuf {
 }
 
 fn wanted(name: &str) -> bool {
+    if let Ok(only) = std::env::var("PROMISE_ONLY") {
+        return only.split(',').any(|n| n == name);
+    }
     name.starts_with('S') || std::env::var("PROMISE_FULL").is_ok()
 }
 
@@ -61,7 +64,7 @@ fn zones_like_the_reference() {
 
 #[test]
 fn expected_answers() {
-    for name in ["S-42", "M-42", "M-7", "L-42"] {
+    for name in ["S-42", "M-42", "M-7", "L-42", "L-7"] {
         let Some(exp) = workload(name, "expected.jsonl") else { continue };
         let Some((ds, rates)) = dataset(name) else { continue };
         let table = Table::new(ds.clone(), rates);

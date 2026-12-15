@@ -37,6 +37,17 @@ At L-7 after #3:
 
 ## C-rust
 
+Same method as C-go ("W1 direct": the W1 schedule at 100 req/s for 70 s, against one process).
+
+**Baseline** (commit beb02c2):
+
+- M-7: p50 1.56 ms, p99 4.4 ms.
+- L-7: p50 4.17 ms, p99 19.3 ms, p99.9 65 ms.
+
+| # | Tried | Before → after | Kept |
+|---|---|---|---|
+| 1 | `lib/rust`: the two `lib/go` changes. Holidays as a bitset per area instead of a `HashSet`. The arrival cache as a list per (location, service), each behind its own lock, instead of one `HashMap` behind one `RwLock` | M-7 p99 4.4 → 3.96 ms. L-7 p50 4.17 → 3.29 ms, p99 19.3 → 14.7 ms. Expected answers equal on M-7 (5000) and L-7 (2000) | **Yes** |
+
 ## A (S only, amendment 3)
 
 ## B

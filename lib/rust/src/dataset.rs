@@ -93,8 +93,8 @@ pub struct Areas {
     pub tz_name: Vec<String>,
     /// Postal key → leaf area.
     pub leaves: Intervals,
-    holidays: Vec<HashSet<Day>>,
-    national: HashSet<Day>,
+    holidays: Vec<DaySet>,
+    national: DaySet,
     /// Leaf → area class: same time zone and holidays.
     pub class: Vec<u32>,
     pub classes: usize,
@@ -102,11 +102,38 @@ pub struct Areas {
 
 impl Areas {
     pub fn holiday_at(&self, d: Day, leaf: usize) -> bool {
-        self.holidays[leaf].contains(&d)
+        self.holidays[leaf].has(d)
     }
 
     pub fn national(&self, d: Day) -> bool {
-        self.national.contains(&d)
+        self.national.has(d)
+    }
+}
+
+/// A bitset of days from `lo`: holidays are looked up for every option of every query,
+/// and a hash lookup was a large part of building a slice.
+#[derive(Debug, Default, Clone)]
+struct DaySet {
+    lo: Day,
+    bits: Vec<u64>,
+}
+
+impl DaySet {
+    fn new<'a>(days: impl IntoIterator<Item = &'a Day>) -> Self {
+        let days: Vec<Day> = days.into_iter().copied().collect();
+        let (Some(&lo), Some(&hi)) = (days.iter().min(), days.iter().max()) else {
+            return Self::default();
+        };
+        let mut bits = vec![0u64; ((hi - lo) / 64 + 1) as usize];
+        for d in days {
+            bits[((d - lo) / 64) as usize] |= 1 << ((d - lo) % 64);
+        }
+        Self { lo, bits }
+    }
+
+    fn has(&self, d: Day) -> bool {
+        let i = d - self.lo;
+        i >= 0 && ((i / 64) as usize) < self.bits.len() && self.bits[(i / 64) as usize] & (1 << (i % 64)) != 0
     }
 }
 
@@ -369,7 +396,7 @@ impl Dataset {
             }
         }
         let root = (0..n).find(|&i| a.parent[i].is_none()).ok_or("no root area")?;
-        a.national = own[root].iter().copied().collect();
+        a.national = DaySet::new(&own[root]);
         let mut classes: HashMap<(String, Vec<Day>), u32> = HashMap::new();
         for chain in &chains {
             let set: HashSet<Day> = chain.iter().flat_map(|&j| own[j].iter().copied()).collect();
@@ -379,7 +406,7 @@ impl Dataset {
             let next = classes.len() as u32;
             let c = *classes.entry((a.tz_name[i].clone(), days)).or_insert(next);
             a.class.push(c);
-            a.holidays.push(set);
+            a.holidays.push(DaySet::new(&set));
         }
         a.classes = classes.len();
         Ok(())

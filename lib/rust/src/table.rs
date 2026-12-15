@@ -32,8 +32,14 @@ pub struct Table {
     /// Class → per service, the weights it stands for: (lo, hi].
     class_lo: Vec<Vec<i64>>,
     class_hi: Vec<Vec<i64>>,
-    arrivals: RwLock<HashMap<(u16, u16, i16, Day), Day>>,
+    /// Per (location, service): for each start day seen, the arrival by transit days.
+    /// One lock per pair, so readers on different pairs never share a cache line.
+    arrivals: Vec<RwLock<Vec<ArrivalRun>>>,
+    max_transit: Vec<i16>,
 }
+
+/// A start day and its arrival by transit days.
+type ArrivalRun = (Day, Box<[Day]>);
 
 const INF: i64 = 1 << 62;
 
@@ -59,8 +65,16 @@ impl Table {
             class_of: vec![],
             class_lo: vec![],
             class_hi: vec![],
-            arrivals: RwLock::new(HashMap::new()),
+            arrivals: vec![],
+            max_transit: vec![],
         };
+        let n_svc = t.ds.services.len();
+        t.arrivals = (0..t.ds.locations.len() * n_svc).map(|_| RwLock::new(vec![])).collect();
+        t.max_transit = vec![0; n_svc];
+        for i in 0..t.rates.len() {
+            let s = t.rates.service[i] as usize;
+            t.max_transit[s] = t.max_transit[s].max(t.rates.transit[i]);
+        }
         t.classify();
         t
     }
@@ -101,13 +115,18 @@ impl Table {
     }
 
     fn arrival(&self, loc: usize, svc: usize, start: Day, transit: i16) -> Day {
-        let k = (loc as u16, svc as u16, transit, start);
-        if let Some(&d) = self.arrivals.read().unwrap().get(&k) {
-            return d;
+        let cell = &self.arrivals[loc * self.ds.services.len() + svc];
+        if let Some((_, days)) = cell.read().unwrap().iter().find(|(s, _)| *s == start) {
+            return days[transit as usize];
         }
         let ds = &self.ds;
-        let d = ds.arrival(start, &ds.locations[loc], &ds.services[svc], transit as u32);
-        self.arrivals.write().unwrap().insert(k, d);
+        let (l, s) = (&ds.locations[loc], &ds.services[svc]);
+        let days: Box<[Day]> = (0..=self.max_transit[svc]).map(|k| ds.arrival(start, l, s, k as u32)).collect();
+        let d = days[transit as usize];
+        let mut w = cell.write().unwrap();
+        if !w.iter().any(|(s, _)| *s == start) {
+            w.push((start, days));
+        }
         d
     }
 
