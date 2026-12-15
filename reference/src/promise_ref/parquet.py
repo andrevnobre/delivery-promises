@@ -29,7 +29,8 @@ def _weekdays(names: list[str]) -> frozenset[int]:
     return frozenset(WEEKDAYS.index(n) for n in names)
 
 
-def load_parquet(directory: Path, *, with_stock: bool = True) -> Dataset:
+def load_base(directory: Path):
+    """Everything small: (adapter, tree, holidays, locations, services). Same at every scale."""
     manifest = json.loads((directory / "manifest.json").read_text())
     if manifest.get("format") != 2:
         raise InvalidDataset(f"unsupported format {manifest.get('format')}")
@@ -62,6 +63,11 @@ def load_parquet(directory: Path, *, with_stock: bool = True) -> Dataset:
         )
         for s in _rows(directory / "services.parquet")
     }
+    return adapter, tree, holidays, locations, services
+
+
+def load_parquet(directory: Path, *, with_stock: bool = True) -> Dataset:
+    adapter, tree, holidays, locations, services = load_base(directory)
 
     rows: dict[tuple[str, str], list[RateRow]] = defaultdict(list)
     keys: dict[tuple[int, int], PostalRange] = {}

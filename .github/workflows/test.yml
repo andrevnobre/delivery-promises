@@ -37,3 +37,13 @@ jobs:
         with:
           go-version-file: candidates/noop/go.mod
       - run: go vet ./... && go test ./...
+
+  harness:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: harness
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run pytest -q

@@ -1,0 +1,24 @@
+[project]
+name = "promise-harness"
+version = "0.1.0"
+description = "Benchmark harness for delivery-promises: workloads, correctness checks and the runner"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.5.5",
+    "promise-gen",
+    "promise-ref",
+    "pyarrow>=26.0.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+promise-ref = { path = "../reference", editable = true }
+promise-gen = { path = "../generator", editable = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

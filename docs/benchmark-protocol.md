@@ -138,4 +138,10 @@ Reviewed and approved by André on 2026-12-14, all as drafted: OpenSearch for A 
 
 ## Amendments
 
-None yet.
+### 1. Filter mix adds up to 100% (2026-12-15)
+
+**Change.** Section 4's filter mix read "50% none · 20% `max_tier` · 10% `methods` · 5% both", which adds up to 85%. Read as: the three filtered shares are as written, and "none" is the rest, **65%**. "`methods` = express or same day" means the list `["express", "same_day"]` (SKUs with at least one of the two), not one of them drawn at random.
+
+**Why.** Found while writing the workload generator (#16), before any candidate existed or was measured. Keeping the filtered shares as written keeps the filtered paths, which are the harder ones for candidates, at the weight that was agreed; the alternative (scaling all four up to 100%) would have made "none" 59%.
+
+**Effect on results.** None measured yet.
