@@ -1,0 +1,12 @@
+# cloud/aws
+
+The seed 42 measurement on one EC2 instance (protocol amendment 4). Needs the AWS CLI, logged in.
+
+    ./up.sh          # m7g.4xlarge in eu-west-1, SSH only from this machine
+    ./setup.sh       # toolchains, the repository at HEAD, the seed 42 data
+    ./ssh.sh 'tmux new -d -s runs bash ~/delivery-promises/cloud/aws/final-runs.sh'
+    ./ssh.sh cat logs/progress
+    ./fetch.sh       # results/ back here
+    ./down.sh        # terminate and delete everything it created
+
+Every run records the instance type, the zone and the commit in its `env.json`.

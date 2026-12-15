@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import json
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -52,15 +53,35 @@ def _cmd(args: list[str]) -> str:
         return "unavailable"
 
 
-def environment() -> dict:
-    return {
-        "time_utc": datetime.now(UTC).isoformat(timespec="seconds"),
-        "machine": {
+def _machine() -> dict:
+    if sys.platform == "darwin":
+        return {
             "cpu": _cmd(["sysctl", "-n", "machdep.cpu.brand_string"]),
             "cores": _cmd(["sysctl", "-n", "hw.ncpu"]),
             "memory_gb": round(int(_cmd(["sysctl", "-n", "hw.memsize"]) or 0) / 2**30, 1),
             "os": f"{_cmd(['sw_vers', '-productName'])} {_cmd(['sw_vers', '-productVersion'])}",
-        },
+        }
+    # Linux (amendment 4: the final measurement on an EC2 instance).
+    mem = re.search(r"MemTotal:\s+(\d+) kB", Path("/proc/meminfo").read_text())
+    osr = dict(re.findall(r'^(\w+)="?([^"\n]*)"?$', Path("/etc/os-release").read_text(), re.M))
+    imds = "http://169.254.169.254/latest/meta-data/"
+    token = _cmd(["curl", "-s", "-m", "2", "-X", "PUT", "http://169.254.169.254/latest/api/token",
+                  "-H", "X-aws-ec2-metadata-token-ttl-seconds: 60"])
+    meta = lambda k: _cmd(["curl", "-s", "-m", "2", "-H", f"X-aws-ec2-metadata-token: {token}", imds + k])  # noqa: E731
+    return {
+        "cpu": _cmd(["sh", "-c", "lscpu | sed -n 's/^Model name: *//p' | head -1"]),
+        "cores": _cmd(["nproc"]),
+        "memory_gb": round(int(mem.group(1)) / 2**20, 1) if mem else None,
+        "os": f"{osr.get('PRETTY_NAME', 'Linux')}, kernel {platform.release()}",
+        "instance_type": meta("instance-type"),
+        "availability_zone": meta("placement/availability-zone"),
+    }
+
+
+def environment() -> dict:
+    return {
+        "time_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+        "machine": _machine(),
         "versions": {
             "python": platform.python_version(),
             "uv": _cmd(["uv", "--version"]),
@@ -76,7 +97,12 @@ def environment() -> dict:
 
 
 def checklist(yes: bool) -> dict:
-    """Protocol section 9. Power and Wi-Fi are read from the system; closed apps can't be."""
+    """Protocol section 9. Power and Wi-Fi are read from the system; closed apps can't be.
+    On Linux (amendment 4, a dedicated server) the load average before the run stands in."""
+    if sys.platform != "darwin":
+        items = {"dedicated server": True, "load average before the run": _cmd(["cat", "/proc/loadavg"])}
+        print(f"\nMachine (amendment 4): load average {items['load average before the run']}", file=sys.stderr)
+        return items
     power = _cmd(["pmset", "-g", "batt"])
     wifi = _cmd(["networksetup", "-getairportpower", "en0"])
     items = {

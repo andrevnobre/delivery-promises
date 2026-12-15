@@ -107,7 +107,7 @@ Everything is reported for every candidate, passing or not: the decision rule on
 
 ## 9. Environment
 
-- **Machine**: Apple M3 Pro (6 performance + 6 efficiency cores), 36 GB, macOS 26.7. On mains power, other apps closed, Wi-Fi off during runs.
+- **Machine**: Apple M3 Pro (6 performance + 6 efficiency cores), 36 GB, macOS 26.7. On mains power, other apps closed, Wi-Fi off during runs. *(Amendment 4: the final measurement runs on an AWS `m7g.4xlarge`.)*
 - **Load generator** on the same machine, pinned to 2 threads; candidates get the rest. Its own overhead is measured with a no-op target and reported.
 - **OpenSearch** in Docker with a fixed heap (6 GB at M, 12 GB at L, so the engine fits under the memory gates with room for the operating system and Docker); Docker's memory counts towards the candidate.
 - **Runs**: 60 s warm-up (discarded), then 5 minutes per offered rate. Offered rates: 25, 50, 100, 200, 400, 800 req/s, stopping after the first rate whose p99 exceeds twice the budget.
@@ -165,5 +165,15 @@ Approved by André on 2026-12-15.
 **Why.** Every `now` in the workloads falls in one simulated day with 12 slots at M. A SKU's exact tier for every (slot, zone, method) is about 1.4 × 10⁵ values. For the catalog that's 1.4 × 10¹¹ tokens at M, and the tightest exact encoding found (postal key ranges of constant tier) is still 1.8 × 10¹⁰. That's against a memory gate of 8 GB. An inexact A (coarser destinations) would fit, but it fails the 100% correctness gate by construction. The S build (1.2 × 10⁸ ranges) shows how exact materialization grows on a small catalog. The measurements are in `candidates/a/DESIGN.md`.
 
 **Effect on results.** None measured yet. A has no M or L results, and the winner is chosen among B, C-go and C-rust.
+
+Approved by André on 2026-12-15.
+
+### 4. The final measurement runs on a cloud server (2026-12-15)
+
+**Change.** Section 9 named the machine: an Apple M3 Pro laptop, on mains power with Wi-Fi off. Now the measurement on seed 42 (Phase 5) runs on one AWS EC2 `m7g.4xlarge` in `eu-west-1`: 16 Graviton3 cores (one physical core per vCPU), 64 GB, Ubuntu 24.04 arm64, a 150 GB gp3 disk, Docker Engine without a virtual machine. Every candidate and scale runs on the same instance, one at a time, and nothing else runs on it. The load generator stays pinned to 2 threads. The OpenSearch heaps are unchanged (6 GB at M, 12 GB at L). The scripts are in `cloud/aws/`, and the instance is created for the measurement and destroyed after it.
+
+**Why.** The laptop's Docker runs in a virtual machine with 8.3 GB, so B can't run at L (12 GB heap) without changing the host. Its conditions (power, Wi-Fi, other apps) depend on someone checking them. A cloud instance has room for every scale, a fixed configuration, and anyone can rent the same one to repeat the runs. Tuning was done on the laptop. That's fine: the numbers compare candidates with each other on one machine, and all of them were tuned on the same one.
+
+**Effect on results.** None measured on seed 42 yet. The laptop numbers from development and tuning stay in `docs/tuning-log.md` and the design docs, labeled as such.
 
 Approved by André on 2026-12-15.
