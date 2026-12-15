@@ -24,7 +24,7 @@ pub struct Choice {
 
 pub struct Table {
     pub ds: Arc<Dataset>,
-    pub rates: Rates,
+    pub rates: Arc<Rates>,
     pub zones: Zones,
     edges: Vec<Vec<i32>>,
     /// SKU → weight class.
@@ -38,7 +38,8 @@ pub struct Table {
 const INF: i64 = 1 << 62;
 
 impl Table {
-    pub fn new(ds: Arc<Dataset>, rates: Rates) -> Table {
+    pub fn new(ds: Arc<Dataset>, rates: impl Into<Arc<Rates>>) -> Table {
+        let rates: Arc<Rates> = rates.into();
         let zones = build_zones(&ds, &rates);
         let n_svc = ds.services.len();
         assert!(n_svc <= 16, "at most 16 services");

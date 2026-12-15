@@ -1,0 +1,6 @@
+{
+  "name": "c-rust",
+  "build": ["cargo", "build", "--release", "--quiet"],
+  "start": ["target/release/c-rust", "--data", "{data}", "--listen", "{listen}"],
+  "containers": []
+}

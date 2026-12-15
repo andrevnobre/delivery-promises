@@ -91,3 +91,5 @@ jobs:
           (cd harness && uv run python -m promise_harness workload S --seed 42 && uv run python -m promise_harness expected S --seed 42)
       - working-directory: lib/rust
         run: cargo fmt --check && cargo clippy --all-targets --release -- -D warnings && cargo test --release
+      - working-directory: candidates/c-rust
+        run: cargo fmt --check && cargo clippy --all-targets --release -- -D warnings && cargo test --release
