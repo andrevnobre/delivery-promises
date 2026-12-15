@@ -1,0 +1,7 @@
+{
+  "name": "a",
+  "build": ["go", "build", "-o", "bin/a", "."],
+  "start": ["./start.sh", "{data}", "{listen}", "{work}"],
+  "containers": ["dp-a-opensearch"],
+  "versions": {"go": ["go", "version"], "opensearch": ["docker", "image", "inspect", "opensearchproject/opensearch:3.10.1", "--format", "{{.Id}}"]}
+}

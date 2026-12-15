@@ -2,7 +2,7 @@
 
 Candidate A from the protocol (section 2): "each product document carries its tier per zone (or per zone and slot); the search engine filters and sorts on it". Issue #26 asks for the options and their index size at S and M, before building at L.
 
-**Status: not built. A decision is needed in the design review (#28).** The numbers below show that no exact per-document materialization fits in OpenSearch at M, let alone L.
+**Status: built at S only (protocol amendment 3, approved in the design review, #28).** The numbers below show that no exact per-document materialization fits in OpenSearch at M, let alone L. At M and L, A is reported as infeasible with these numbers.
 
 ## What a document would have to carry
 
@@ -44,3 +44,34 @@ Options for the decision in #28:
 - **(c) Build option 2 at S only**, where it fits (1.2 × 10⁸ ranges). That shows the cost of exact materialization on a small catalog, and how fast it grows.
 
 My recommendation is **(a) plus (c)**: the measured S run makes the growth concrete, and the table explains why M and L have no A.
+
+**Decided in #28: (a) plus (c).**
+
+## The S build
+
+Option 2, exact:
+
+- **Documents.** One per SKU: `cat`, `rank`, `locs` (for the page's items, not indexed), and one `long_range` field per (slot, method, tier): `r<slot>_<method>_<tier>`, holding the postal key ranges where the SKU has that tier. That's 8 slots × 3 methods × 11 tiers = 264 range fields.
+- **Materializing.** Ranges are computed per stock profile (stocked locations and weight class) and cached. Documents with the same profile share the computation, not the storage.
+- **Query.** It's B's query with the expansion replaced by lookups. A `dis_max` over tiers of `term` queries on `r<slot>_<m>_<t>` with the query's postal key scores 11 − (best tier). Then `tier_counts`, `min_score` and the sorts work as in B.
+- **Window.** The service materializes the run's day, the workload clock from docs/workloads.md, as `--window`. A query whose instant is in a slot it hasn't materialized adds that slot and rebuilds the index before answering. The golden cases fall on other days, so the first such query pays a full rebuild. On the 9-SKU golden dataset, that's instant. A real deployment would re-materialize ahead of time, every day.
+- **Stock event.** The SKU's profile changes, so its whole document (all its ranges) is reindexed.
+- **Rate table change.** Every profile changes, so a new index is materialized and swapped. SKUs changed by events during the rebuild are reindexed into the new index before the swap.
+
+Measured at S (Apple M3 Pro):
+
+| | |
+|---|---:|
+| Profiles materialized | 200 |
+| Time to materialize and index 10,000 SKUs | 1 min 30 s |
+| Index on disk | 4.0 GB (B at S: under 0.01 GB) |
+| Correctness sample (500 queries) | 500/500 |
+| Quick run: golden / correctness | 32/32 / 200/200 |
+| Quick run: p99 | 172 ms already at 25 req/s (gate 50 ms at 100 req/s) |
+| Quick run: freshness p99 | 16.4 s (gate 5 s): every event reindexes the whole document, about 400 KB of ranges |
+| Quick run: rate change | not visible within W3's 15 minutes. Rematerializing took 15 min 20 s under load (1.5 min idle); queries meanwhile had p99 21 s |
+| Cold start to the first correct answer | 93 s |
+| Memory (container + service) | 4.4 GB |
+
+So A is correct at S and fails every other gate, at 10,000 SKUs. The quick run shared the machine with a full C-go run, which makes the latencies pessimistic. It doesn't change the order of magnitude: each document carries about 13,000 ranges, and every change rewrites them.
+
