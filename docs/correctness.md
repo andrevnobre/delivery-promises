@@ -57,3 +57,12 @@ The batch oracle handles L too (`promise_harness.expected.Expectations` keeps th
 `candidates/oracle` serves the interface with the same `Expectations`, so it's correct by construction. It isn't a contestant; it tests the harness end to end (`harness/tests/test_check.py`): the checker passes it on the golden cases and the S sample, fails it with a readable diff when one price is changed by 10 cents, and W2 and W3 replayed over HTTP make every probe go from `before` to `after`.
 
 Writing the golden dataset as Parquet found one bug on the way: holiday dates written as text were silently ignored by the loader. The loader now rejects a text date column.
+
+## Cost of the expected answers
+
+Computed once per workload, on the test machine:
+
+| | Queries | Time | Per query | Peak memory |
+|---|---:|---:|---:|---:|
+| M (seeds 42, 7) | 5,000 | 5.7 / 5.9 min | 68–71 ms | 0.7 GB |
+| L (seeds 42, 7) | 2,000 | 24.9 / 25.9 min | 0.75–0.78 s | 5.3–5.5 GB |
