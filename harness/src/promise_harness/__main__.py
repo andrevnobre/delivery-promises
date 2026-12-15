@@ -6,6 +6,9 @@
     uv run python -m promise_harness golden-dataset        # golden/ as Parquet → data/generated/golden
     uv run python -m promise_harness check --target http://127.0.0.1:8080 --golden
     uv run python -m promise_harness check --target http://127.0.0.1:8080 --workloads M-42
+    uv run python -m promise_harness run noop M            # calibration: W1 only
+    uv run python -m promise_harness run c-rust L --seed 42
+    uv run python -m promise_harness report                # results/SUMMARY.md
 """
 
 from __future__ import annotations
@@ -35,6 +38,15 @@ def main() -> None:
     g.add_argument("--workloads", help="e.g. M-42")
     c.add_argument("--limit", type=int)
     c.add_argument("--out", type=Path)
+    r = sub.add_parser("run")
+    r.add_argument("candidate")
+    r.add_argument("scale", choices=["S", "M", "L"])
+    r.add_argument("--seed", type=int, default=42)
+    r.add_argument("--reps", type=int, default=3)
+    r.add_argument("--quick", action="store_true", help="short development run; never counts")
+    r.add_argument("--yes", action="store_true", help="don't wait for the checklist confirmation")
+    r.add_argument("--out", type=Path, help="results root (default: results/)")
+    sub.add_parser("report")
     args = p.parse_args()
 
     if args.cmd == "workload":
@@ -72,6 +84,17 @@ def main() -> None:
             for line in f["diff"]:
                 print(f"  {line}")
         raise SystemExit(0 if report.passed else 1)
+    elif args.cmd == "run":
+        from .runner import run_protocol
+
+        s = run_protocol(args.candidate, args.scale, args.seed, reps=args.reps, quick=args.quick, yes=args.yes, out_root=args.out)
+        print((Path(s["results"]) / "summary.md").read_text())
+    elif args.cmd == "report":
+        from .runner import report
+
+        (ROOT / "results").mkdir(exist_ok=True)
+        (ROOT / "results" / "SUMMARY.md").write_text(report(ROOT / "results"))
+        print((ROOT / "results" / "SUMMARY.md").read_text())
 
 
 if __name__ == "__main__":
