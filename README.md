@@ -20,7 +20,7 @@ This repo tries a few ways to split the problem along those lines, implements th
 
 ## Status
 
-Phases 0 and 1 are done: domain spec, a slow and correct reference implementation, golden cases, postal zones, and a generator for synthetic Brazil-sized datasets (up to 10M SKUs, 15M rate rows, 29M stock rows, 5M past shipments). Next is Phase 2: the benchmark harness and its pre-registered protocol. See [PLAN.md](PLAN.md) and [docs/data-card.md](docs/data-card.md).
+Phases 0 and 1 are done: domain spec, a slow and correct reference implementation, golden cases, postal zones, and a generator for synthetic Brazil-sized datasets (up to 10M SKUs, 15M rate rows, 29M stock rows, 5M past shipments). Phase 2 is done too: a pre-registered benchmark protocol ([docs/benchmark-protocol.md](docs/benchmark-protocol.md)), the candidate interface, workloads, an open-loop load generator, a correctness checker backed by the oracle at every scale, and one command that runs a candidate through it all ([docs/running.md](docs/running.md)). Next is Phase 3: the candidates. See [PLAN.md](PLAN.md) and [docs/data-card.md](docs/data-card.md).
 
 ## License
 
