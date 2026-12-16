@@ -13,6 +13,8 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -73,11 +75,20 @@ class SourceChanged(RuntimeError):
     pass
 
 
-def _download(url: str, dest: Path) -> bytes:
+def _download(url: str, dest: Path, attempts: int = 5) -> bytes:
+    """Fetch once into dest. The IBGE API sometimes answers 403 to CI runners: retry with backoff."""
     if not dest.exists():
         dest.parent.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(url, timeout=60) as resp:  # noqa: S310 (fixed https URLs)
-            dest.write_bytes(resp.read())
+        req = urllib.request.Request(url, headers={"User-Agent": "delivery-promises-generator"})
+        for i in range(attempts):
+            try:
+                with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 (fixed https URLs)
+                    dest.write_bytes(resp.read())
+                break
+            except urllib.error.URLError:
+                if i == attempts - 1:
+                    raise
+                time.sleep(2 ** (i + 1))
     return dest.read_bytes()
 
 
