@@ -121,15 +121,24 @@ The oracle and the data generator are in Python (uv). They only need to be corre
 
 The shared pieces come first (protocol section 10: every candidate uses the same loaders). Each candidate starts with a design doc; A and B have an open question to settle there before anything is built at L. Measurement on seed 42 is Phase 5.
 
+## Phase 4 tasks
+
+- [ ] P4-1: Accuracy protocol, frozen before fitting (#30). Draft in `docs/accuracy-protocol.md`
+- [ ] P4-2: Accuracy evaluator (#31)
+- [ ] P4-3: Estimators, tuned on seed 7 (#32)
+- [ ] P4-4: Statistical dataset: rate tables with learned transit (#33)
+- [ ] P4-5: Same query path on the statistical dataset (#34)
+- [ ] P4-6: Final accuracy on the May holdout of seed 42, M and L (#35)
+
 ## Phase 5 tasks
 
 - [x] P5-1: Final measurement on seed 42, on an AWS m7g.4xlarge (amendment 4). Nine runs, all at commit f6bba5e
 - [x] P5-2: Results in docs/results.md. C-rust wins: it passes at L with 800 req/s and uses 1.66 GB, against C-go's 3.21 GB. B fails on memory at M (8.01 GB) and at L (17 GB, p99 217 ms). A fails at S
 
-Phase 4 (statistical promise) is not started. Its query path is the same table, so it does not change these results (protocol section 11).
+Phase 4 (statistical promise) runs after Phase 5. Its query path is the same table, so it does not change these results (protocol section 11).
 
 ## Open questions
 
 - Pickup points are left out for now.
 - Delivery areas drawn as a radius or polygon (same-day, quick commerce, countries without useful postal codes) need a geographic key such as H3 cells instead of postal ranges. The zone idea still holds (a set of keys where no table changes its answer), only the lookup changes from intervals to a hash by cell. Out of scope until the postal version is measured.
-- How to compare deterministic and statistical promises for accuracy, not only speed (needs a held-out slice of synthetic history).
+- How to compare deterministic and statistical promises for accuracy, not only speed: `docs/accuracy-protocol.md` (#30).
