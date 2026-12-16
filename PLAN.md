@@ -123,7 +123,7 @@ The shared pieces come first (protocol section 10: every candidate uses the same
 
 ## Phase 4 tasks
 
-- [ ] P4-1: Accuracy protocol, frozen before fitting (#30). Draft in `docs/accuracy-protocol.md`
+- [x] P4-1: Accuracy protocol, frozen before fitting (#30). `docs/accuracy-protocol.md`, frozen 2026-12-16
 - [ ] P4-2: Accuracy evaluator (#31)
 - [ ] P4-3: Estimators, tuned on seed 7 (#32)
 - [ ] P4-4: Statistical dataset: rate tables with learned transit (#33)

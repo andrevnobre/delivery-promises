@@ -1,6 +1,6 @@
 # Accuracy protocol (statistical promise)
 
-> **Status: DRAFT**, awaiting approval. Once approved, this file is frozen before any estimator is fitted, the same way as `docs/benchmark-protocol.md`. After that, changes go in as dated amendments at the end of the file, and results measured before an amendment are kept and reported.
+> **Status: FROZEN on 2026-12-16**, before any estimator was fitted. Approved by André as drafted. This commit is the pre-registration. Any change from here on is an amendment at the end of this file, with its date and reason; results measured before an amendment are kept and reported.
 
 ## 1. Question
 
