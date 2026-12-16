@@ -74,3 +74,34 @@ A row whose key range crosses municipalities with different offsets is split at 
 The check looks up every fitting shipment's (service, origin, key) in the new table and compares it with the estimator's promise. The new tables also pass the generator's structural validation (no overlaps, every event on an existing row), cover exactly the same keys as the source, and load in the reference.
 
 **Rows grow by 0.3–0.6%.** That was the risk in the design, and it didn't happen. Most routes back off to (service, origin, state), and rate ranges don't cross states, so a state-level offset changes a row's transit without splitting it. Only municipalities with their own estimate (at least 20 fitting shipments, and a different offset from the next municipality) cut a row.
+
+## Same query path (#34)
+
+The oracle's answers for the statistical dataset come from the same workload with the harness's new `--variant`:
+
+    cd harness && uv run python -m promise_harness expected M --seed 7 --variant stat-H   # → data/workloads/M-7-stat-H
+
+The queries are symlinks to M-7's; only `expected.jsonl` is new (5,000 queries, about 6 minutes).
+
+**Correctness.** C-rust and C-go, unchanged at 3bd8464, started on `data/generated/M-7-stat-H`: **5,000 of 5,000** answers equal the oracle's (`check --workloads M-7-stat-H`). The same C-rust checked against the deterministic answers fails 4,995 of 5,000, so the check does tell the two tables apart.
+
+**Speed.** A quick check, not a protocol measurement: C-rust on an Apple M3 Pro, W1 at 100 and 800 req/s, 20 s warm-up and 60 s measured, the same schedules on each dataset.
+
+| C-rust, M-7 | p50 | p99 | p99.9 |
+|---|---:|---:|---:|
+| Table, 100 req/s | 1.51 ms | 3.90 ms | 13.3 ms |
+| Statistical, 100 req/s | 1.45 ms | 3.32 ms | 5.1 ms |
+| Table, 800 req/s | 0.34 ms | 1.05 ms | 21.7 ms |
+| Statistical, 800 req/s | 0.32 ms | 0.72 ms | 2.5 ms |
+
+The differences are within run-to-run noise on a laptop. The table has 0.6% more rows, and the query does the same work. The benchmark results hold for the statistical promise (protocol section 11).
+
+**Listing effect, preview on seed 7** (`uv run python -m promise_stats listing M-7`). The final figure is on M-42 (#35). The 3,275 correctness queries with no filter cover 11.3 M deliverable (SKU, query) pairs:
+
+| | Table | Statistical (H) |
+|---|---:|---:|
+| Deliverable SKUs shown "up to 2 days" | 25.5% | 20.6% |
+
+- 19% of the SKUs that were "up to 2 days" leave that filter.
+- On the first pages (128,809 SKUs found in both answers), 40% change tier: 35% get slower and 6% faster.
+- The price of an honest promise is a shorter fast shelf.

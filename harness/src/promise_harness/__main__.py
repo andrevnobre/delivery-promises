@@ -31,6 +31,7 @@ def main() -> None:
     e = sub.add_parser("expected")
     e.add_argument("scale", choices=["S", "M", "L"])
     e.add_argument("--seed", type=int, default=42)
+    e.add_argument("--variant", help="a derived dataset, e.g. stat-H: data/generated/<scale>-<seed>-<variant>, same queries")
     sub.add_parser("golden-dataset")
     c = sub.add_parser("check")
     c.add_argument("--target", required=True)
@@ -63,6 +64,14 @@ def main() -> None:
         from .expected import write_expected
 
         name, t0 = f"{args.scale}-{args.seed}", time.perf_counter()
+        if args.variant:
+            # Same workloads as the base dataset, answers from the variant's tables.
+            base, name = ROOT / "data" / "workloads" / name, f"{name}-{args.variant}"
+            wd = ROOT / "data" / "workloads" / name
+            wd.mkdir(parents=True, exist_ok=True)
+            for f in base.iterdir():
+                if f.name != "expected.jsonl" and not (wd / f.name).exists():
+                    (wd / f.name).symlink_to(Path("..") / base.name / f.name)
         n = write_expected(ROOT / "data" / "generated" / name, ROOT / "data" / "workloads" / name)
         print(json.dumps({"expected": n, "seconds": round(time.perf_counter() - t0, 1)}))
     elif args.cmd == "golden-dataset":

@@ -28,7 +28,18 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("--seed", type=int, default=7)
     d.add_argument("--estimator", default="H")
     d.add_argument("--final", action="store_true", help="seed 42: fit on January–April only")
+    li = sub.add_parser("listing", help="listing effect: oracle answers with the table vs a statistical variant")
+    li.add_argument("workloads", help="e.g. M-7")
+    li.add_argument("--variant", default="stat-H")
     a = p.parse_args(argv)
+
+    if a.cmd == "listing":
+        from .history import ROOT
+        from .listing import listing_effect
+
+        w = ROOT / "data" / "workloads"
+        print(json.dumps(listing_effect(w / a.workloads, w / f"{a.workloads}-{a.variant}"), indent=2))
+        return 0
 
     if a.cmd == "dataset":
         import numpy as np
