@@ -69,30 +69,39 @@ def item(sku: str, p: Promise, methods: list[str] | None = None) -> dict:
 
 @dataclass
 class World:
-    """What the workload draws from: categories with their SKUs in relevance order, and destinations."""
+    """What the workload draws from: lists of SKUs in relevance order (categories or, with
+    `search`, search query tokens: docs/search-protocol.md section 6) and destinations."""
 
     directory: Path
-    cat_ids: np.ndarray  # category ids, largest first
+    cat_ids: np.ndarray  # list ids: categories largest first, or query tokens
     traffic: np.ndarray
-    cat_start: np.ndarray  # offsets into `ordered` per category
-    ordered: np.ndarray  # SKU ids grouped by category, relevance descending within
-    position: dict  # filled lazily: sku → (category, index in category)
-    sku_category: pa.Array
+    cat_start: np.ndarray  # offsets into `ordered` per list
+    ordered: np.ndarray  # SKU rows grouped by list, relevance descending within
+    key: str  # "category" or "search": the field a /listing body names the list with
     sku_relevance: np.ndarray
     sku_ids: pa.Array
     muni_ranges: list[np.ndarray]  # per municipality: (n, 2) key ranges
     muni_weight: np.ndarray
 
     @classmethod
-    def load(cls, directory: Path, raw_dir: Path) -> World:
-        cats = pq.read_table(directory / "categories.parquet")
+    def load(cls, directory: Path, raw_dir: Path, search: bool = False) -> World:
         sk = pq.read_table(directory / "skus.parquet", columns=["id", "category", "relevance"])
-        cat_ids = cats["id"].to_numpy(zero_copy_only=False)
-        cat_index = pc.index_in(sk["category"], cats["id"]).to_numpy(zero_copy_only=False).astype(np.int64)
         rel = sk["relevance"].to_numpy()
-        order = np.lexsort((-rel, cat_index))
-        ordered = sk["id"].combine_chunks().take(pa.array(order)).to_numpy(zero_copy_only=False)
-        cat_start = np.concatenate([[0], np.cumsum(np.bincount(cat_index, minlength=len(cat_ids)))])
+        if search:
+            q = pq.read_table(directory / "search_queries.parquet")
+            cat_ids = q["id"].to_numpy(zero_copy_only=False)
+            traffic = q["traffic_weight"].to_numpy()
+            cat_start = np.concatenate([[0], np.cumsum(q["skus"].to_numpy())])
+            ordered = pq.read_table(directory / "search_terms.parquet", columns=["sku"])["sku"].to_numpy().astype(np.int64)
+            for a, b in zip(cat_start[:-1], cat_start[1:]):  # each token's SKUs by relevance, descending
+                ordered[a:b] = ordered[a:b][np.argsort(-rel[ordered[a:b]], kind="stable")]
+        else:
+            cats = pq.read_table(directory / "categories.parquet")
+            cat_ids = cats["id"].to_numpy(zero_copy_only=False)
+            traffic = cats["traffic_weight"].to_numpy()
+            cat_index = pc.index_in(sk["category"], cats["id"]).to_numpy(zero_copy_only=False).astype(np.int64)
+            ordered = np.lexsort((-rel, cat_index))
+            cat_start = np.concatenate([[0], np.cumsum(np.bincount(cat_index, minlength=len(cat_ids)))])
 
         ranges = pq.read_table(directory / "area_ranges.parquet").to_pydict()
         by_area = defaultdict(list)
@@ -103,19 +112,20 @@ class World:
         return cls(
             directory,
             cat_ids,
-            cats["traffic_weight"].to_numpy(),
+            traffic,
             cat_start,
             ordered,
-            {},
-            sk["category"].combine_chunks(),
+            "search" if search else "category",
             rel,
             sk["id"].combine_chunks(),
             [np.array(by_area[a], dtype=np.int64) for a in areas],
             np.array([pop[a] for a in areas], dtype=np.float64),
         )
 
-    def category_skus(self, c: int) -> np.ndarray:
-        return self.ordered[self.cat_start[c] : self.cat_start[c + 1]]
+    def category_skus(self, c: int, n: int | None = None) -> list[str]:
+        """SKU ids of list c in relevance order (the first n)."""
+        rows = self.ordered[self.cat_start[c] : self.cat_start[c + 1]][:n]
+        return self.sku_ids.take(pa.array(rows)).to_pylist()
 
     def postal_codes(self, rng: np.random.Generator, n: int) -> list[str]:
         """Municipality by population, key uniform over its ranges."""
@@ -141,7 +151,7 @@ class World:
         pages = np.where(p < 0.80, 1, np.where(p < 0.95, rng.integers(2, 6, n), rng.integers(6, 21, n)))
         out = []
         for i in range(n):
-            q = {"category": str(self.cat_ids[cats[i]]), "postal_code": codes[i]}
+            q = {self.key: str(self.cat_ids[cats[i]]), "postal_code": codes[i]}
             # 65% none, 20% max_tier, 10% methods, 5% both (amendment 1 in the protocol).
             if 0.65 <= f[i] < 0.85 or f[i] >= 0.95:
                 q["max_tier"] = int(tiers[i])
@@ -151,11 +161,15 @@ class World:
             out.append(q)
         return out
 
-    def where_is(self, sku: str) -> tuple[int, int]:
-        """(category index, position in its relevance order)."""
-        i = pc.index(self.sku_ids, sku).as_py()
-        c = int(np.searchsorted(self.cat_ids, self.sku_category[i].as_py()))  # ids sort like sizes: c-00000000 first
-        return c, int(np.flatnonzero(self.category_skus(c) == sku)[0])
+    def where_is(self, sku: str, rng: np.random.Generator) -> tuple[int, int] | None:
+        """(list index, position in its relevance order). A SKU is in one category; with search it
+        can be in many tokens, and one is drawn by traffic (None if no token holds it)."""
+        at = np.flatnonzero(self.ordered == pc.index(self.sku_ids, sku).as_py())
+        if len(at) == 0:
+            return None
+        lists = np.searchsorted(self.cat_start, at, side="right") - 1
+        k = 0 if len(at) == 1 else int(rng.choice(len(at), p=self.traffic[lists] / self.traffic[lists].sum()))
+        return int(lists[k]), int(at[k] - self.cat_start[lists[k]])
 
 
 def _write_lines(path: Path, lines) -> int:
@@ -272,8 +286,11 @@ def write_w2_probes(world: World, oracle: LocalOracle, out: Path, scale: str, se
         a = oracle.promises(where, [sku[i]], t, stock={sku[i]: after})[sku[i]]
         if b.best_tier() == a.best_tier():
             continue
-        c, pos = world.where_is(sku[i])
-        query = {"category": str(world.cat_ids[c]), "postal_code": code, "now": now, "sort": "relevance", "offset": pos // PAGE * PAGE, "limit": PAGE}
+        found = world.where_is(sku[i], rng)
+        if found is None:
+            continue  # no search query holds this SKU
+        c, pos = found
+        query = {world.key: str(world.cat_ids[c]), "postal_code": code, "now": now, "sort": "relevance", "offset": pos // PAGE * PAGE, "limit": PAGE}
         probes.append(
             {"event": int(i), "sent_us": int(sent[i]), "query": query, "sku": sku[i], "before": item(sku[i], b), "after": item(sku[i], a)}
         )
@@ -310,7 +327,7 @@ def write_w3(world: World, oracle: LocalOracle, out: Path, scale: str, seed: int
         tried += 1
         c = int(rng.choice(len(world.cat_ids), p=world.traffic))
         (code,) = world.postal_codes(rng, 1)
-        skus = [str(s) for s in world.category_skus(c)[:PAGE]]
+        skus = world.category_skus(c, PAGE)
         try:
             old_w: Where = oracle.where(code)
         except LookupError:
@@ -319,18 +336,19 @@ def write_w3(world: World, oracle: LocalOracle, out: Path, scale: str, seed: int
         before = [item(s, p) for s, p in oracle.promises(old_w, skus, t).items()]
         after = [item(s, p) for s, p in oracle.promises(new_w, skus, t).items()]
         if before != after:
-            query = {"category": str(world.cat_ids[c]), "postal_code": code, "now": now, "sort": "relevance", "offset": 0, "limit": PAGE}
+            query = {world.key: str(world.cat_ids[c]), "postal_code": code, "now": now, "sort": "relevance", "offset": 0, "limit": PAGE}
             probes.append({"query": query, "before": before, "after": after})
     n = _write_lines(out / "w3-probes.jsonl", (body(p) for p in probes))
     return {"w3-rows": len(new), "w3-probes": n, "w3-probe-candidates-tried": tried}
 
 
-def write_workloads(dataset: Path, raw_dir: Path, out: Path) -> dict:
+def write_workloads(dataset: Path, raw_dir: Path, out: Path, search: bool = False) -> dict:
+    """With `search`, every listing names a search query token drawn by traffic (Phase 6)."""
     t0 = time.perf_counter()
     manifest = json.loads((dataset / "manifest.json").read_text())
     scale, seed = manifest["scale"], manifest["seed"]
     out.mkdir(parents=True, exist_ok=True)
-    world = World.load(dataset, raw_dir)
+    world = World.load(dataset, raw_dir, search=search)
     oracle = LocalOracle(dataset)
     counts = write_w1(world, out, seed)
     counts["correctness"] = write_correctness(world, out, scale, seed)
@@ -340,6 +358,7 @@ def write_workloads(dataset: Path, raw_dir: Path, out: Path) -> dict:
     doc = {
         "format": FORMAT_VERSION,
         "dataset": {"scale": scale, "seed": seed, "files": manifest["files"]},
+        **({"listing": "search"} if search else {}),
         "day_start": DAY_START.isoformat(),
         "run_us": RUN_US,
         "warmup_us": WARMUP_US,

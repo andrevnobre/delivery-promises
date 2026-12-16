@@ -22,6 +22,10 @@ Phase 6 (search, [search-protocol.md](search-protocol.md)) also needs the search
     cd harness   && uv run python -m promise_harness search build M-42    # index, verify, stop (data/search/M-42)
                     uv run python -m promise_harness search up M-42       # http://127.0.0.1:19300
                     uv run python -m promise_harness search down
+                    uv run python -m promise_harness workload M --seed 42 --search
+                    uv run python -m promise_harness expected M --seed 42 --search
+
+A search run is `run <candidate> M --search`: workloads from `M-7-search`, golden cases as search listings, the stand-in started by the runner (for the golden dataset, then the dataset), warmed with every query token once, and stopped at the end. Results go to `results/<candidate>/M-7-search/`. The summary adds `search_standin` (memory alone and after W1, OpenSearch's query counter, the candidate's own indexes) and `search_memory_added_gb`, which counts toward the memory gate (protocol section 8). If the candidate changes the `items` index, the run is invalid.
 
 ## What a run does
 

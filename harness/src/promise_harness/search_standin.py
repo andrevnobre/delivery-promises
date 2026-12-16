@@ -190,3 +190,51 @@ def build(root: Path, dataset: str, threads: int = 4, heap: str | None = None) -
     if not problems:
         (d / "standin.json").write_text(json.dumps(doc, indent=2) + "\n")
     return doc
+
+
+def _own(name: str) -> bool:
+    """An index a candidate added: not `items`, not a system index, not OpenSearch's own
+    query-insights log (top_queries-*)."""
+    return name != INDEX and not name.startswith((".", "top_queries-"))
+
+
+def reset() -> list[str]:
+    """Before a fresh candidate start: drop every index a candidate added, so each start
+    builds its own (W4 stays honest). Returns what was dropped."""
+    names = [i["index"] for i in request("GET", "/_cat/indices?format=json&expand_wildcards=all")]
+    extra = [n for n in names if _own(n)]
+    for n in extra:
+        request("DELETE", f"/{n}")
+    return extra
+
+
+def footprint() -> dict:
+    """Stand-in memory (container RSS, as docker reports it), `items` intact, and the size of
+    indexes the candidate added: protocol section 7 (search memory) and section 2 (no changes to items)."""
+    from .procs import docker_memory
+
+    rows = request("GET", "/_cat/indices?format=json&bytes=b&expand_wildcards=all")
+    own = {r["index"]: int(r["store.size"] or 0) for r in rows if _own(r["index"])}
+    items = next(r for r in rows if r["index"] == INDEX)
+    nodes = request("GET", "/_nodes/stats/indices/search")["nodes"].values()
+    return {
+        "query_total": sum(n["indices"]["search"]["query_total"] for n in nodes),
+        "memory_bytes": docker_memory([CONTAINER]),
+        "items_docs": int(items["docs.count"]),
+        "items_deleted": int(items["docs.deleted"]),
+        "candidate_indexes_bytes": sum(own.values()),
+        "candidate_indexes": sorted(own),
+    }
+
+
+def warm(dataset: Path) -> float:
+    """Every query token once, first page by rank with an exact total: the stand-in's own
+    caches fill before its memory is taken 'alone', so they aren't charged to a candidate."""
+    tokens = pq.read_table(dataset / "search_queries.parquet", columns=["id"])["id"].to_pylist()
+    t0 = time.perf_counter()
+    for t in tokens:
+        request("POST", f"/{INDEX}/_search", {
+            "size": 48, "track_total_hits": True, "sort": [{"rank": "asc"}], "_source": False,
+            "docvalue_fields": ["sku"], "query": {"bool": {"filter": [{"term": {"q": t}}]}},
+        })
+    return round(time.perf_counter() - t0, 1)

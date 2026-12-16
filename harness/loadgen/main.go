@@ -88,25 +88,26 @@ func summarize(h *hdrhistogram.Histogram) Summary {
 }
 
 type Result struct {
-	Schedule      string  `json:"schedule"`
-	Target        string  `json:"target"`
-	Path          string  `json:"path"`
-	Speed         float64 `json:"speed"`
-	OfferedRate   float64 `json:"offered_rate"` // req/s over the measured part
-	AchievedRate  float64 `json:"achieved_rate"`
-	Sent          int64   `json:"sent"`
-	Measured      int64   `json:"measured"` // after the warm-up
-	Errors        int64   `json:"errors"`   // transport errors and non-2xx, measured part
-	ErrorSample   string  `json:"error_sample,omitempty"`
-	Latency       Summary `json:"latency_us"`       // from the scheduled send time
-	ServiceTime   Summary `json:"service_time_us"`  // from the actual send time: for diagnosis only
-	DispatchLate  Summary `json:"dispatch_late_us"` // how late the dispatcher handed requests out
-	Histogram     string  `json:"histogram"`        // HDR, compressed and base64: latency, for merging later
-	Threads       int     `json:"threads"`
-	Workers       int     `json:"workers"`
-	WarmupSeconds float64 `json:"warmup_seconds"`
-	WallSeconds   float64 `json:"wall_seconds"`
-	StartUnixUs   int64   `json:"start_unix_us"` // when the schedule's time 0 was, on the wall clock
+	Schedule      string       `json:"schedule"`
+	Target        string       `json:"target"`
+	Path          string       `json:"path"`
+	Speed         float64      `json:"speed"`
+	OfferedRate   float64      `json:"offered_rate"` // req/s over the measured part
+	AchievedRate  float64      `json:"achieved_rate"`
+	Sent          int64        `json:"sent"`
+	Measured      int64        `json:"measured"` // after the warm-up
+	Errors        int64        `json:"errors"`   // transport errors and non-2xx, measured part
+	ErrorSample   string       `json:"error_sample,omitempty"`
+	Latency       Summary      `json:"latency_us"`       // from the scheduled send time
+	ServiceTime   Summary      `json:"service_time_us"`  // from the actual send time: for diagnosis only
+	DispatchLate  Summary      `json:"dispatch_late_us"` // how late the dispatcher handed requests out
+	Histogram     string       `json:"histogram"`        // HDR, compressed and base64: latency, for merging later
+	Threads       int          `json:"threads"`
+	Workers       int          `json:"workers"`
+	WarmupSeconds float64      `json:"warmup_seconds"`
+	WallSeconds   float64      `json:"wall_seconds"`
+	StartUnixUs   int64        `json:"start_unix_us"`    // when the schedule's time 0 was, on the wall clock
+	Search        *SearchStats `json:"search,omitempty"` // Phase 6: from the candidate's X-Search-* headers
 }
 
 type Config struct {
@@ -117,6 +118,32 @@ type Config struct {
 	Workers int
 	Limit   time.Duration // stop the schedule here; 0 = whole file
 	Log     string        // if set: one CSV line per request, warm-up included
+}
+
+// SearchStats summarizes what a Phase 6 candidate reports per response (measured part,
+// docs/candidate-interface.md): calls to the shop's search, bytes to and from it, and time
+// spent waiting on it. A query with 0 calls was answered by the shortcut.
+type SearchStats struct {
+	Reported      int64   `json:"reported"` // measured responses that carried the headers
+	Calls         Summary `json:"calls"`
+	Bytes         Summary `json:"bytes"`
+	Micros        Summary `json:"micros"`
+	ShortcutShare float64 `json:"shortcut_share"`
+}
+
+type searchSample struct {
+	ok                   bool
+	calls, bytes, micros int64
+}
+
+func searchHeaders(h http.Header) searchSample {
+	c, err1 := strconv.ParseInt(h.Get("X-Search-Calls"), 10, 64)
+	b, err2 := strconv.ParseInt(h.Get("X-Search-Bytes"), 10, 64)
+	m, err3 := strconv.ParseInt(h.Get("X-Search-Micros"), 10, 64)
+	if err1 != nil || err2 != nil || err3 != nil || c < 0 || b < 0 || m < 0 {
+		return searchSample{}
+	}
+	return searchSample{true, c, b, m}
 }
 
 func run(cfg Config, schedulePath string) (Result, error) {
@@ -154,17 +181,22 @@ func run(cfg Config, schedulePath string) (Result, error) {
 		latency, service time.Duration
 		failed           bool
 		err              string
+		search           searchSample
 	}
 
 	var (
-		mu       sync.Mutex
-		lat      = hdrhistogram.New(histMin, histMax, 3)
-		svc      = hdrhistogram.New(histMin, histMax, 3)
-		late     = hdrhistogram.New(histMin, histMax, 3)
-		errs     int64
-		errFirst string
-		measured int64
-		wg       sync.WaitGroup
+		mu        sync.Mutex
+		lat       = hdrhistogram.New(histMin, histMax, 3)
+		svc       = hdrhistogram.New(histMin, histMax, 3)
+		late      = hdrhistogram.New(histMin, histMax, 3)
+		sCalls    = hdrhistogram.New(1, 1_000_000, 3)
+		sBytes    = hdrhistogram.New(1, 1<<40, 3)
+		sMicros   = hdrhistogram.New(1, histMax, 3)
+		sN, sZero int64
+		errs      int64
+		errFirst  string
+		measured  int64
+		wg        sync.WaitGroup
 	)
 	type logLine struct {
 		scheduled time.Time
@@ -183,6 +215,15 @@ func run(cfg Config, schedulePath string) (Result, error) {
 		measured++
 		_ = lat.RecordValue(clamp(s.latency))
 		_ = svc.RecordValue(clamp(s.service))
+		if s.search.ok {
+			sN++
+			if s.search.calls == 0 {
+				sZero++
+			}
+			_ = sCalls.RecordValue(s.search.calls)
+			_ = sBytes.RecordValue(s.search.bytes)
+			_ = sMicros.RecordValue(s.search.micros)
+		}
 		if s.failed {
 			errs++
 			if errFirst == "" {
@@ -197,10 +238,12 @@ func run(cfg Config, schedulePath string) (Result, error) {
 			for j := range jobs {
 				sent := time.Now()
 				failed, msg := false, ""
+				var ss searchSample
 				resp, err := client.Post(url, "application/json", bytes.NewReader(j.body))
 				if err != nil {
 					failed, msg = true, err.Error()
 				} else {
+					ss = searchHeaders(resp.Header)
 					_, _ = io.Copy(io.Discard, resp.Body)
 					resp.Body.Close()
 					if resp.StatusCode/100 != 2 {
@@ -209,7 +252,7 @@ func run(cfg Config, schedulePath string) (Result, error) {
 				}
 				done := time.Now()
 				if j.measured {
-					record(sample{done.Sub(j.scheduled), done.Sub(sent), failed, msg})
+					record(sample{done.Sub(j.scheduled), done.Sub(sent), failed, msg, ss})
 				}
 				if cfg.Log != "" {
 					logRequest(logLine{j.scheduled, done.Sub(j.scheduled), !failed})
@@ -261,6 +304,9 @@ dispatch:
 		Latency: summarize(lat), ServiceTime: summarize(svc), DispatchLate: summarize(late),
 		Threads: runtime.GOMAXPROCS(0), Workers: cfg.Workers,
 		WarmupSeconds: scale(warmup).Seconds(), WallSeconds: wall.Seconds(), StartUnixUs: start.UnixMicro(),
+	}
+	if sN > 0 {
+		res.Search = &SearchStats{sN, summarize(sCalls), summarize(sBytes), summarize(sMicros), float64(sZero) / float64(sN)}
 	}
 	if span > 0 {
 		res.OfferedRate = float64(measured) / span.Seconds()

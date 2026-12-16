@@ -19,6 +19,13 @@ Results go to results/<candidate>/<scale>-<seed>/<UTC time>/: env.json (machine,
 checklist, versions), golden.json, correctness.json, w1/, w2-N/, w3-N/, w4.json,
 summary.json and summary.md. `--quick` shortens everything for development; such runs
 are marked and never count.
+
+With `search` (Phase 6, docs/search-protocol.md) the workloads are <scale>-<seed>-search,
+results go to results/<candidate>/<scale>-<seed>-search/, golden cases run as search
+listings, and the shop's search stand-in is started for the golden dataset and then for
+the dataset; its URL goes to the candidate as {search}. Before every fresh start the
+indexes a candidate added to the stand-in are dropped. The stand-in's memory is recorded
+alone and after W1, with the candidate's indexes, as section 7 asks.
 """
 
 from __future__ import annotations
@@ -128,23 +135,25 @@ def median_min_max(values: list[float | None]) -> dict:
 
 
 def run_protocol(name: str, scale: str, seed: int, *, reps: int = 3, quick: bool = False, yes: bool = False,
-                 out_root: Path | None = None) -> dict:
+                 out_root: Path | None = None, search: bool = False) -> dict:
     cand = Candidate.load(name)
     data = ROOT / "data" / "generated" / f"{scale}-{seed}"
-    wl = ROOT / "data" / "workloads" / f"{scale}-{seed}"
+    tag = f"{scale}-{seed}" + ("-search" if search else "")
+    wl = ROOT / "data" / "workloads" / tag
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + ("-quick" if quick else "")
-    out = (out_root or ROOT / "results") / name / f"{scale}-{seed}" / stamp
+    out = (out_root or ROOT / "results") / name / tag / stamp
     out.mkdir(parents=True)
     noop = name == "noop"
     needed = [data / "manifest.json", wl / "manifest.json"] + (
         [] if noop else [wl / "expected.jsonl", ROOT / "data" / "generated" / "golden" / "manifest.json"]
-    )
+    ) + ([ROOT / "data" / "search" / f"{scale}-{seed}" / "standin.json"] if search else [])
     missing = [str(p.relative_to(ROOT)) for p in needed if not p.exists()]
     if missing:
         out.rmdir()
         raise SystemExit(
             "missing: " + ", ".join(missing) + f"\n(promise_gen generate {scale} --seed {seed}; promise_harness workload / "
-            f"expected {scale} --seed {seed}; promise_harness golden-dataset)"
+            f"expected {scale} --seed {seed}{' --search' if search else ''}; promise_harness golden-dataset"
+            f"{f'; promise_harness search build {scale}-{seed}' if search else ''})"
         )
     gates = GATES.get(scale, GATES["M"])
     manifest = json.loads((wl / "manifest.json").read_text())
@@ -153,11 +162,15 @@ def run_protocol(name: str, scale: str, seed: int, *, reps: int = 3, quick: bool
     speed = 6.0 if quick else 1.0
     reps = 1 if quick else reps
 
-    env = environment() | {"candidate": name, "scale": scale, "seed": seed, "quick": quick, "reps": reps}
+    env = environment() | {"candidate": name, "scale": scale, "seed": seed, "quick": quick, "reps": reps, "search": search}
     env["checklist"] = checklist(yes or quick)
     env["candidate_versions"] = cand.versions()
     (out / "env.json").write_text(json.dumps(env, indent=2) + "\n")
     summary: dict = {"candidate": name, "scale": scale, "seed": seed, "quick": quick, "results": str(out)}
+    if search:
+        from . import search_standin as standin
+
+        summary["search"] = True
 
     def log(msg: str) -> None:
         print(f"[{datetime.now().strftime('%H:%M:%S')}] {msg}", file=sys.stderr, flush=True)
@@ -174,7 +187,11 @@ def run_protocol(name: str, scale: str, seed: int, *, reps: int = 3, quick: bool
     cold: list[dict] = []
 
     def fresh(tag: str, dataset: Path = data, workloads: Path | None = wl):
-        r = cand.start(dataset, out / "work", out / f"{tag}.log")
+        if search:
+            dropped = standin.reset()
+            if dropped:
+                log(f"search stand-in: dropped the candidate's indexes {dropped}")
+        r = cand.start(dataset, out / "work", out / f"{tag}.log", search=standin.URL if search else None)
         s = MemorySampler(r).__enter__()
         try:
             w4 = cold_start(r, s, None if noop else workloads, READY_TIMEOUT.get(scale, 3600))
@@ -193,8 +210,13 @@ def run_protocol(name: str, scale: str, seed: int, *, reps: int = 3, quick: bool
 
     # 2. Golden cases.
     if not noop:
+        if search:
+            doc = standin.build(ROOT, "golden")  # tiny: rebuilt every run, so it matches the golden dataset
+            if doc["problems"]:
+                raise SystemExit(f"golden search stand-in: {doc['problems']}")
+            standin.up(ROOT, "golden")
         r, s = fresh("golden", ROOT / "data" / "generated" / "golden", None)
-        rep = check_golden(r.url, golden_checks())
+        rep = check_golden(r.url, golden_checks(search=search))
         stop(r, s)
         (out / "golden.json").write_text(json.dumps(rep.as_json(), indent=2) + "\n")
         summary["golden"] = {"checked": rep.checked, "failed": len(rep.failed)}
@@ -204,6 +226,11 @@ def run_protocol(name: str, scale: str, seed: int, *, reps: int = 3, quick: bool
             return save()
 
     # 3. Correctness sample and W1 ladder.
+    if search:
+        standin.up(ROOT, f"{scale}-{seed}")
+        warm_s = standin.warm(data)
+        time.sleep(5)
+        summary["search_standin"] = {"alone": standin.footprint(), "warm_s": warm_s}
     r, s = fresh("w1")
     try:
         if not noop:
@@ -232,6 +259,7 @@ def run_protocol(name: str, scale: str, seed: int, *, reps: int = 3, quick: bool
                 "errors": errors, "pass": p99 <= gates["p99_ms"] and errors == 0,
                 "memory_max_gb": max(x["memory"].get("max_gb") or 0 for x in runs),
                 "p99_runs_ms": [x["latency_us"]["p99"] / 1000 for x in runs],
+                **({"search": sorted(runs, key=lambda x: x["latency_us"]["p99"])[len(runs) // 2].get("search")} if search else {}),
             })
             if p99 > 2 * gates["p99_ms"]:
                 break
@@ -240,6 +268,16 @@ def run_protocol(name: str, scale: str, seed: int, *, reps: int = 3, quick: bool
         at_gate = next((x for x in steps if x["rate"] == GATE_RATE), None)
         summary["p99_at_100_ms"] = at_gate["p99_ms"] if at_gate else None
         summary["memory_gb"] = at_gate["memory_max_gb"] if at_gate else None
+        if search:
+            fp = standin.footprint()
+            summary["search_standin"]["after_w1"] = fp
+            added = max(0, fp["memory_bytes"] - summary["search_standin"]["alone"]["memory_bytes"]) / 1e9
+            summary["search_memory_added_gb"] = round(added, 2)
+            if summary["memory_gb"] is not None:  # section 8: what the candidate's indexes add counts
+                summary["memory_gb"] = round(summary["memory_gb"] + added, 2)
+            if fp["items_docs"] != summary["search_standin"]["alone"]["items_docs"] or fp["items_deleted"]:
+                summary["verdict"] = "invalid (the candidate changed the search index)"
+                return save()
     finally:
         stop(r, s)
 
@@ -291,6 +329,8 @@ def run_protocol(name: str, scale: str, seed: int, *, reps: int = 3, quick: bool
         "index_size_gb": median_min_max([c["index_size_gb"] for c in cold]),
         "starts": len(cold),
     }
+    if search:
+        standin.down()
     summary["gates"] = gate_verdicts(summary, gates)
     summary["verdict"] = (
         "calibration" if noop else ("pass" if all(g["pass"] for g in summary["gates"].values()) else "fail")

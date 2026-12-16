@@ -58,6 +58,27 @@ The probe query is the SKU's category, **no filters, relevance order**, at the p
 
 The oracle can't load L. `promise_ref.local.LocalOracle` keeps the big files as Arrow columns and, per question, builds a small dataset holding only the rate rows that cover the destination key and the stock of the SKUs asked about. Nothing outside that slice can change those promises, so the answer is the oracle's; on M it matches the full oracle on 2,000 of 2,000 sampled promises.
 
+## Search workloads (Phase 6)
+
+`promise_harness workload M --seed 7 --search` writes the same files to `data/workloads/M-7-search/` ([search-protocol.md](search-protocol.md), section 6), and `expected M --seed 7 --search` their answers:
+
+- W1 and the correctness sample: a **search query token drawn by traffic** (`search_queries.parquet`) instead of a category; postal codes, filters, sort and pages drawn exactly as before.
+- W2: the same event batches. A probe's query is a token that holds the probed SKU, drawn by traffic among those that do; a SKU no query matches (1–3% of the catalog) can't be probed and is skipped. The page is the one the SKU is on, in relevance order.
+- W3: the same new post tables; probes on the first page of tokens drawn by traffic.
+- The manifest has `"listing": "search"`.
+
+Category workloads are unchanged by this: regenerated S-7 files have the same SHA-256 as before.
+
+| | M-7 | M-42 |
+|---|---:|---:|
+| W2 events tried to find 200 probes | 1,846 | 1,867 |
+| Workload generation | 2.6 min | 2.4 min |
+| Expected answers (5,000 queries) | 8.6 min | 9.3 min |
+
+The expected answers take about twice as long as for categories: a query lists 8–9 thousand SKUs on average (weighted by traffic) against 3.7 thousand for a category.
+
+The runner's `--search` mode (`run <candidate> M --search`) uses these, starts the search stand-in and passes its URL as `{search}`; see [running.md](running.md). A candidate reports what the search cost per query in response headers (`X-Search-Calls`, `X-Search-Bytes`, `X-Search-Micros`, [candidate-interface.md](candidate-interface.md)); the load generator adds a `search` block to its result: p50/p99 of each, and the share of queries with 0 calls (the shortcut).
+
 ## Load generator
 
 `harness/loadgen` (Go): replays a schedule file open-loop.

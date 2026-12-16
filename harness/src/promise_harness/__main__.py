@@ -28,10 +28,12 @@ def main() -> None:
     w = sub.add_parser("workload")
     w.add_argument("scale", choices=["S", "M", "L"])
     w.add_argument("--seed", type=int, default=42)
+    w.add_argument("--search", action="store_true", help="Phase 6: listings name search query tokens; written to <scale>-<seed>-search")
     e = sub.add_parser("expected")
     e.add_argument("scale", choices=["S", "M", "L"])
     e.add_argument("--seed", type=int, default=42)
     e.add_argument("--variant", help="a derived dataset, e.g. stat-H: data/generated/<scale>-<seed>-<variant>, same queries")
+    e.add_argument("--search", action="store_true", help="Phase 6: answers for the workloads in <scale>-<seed>-search")
     sub.add_parser("golden-dataset")
     c = sub.add_parser("check")
     c.add_argument("--target", required=True)
@@ -50,6 +52,7 @@ def main() -> None:
     r.add_argument("--quick", action="store_true", help="short development run; never counts")
     r.add_argument("--yes", action="store_true", help="don't wait for the checklist confirmation")
     r.add_argument("--out", type=Path, help="results root (default: results/)")
+    r.add_argument("--search", action="store_true", help="Phase 6: search listings against the shop's search stand-in")
     sub.add_parser("report")
     se = sub.add_parser("search", help="the shop's search stand-in for Phase 6 (#38)")
     se.add_argument("action", choices=["build", "up", "down", "verify"])
@@ -61,7 +64,8 @@ def main() -> None:
         from .workload import write_workloads
 
         name = f"{args.scale}-{args.seed}"
-        doc = write_workloads(ROOT / "data" / "generated" / name, RAW, ROOT / "data" / "workloads" / name)
+        out = ROOT / "data" / "workloads" / (f"{name}-search" if args.search else name)
+        doc = write_workloads(ROOT / "data" / "generated" / name, RAW, out, search=args.search)
         print(json.dumps({"counts": doc["counts"], "seconds": doc["seconds"]}, indent=2))
     elif args.cmd == "expected":
         import time
@@ -77,7 +81,12 @@ def main() -> None:
             for f in base.iterdir():
                 if f.name != "expected.jsonl" and not (wd / f.name).exists():
                     (wd / f.name).symlink_to(Path("..") / base.name / f.name)
-        n = write_expected(ROOT / "data" / "generated" / name, ROOT / "data" / "workloads" / name)
+        if args.search:
+            if args.variant:
+                raise SystemExit("--search and --variant don't go together")
+            n = write_expected(ROOT / "data" / "generated" / name, ROOT / "data" / "workloads" / f"{name}-search")
+        else:
+            n = write_expected(ROOT / "data" / "generated" / name, ROOT / "data" / "workloads" / name)
         print(json.dumps({"expected": n, "seconds": round(time.perf_counter() - t0, 1)}))
     elif args.cmd == "golden-dataset":
         from .golden import write_golden_dataset
@@ -107,7 +116,7 @@ def main() -> None:
             raise SystemExit("seed 42 is measured once, after tuning (protocol section 3): use --final, and never with --quick")
         if args.final and args.seed != 42:
             raise SystemExit("--final is the seed 42 measurement")
-        s = run_protocol(args.candidate, args.scale, args.seed, reps=args.reps, quick=args.quick, yes=args.yes, out_root=args.out)
+        s = run_protocol(args.candidate, args.scale, args.seed, reps=args.reps, quick=args.quick, yes=args.yes, out_root=args.out, search=args.search)
         print((Path(s["results"]) / "summary.md").read_text())
     elif args.cmd == "search":
         from . import search_standin as st

@@ -208,3 +208,20 @@ def test_w2_and_w3_through_the_interface(small):
     finally:
         c.close()
         srv.shutdown()
+
+
+@needs_sources
+def test_search_workloads(small, tmp_path):
+    """Phase 6: listings name tokens; a W2 probe's SKU is on its query's page; W3 'before' is right."""
+    from promise_harness.expected import Expectations
+    from promise_harness.workload import write_workloads
+
+    doc = write_workloads(small / "data", RAW, tmp_path, search=True)
+    assert doc["listing"] == "search"
+    queries = [json.loads(l)["query"] for l in (tmp_path / "correctness.jsonl").read_text().splitlines()]
+    assert all("search" in q and "category" not in q for q in queries)
+    ex = Expectations(small / "data")
+    for p in map(json.loads, (tmp_path / "w2-probes.jsonl").read_text().splitlines()):
+        assert any(i["sku"] == p["sku"] for i in ex.listing(p["query"])["page"]), p["query"]
+    for p in map(json.loads, (tmp_path / "w3-probes.jsonl").read_text().splitlines()):
+        assert ex.listing(p["query"])["page"] == p["before"]

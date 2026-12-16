@@ -2,11 +2,14 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -104,5 +107,38 @@ func TestRequestLog(t *testing.T) {
 	lines := strings.Split(strings.TrimSpace(string(b)), "\n")
 	if len(lines) != 101 || res.StartUnixUs == 0 { // header + every request, warm-up included
 		t.Fatalf("%d lines, start %d", len(lines), res.StartUnixUs)
+	}
+}
+
+func TestSearchHeaders(t *testing.T) {
+	var n atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		calls := n.Add(1) % 4 // one in four answered by the shortcut
+		w.Header().Set("X-Search-Calls", strconv.FormatInt(calls, 10))
+		w.Header().Set("X-Search-Bytes", strconv.FormatInt(1000*calls, 10))
+		w.Header().Set("X-Search-Micros", "250")
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+	res, err := run(Config{Target: srv.URL, Path: "/listing", Speed: 1, Workers: 4}, schedule(t, 200, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := res.Search
+	if s == nil || s.Reported != res.Measured {
+		t.Fatalf("search stats missing: %+v", s)
+	}
+	if s.ShortcutShare < 0.2 || s.ShortcutShare > 0.3 || s.Calls.Max != 3 || s.Micros.P50 != 250 {
+		t.Fatalf("unexpected search stats: %+v", s)
+	}
+}
+
+func TestNoSearchHeaders(t *testing.T) {
+	srv := server(0)
+	defer srv.Close()
+	res, err := run(Config{Target: srv.URL, Path: "/listing", Speed: 1, Workers: 4}, schedule(t, 100, 1))
+	if err != nil || res.Search != nil {
+		t.Fatalf("expected no search stats: %v %+v", err, res.Search)
 	}
 }
