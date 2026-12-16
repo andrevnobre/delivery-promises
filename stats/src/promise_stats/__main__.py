@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 
@@ -22,7 +23,32 @@ def main(argv: list[str] | None = None) -> int:
     t = sub.add_parser("tune", help="grid search on seed 7, April")
     t.add_argument("scale", choices=["S", "M", "L"])
     t.add_argument("--margin", type=float, default=0.0, help="extra on-time share required to count as passing")
+    d = sub.add_parser("dataset", help="write the statistical dataset: rate tables with learned transit")
+    d.add_argument("scale", choices=["S", "M", "L"])
+    d.add_argument("--seed", type=int, default=7)
+    d.add_argument("--estimator", default="H")
+    d.add_argument("--final", action="store_true", help="seed 42: fit on January–April only")
     a = p.parse_args(argv)
+
+    if a.cmd == "dataset":
+        import numpy as np
+
+        from .dataset import check, write_statistical
+        from .history import dataset_dir
+
+        seed = MEASUREMENT_SEED if a.final else a.seed
+        h = load(a.scale, seed, final=a.final)
+        fit = np.flatnonzero(h.month <= 4)  # the whole train period; May never
+        est = registry()[a.estimator]
+        est.fit(h, fit)
+        src = dataset_dir(a.scale, seed)
+        dst = src.parent / f"{src.name}-stat-{a.estimator}"
+        t0 = time.time()
+        m = write_statistical(src, dst, h, est, "January–April")
+        bad = check(dst, h, est, fit)
+        print(f"{dst}: {m['counts']['rate_rows']:,} rate rows (source {json.loads((src / 'manifest.json').read_text())['counts']['rate_rows']:,}), "
+              f"{time.time() - t0:.1f} s; {len(fit):,} shipments looked up, {bad} mismatches")
+        return 1 if bad else 0
 
     if a.cmd == "tune":
         from .tune import run

@@ -55,3 +55,22 @@ What it says so far:
 - **One number per service doesn't work.** G at *q* = 0.90 reaches 92% overall but a group sits at 79.9%; to lift the worst group over 80% it has to jump to 97% on time and promise 2.8 days more than the table. Lateness is a property of routes, not services.
 - **Borrowing from coarser groups does.** H and S reach 91% on time with about 0.9 days more than the table (8.4 against 7.5), and the routes with no history at all (20% of April's shipments) do as well as the dense ones: they get their state's estimate, which is where the bias lives.
 - **H and S are a tie** on M-7 (0.01 days apart) and 0.08 days apart on L-7. Under the decision rule (shortest at L, 0.05 days or less → the simpler wins), H is ahead.
+
+## The statistical dataset (#33)
+
+    uv run python -m promise_stats dataset M --estimator H       # → data/generated/M-7-stat-H
+    uv run python -m promise_stats dataset M --final              # seed 42, fit on January–April (never May)
+
+A copy of the dataset in which `rate_rows.parquet` carries the learned transit, `max(floor, transit + offset)`, with the offset of the municipality the keys fall in. Every other file is a symlink to the source, and the manifest records the estimator and the fitting period. The query side reads it as it is: Go, Rust, the oracle and every candidate load it with no change.
+
+A row whose key range crosses municipalities with different offsets is split at their boundaries, and neighbours with the same offset stay one row. Keys in no municipality (gaps between area ranges, never a destination) go with the next piece. The fit uses the whole training period (January–April).
+
+| H, seed 7 | Rate rows (source) | Build | Shipments looked up | Mismatches |
+|---|---:|---:|---:|---:|
+| S | 174,648 (173,780) | 0.1 s | 80,037 | 0 |
+| M | 1,667,911 (1,657,584) | 0.9 s | 797,696 | 0 |
+| L | 14,715,431 (14,670,426) | 9.5 s, 6.4 GB peak | 3,984,916 | 0 |
+
+The check looks up every fitting shipment's (service, origin, key) in the new table and compares it with the estimator's promise. The new tables also pass the generator's structural validation (no overlaps, every event on an existing row), cover exactly the same keys as the source, and load in the reference.
+
+**Rows grow by 0.3–0.6%.** That was the risk in the design, and it didn't happen. Most routes back off to (service, origin, state), and rate ranges don't cross states, so a state-level offset changes a row's transit without splitting it. Only municipalities with their own estimate (at least 20 fitting shipments, and a different offset from the next municipality) cut a row.
