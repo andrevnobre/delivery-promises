@@ -92,7 +92,7 @@ One `reqwest` client with a keep-alive pool, on the same tokio runtime. The sear
 
 Apple M3 Pro, OpenSearch in Docker Desktop (heap 4 GB for M and for L-7, below the protocol's 8 GB at L, which doesn't fit the laptop's VM). Development numbers on seed 7, not results.
 
-**Correctness.** Golden cases as search listings 32/32; S-7 500/500; M-7 5,000/5,000.
+**Correctness.** Golden cases as search listings 32/32; S-7 500/500; M-7 5,000/5,000; L-7 2,000/2,000. Deep pages: the 15 deepest W2 probes of L-7 (offsets 568,752 to 835,152) found their SKU with the expected tier, in 25 or 26 calls and 0.6–0.8 s each.
 
 **Where the search's time goes.** Single queries, median of 7, synthetic tier sets with the shape of the real ones (94% of SKUs eligible, 11 tiers of uneven size). Times are inside OpenSearch, seen from the client.
 
@@ -119,4 +119,9 @@ Two costs add up. The first is reading the bitmaps: about 13 ms per MB inline (1
 | Memory: P / added to the search | 1.51 GB / 0.06 GB |
 | Cache on the correctness queries | 14% hits, 12 ms per miss |
 
-M passes, with little room. **L is the risk.** About 10% of queries match over 300,000 SKUs at L, so p99 is set by them, and one of those takes ~190 ms in the search alone on this laptop with the best request found (gate 100 ms end to end).
+At L-7, on the 2,000 correctness queries, the cache had **1% hits and 180 ms per miss** (about 14 MB per entry, so 1 GB holds 74).
+
+M passes, with little room. **L fails as it stands, for two separate reasons**, each one over the gate (100 ms end to end) on its own:
+
+1. **Misses.** Almost every query is a miss, and a miss scans 29 M stock entries: 180 ms.
+2. **Broad queries in the search.** About 10% of queries match over 300,000 SKUs at L, so they set p99. One that matches 1 M takes ~190 ms in the search alone on this laptop with the best request found.
