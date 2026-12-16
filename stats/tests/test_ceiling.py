@@ -9,7 +9,7 @@ def test_distribution_sums_to_one_and_shifts_with_bias():
     d0 = _distribution(0, 0.1, False)
     assert d0.sum() == pytest.approx(1)
     d2 = _distribution(2, 0.1, False)
-    assert np.allclose(d2[2:], d0[:-2])
+    assert np.allclose(d2[2:-1], d0[:-3])  # the last bin holds the clipped tail
 
 
 def test_quantiles_without_late_tail():
