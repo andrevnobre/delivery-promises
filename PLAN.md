@@ -142,7 +142,7 @@ Phase 4 (statistical promise) ran after Phase 5. Its query path is the same tabl
 - [x] P6-1: Search protocol, frozen before building (#36). `docs/search-protocol.md` (frozen 2026-12-16); design measurement and prototype in `docs/search-window.md`
 - [x] P6-2: Synthetic search queries in the generator (#37). `generator/src/promise_gen/search.py`, data card section "Search queries"
 - [x] P6-3: Search stand-in, interface and oracle (#38). `harness/src/promise_harness/search_standin.py`, `search` in `/listing` (candidate-interface.md), golden cases as searches
-- [ ] P6-4: Search workloads and expected answers (#39)
+- [x] P6-4: Search workloads and expected answers (#39)
 - [ ] P6-5: Candidate P: eligible sets pushed to the search as bitmaps (#40)
 - [ ] P6-6: Tuning P on seed 7 (#41)
 - [ ] P6-7: Final measurement and report (#42)

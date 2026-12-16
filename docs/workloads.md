@@ -69,13 +69,15 @@ The oracle can't load L. `promise_ref.local.LocalOracle` keeps the big files as 
 
 Category workloads are unchanged by this: regenerated S-7 files have the same SHA-256 as before.
 
-| | M-7 | M-42 |
-|---|---:|---:|
-| W2 events tried to find 200 probes | 1,846 | 1,867 |
-| Workload generation | 2.6 min | 2.4 min |
-| Expected answers (5,000 queries) | 8.6 min | 9.3 min |
+| | M-7 | M-42 | L-7 | L-42 |
+|---|---:|---:|---:|---:|
+| W2 events tried to find 200 probes | 1,846 | 1,867 | 4,426 | 4,201 |
+| W3 first pages tried to find 100 probes | 100 | 100 | 106 | 100 |
+| Workload generation | 2.6 min | 2.4 min | 22 min | 21 min |
+| Expected answers | 8.6 min (5,000) | 9.3 min (5,000) | 37 min (2,000) | 42 min (2,000) |
+| Peak memory (generation, answers) | | | 5.2 GB, 5.9 GB | 5.9 GB, 6.0 GB |
 
-The expected answers take about twice as long as for categories: a query lists 8–9 thousand SKUs on average (weighted by traffic) against 3.7 thousand for a category.
+The expected answers take about twice as long as for categories: a query lists 8–9 thousand SKUs on average at M (weighted by traffic) against 3.7 thousand for a category, and about 71 thousand at L. L needed more W2 events per probe found (about 21 against 9 at M); the reason wasn't investigated, since the protocol only asks for 200.
 
 The runner's `--search` mode (`run <candidate> M --search`) uses these, starts the search stand-in and passes its URL as `{search}`; see [running.md](running.md). A candidate reports what the search cost per query in response headers (`X-Search-Calls`, `X-Search-Bytes`, `X-Search-Micros`, [candidate-interface.md](candidate-interface.md)); the load generator adds a `search` block to its result: p50/p99 of each, and the share of queries with 0 calls (the shortcut).
 
