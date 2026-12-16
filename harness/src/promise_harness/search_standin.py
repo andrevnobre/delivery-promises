@@ -76,6 +76,7 @@ def up(root: Path, dataset: str, heap: str | None = None, fresh: bool = False) -
     heap = heap or HEAP[scale]
     down()
     (d / "opensearch").mkdir(parents=True, exist_ok=True)
+    (d / "opensearch").chmod(0o777)  # OpenSearch runs as uid 1000 in the container; the host user may not be
     subprocess.run(
         [
             "docker", "run", "-d", "--name", CONTAINER, "-p", f"127.0.0.1:{PORT}:9200",
@@ -94,7 +95,8 @@ def up(root: Path, dataset: str, heap: str | None = None, fresh: bool = False) -
         except (urllib.error.URLError, ConnectionError, OSError):
             pass
         time.sleep(1)
-    raise SystemExit("the search stand-in didn't come up in 5 minutes")
+    logs = subprocess.run(["docker", "logs", "--tail", "30", CONTAINER], capture_output=True, text=True)
+    raise SystemExit(f"the search stand-in didn't come up in 5 minutes:\n{logs.stdout}{logs.stderr}")
 
 
 def _documents(dataset: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[str]]:
