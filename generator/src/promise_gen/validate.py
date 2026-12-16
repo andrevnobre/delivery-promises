@@ -102,6 +102,39 @@ def category_summary(directory: Path) -> tuple[dict, list[str]]:
     return summary, problems
 
 
+def search_summary(directory: Path) -> tuple[dict, list[str]]:
+    """#37: every scale. Terms match the query sizes, are sorted with no duplicates, SKUs exist."""
+    import numpy as np
+
+    q = pq.read_table(directory / "search_queries.parquet")
+    t = pq.read_table(directory / "search_terms.parquet")
+    n_skus = pq.read_metadata(directory / "skus.parquet").num_rows
+    sizes = q["skus"].to_numpy()
+    query, sku = t["query"].to_numpy(), t["sku"].to_numpy().astype(np.int64)
+    problems = []
+    if q["id"].to_pylist() != [f"q-{i:08d}" for i in range(len(q))]:
+        problems.append("query ids aren't q-{i:08d} in order")
+    if not (np.bincount(query, minlength=len(q)) == sizes).all():
+        problems.append("query sizes don't match their terms")
+    key = query.astype(np.int64) * n_skus + sku
+    if (np.diff(key) <= 0).any():
+        problems.append("terms aren't sorted by query then SKU, or have duplicates")
+    if sku.min() < 0 or sku.max() >= n_skus:
+        problems.append("terms refer to SKUs that don't exist")
+    traffic = q["traffic_weight"].to_numpy()
+    if abs(traffic.sum() - 1) > 1e-9:
+        problems.append("query traffic doesn't sum to 1")
+    per_doc = np.bincount(sku, minlength=n_skus)
+    return {
+        "queries": len(q),
+        "terms": len(sku),
+        "skus_min_p50_p90_max": [int(sizes.min()), int(np.median(sizes)), int(np.percentile(sizes, 90)), int(sizes.max())],
+        "skus_per_query_traffic_weighted": round(float((traffic * sizes).sum())),
+        "tokens_per_sku_mean": round(float(per_doc.mean()), 1),
+        "skus_without_tokens": round(float((per_doc == 0).mean()), 3),
+    }, problems
+
+
 def history_summary(directory: Path) -> tuple[dict, list[str]]:
     """Shape of the delivery history, and impossible values."""
     import numpy as np
@@ -161,7 +194,8 @@ def validate(directory: Path, raw_dir: Path, samples: int, seed: int) -> dict:
         report = validate_structure(directory)
         report["history"], more = history_summary(directory)
         report["categories"], more_c = category_summary(directory)
-        report["problems"] += more + more_c
+        report["search"], more_s = search_summary(directory)
+        report["problems"] += more + more_c + more_s
         return report
     t0 = time.perf_counter()
     ds = load_parquet(directory)  # runs Dataset.validate()
@@ -215,12 +249,14 @@ def validate(directory: Path, raw_dir: Path, samples: int, seed: int) -> dict:
 
     history, more = history_summary(directory)
     categories, more_c = category_summary(directory)
-    problems += more + more_c + check_history_dates(ds, directory, samples, seed)
+    search, more_s = search_summary(directory)
+    problems += more + more_c + more_s + check_history_dates(ds, directory, samples, seed)
 
     return {
         "dataset": directory.name,
         "history": history,
         "categories": categories,
+        "search": search,
         "load_seconds": round(load_s, 1),
         "samples": samples,
         "oracle_ms_per_promise": round(1000 * oracle_s / samples, 2),

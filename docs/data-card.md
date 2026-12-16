@@ -209,3 +209,26 @@ Seed 7 (tuning) gives the same shape: 27,303 categories at M and L, the smallest
 The last row of the table is what a listing costs: a query at L has to work out the delivery promise of about 36 thousand SKUs on average to fill `total` and `tier_counts`, and 200 thousand for the largest category. Paging only shortens the output, not the work.
 
 Generating categories takes 2.7 s at L. Written as `category` and `relevance` in `skus.parquet` and as `categories.parquet` (format 2, [dataset-format.md](dataset-format.md)); `validate` checks them at every scale.
+
+## Search queries (#37)
+
+All invented. For Phase 6 ([search-protocol.md](search-protocol.md), section 4): the shop's search is a stand-in with no text, and a query is one token (`q-00000123`) whose result set is fixed here.
+
+- **Sizes.** 2,000 queries per dataset, sizes log-uniform from 10 SKUs to 10% of the catalog (1,000 at S, 100,000 at M, 1,000,000 at L).
+- **Clustered (half).** Categories drawn by their traffic weight, without replacement, until they hold enough SKUs. All of them are taken whole except the last, which gives a uniform random subset to reach the size exactly. Large categories carry most traffic, so a small clustered query is usually part of one big category.
+- **Scattered (half).** SKUs drawn across the whole catalog by popularity, without replacement. The most popular SKUs land in almost every scattered query.
+- **Traffic.** Zipf (1 / rank) over a random order of queries, independent of size, so broad and narrow queries are both common.
+
+| | S | M | L |
+|---|---:|---:|---:|
+| (query, SKU) pairs | 449,616 | 23,214,995 | 186,491,465 |
+| SKUs per query: min / median / p90 / max | 10 / 104 / 646 / 999 | 10 / 1,093 / 41,690 / 99,791 | 10 / 3,536 / 335,006 / 997,393 |
+| SKUs per query, weighted by traffic | 186 | 8,934 | 71,069 |
+| Tokens per SKU: mean / p99 / max | 45.0 / 350 / 918 | 23.2 / 187 / 934 | 18.6 / 153 / 914 |
+| SKUs that no query matches | 0% | 0.7% | 1.5% |
+| Categories in a clustered query: median / p90 | 4 / 20 | 2 / 19 | 1 / 16 |
+| Size on disk (zstd) | 2.4 MB | 115 MB | 804 MB |
+
+Seed 7 (tuning) has the same shape: 168,275,595 pairs at L, 63,582 SKUs per query weighted by traffic. The weighted mean at L is about twice the category listing of the main benchmark (36,542): a search here costs more promise work than a category page.
+
+Generating the queries takes 2.1 s at S, 12 s at M and 2 to 3 minutes at L (3.2 GB peak). Written as `search_queries.parquet` and `search_terms.parquet` ([dataset-format.md](dataset-format.md)); `validate` checks them at every scale.

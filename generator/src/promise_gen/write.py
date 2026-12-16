@@ -21,6 +21,7 @@ from .geography import generate_areas
 from .history import generate_history
 from .holidays import generate_holidays
 from .network import generate_network
+from .search import write_queries
 from .sources import MUNICIPALITIES_SHA256, MUNICIPALITIES_URL, POPULATION_URL, load_municipalities
 
 FORMAT_VERSION = 2
@@ -49,6 +50,22 @@ def _days(weekdays: frozenset[int]) -> list[str]:
 
 def _ids(prefix: str, n: int) -> pa.Array:
     return pa.array([f"{prefix}{i:08d}" for i in range(n)], pa.string())
+
+
+def file_hashes(out: Path) -> dict[str, str]:
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(out.glob("*.parquet"))}
+
+
+def add_queries(out: Path) -> dict:
+    """#37: add the search files to a dataset generated before them. Same bytes as a fresh generation."""
+    manifest = json.loads((out / "manifest.json").read_text())
+    scale, seed = manifest["scale"], manifest["seed"]
+    kinds = pq.read_table(out / "locations.parquet", columns=["kind"]).column("kind").to_pylist()
+    popularity = generate_catalog(SKUS[scale], kinds.count("seller"), seed).popularity
+    manifest["counts"] |= write_queries(out, popularity, seed)
+    manifest["files"] = file_hashes(out)
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    return manifest
 
 
 def write_dataset(raw_dir: Path, out: Path, scale: str, seed: int = 42, year: int = 2027) -> dict:
@@ -193,6 +210,7 @@ def write_dataset(raw_dir: Path, out: Path, scale: str, seed: int = 42, year: in
     }
 
     counts |= generate_history(out, scale, seed, ms)
+    counts |= write_queries(out, cat.popularity, seed)
 
     manifest = {
         "format": FORMAT_VERSION,
@@ -206,9 +224,7 @@ def write_dataset(raw_dir: Path, out: Path, scale: str, seed: int = 42, year: in
             "population": {"url": POPULATION_URL},
         },
         "counts": counts,
-        "files": {
-            p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(out.glob("*.parquet"))
-        },
+        "files": file_hashes(out),
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     manifest["generation_seconds"] = round(time.perf_counter() - t0, 1)  # not written: it would break determinism

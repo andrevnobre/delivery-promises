@@ -3,6 +3,7 @@
     uv run python -m promise_gen generate S          # → data/generated/S-42
     uv run python -m promise_gen generate L --seed 7
     uv run python -m promise_gen validate S          # load + oracle on a sample
+    uv run python -m promise_gen queries M --seed 7  # add the search queries (#37) to an existing dataset
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ def out_dir(scale: str, seed: int) -> Path:
 def main() -> None:
     p = argparse.ArgumentParser(prog="promise_gen")
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("generate", "validate"):
+    for name in ("generate", "validate", "queries"):
         s = sub.add_parser(name)
         s.add_argument("scale", choices=["S", "M", "L"])
         s.add_argument("--seed", type=int, default=42)
@@ -34,6 +35,10 @@ def main() -> None:
 
         m = write_dataset(RAW, out_dir(args.scale, args.seed), args.scale, args.seed)
         print(json.dumps({"counts": m["counts"], "generation_seconds": m["generation_seconds"]}, indent=2))
+    elif args.cmd == "queries":
+        from .write import add_queries
+
+        print(json.dumps(add_queries(out_dir(args.scale, args.seed))["counts"], indent=2))
     else:
         from .validate import validate
 
