@@ -137,17 +137,18 @@ The shared pieces come first (protocol section 10: every candidate uses the same
 
 Phase 4 (statistical promise) ran after Phase 5. Its query path is the same table, and #34 confirmed it doesn't change these results (protocol section 11).
 
-## Phase 6 tasks: text search with the sidecar
+## Phase 6 tasks: listings from the shop's search
 
-- [ ] P6-1: Search protocol, frozen before building (#36). Draft in `docs/search-protocol.md`
-- [ ] P6-2: Product titles and text queries in the generator (#37)
-- [ ] P6-3: Interface and oracle for text queries (#38)
-- [ ] P6-4: Text workloads, expected answers and window loss (#39)
-- [ ] P6-5: Candidate S1: OpenSearch text plus C-rust sidecar (#40)
-- [ ] P6-6: Tuning S1 on seed 7 (#41)
+- [ ] P6-1: Search protocol, frozen before building (#36). Draft in `docs/search-protocol.md`; design measurement and prototype in `docs/search-window.md`
+- [ ] P6-2: Synthetic search queries in the generator (#37)
+- [ ] P6-3: Search stand-in, interface and oracle (#38)
+- [ ] P6-4: Search workloads and expected answers (#39)
+- [ ] P6-5: Candidate P: eligible sets pushed to the search as bitmaps (#40)
+- [ ] P6-6: Tuning P on seed 7 (#41)
 - [ ] P6-7: Final measurement and report (#42)
+- [ ] P6-8: Reference W: search results in windows of 1,000 (#43)
 
-Decided with André on 2026-12-16: one candidate (S1), boolean AND ordered by relevance rank, and a window of the top 1,000 matches instead of exact totals.
+Decided with André on 2026-12-16. The search is a given (an OpenSearch stand-in with query tokens, no text), and the project doesn't build one. Windows of results handed to the promise fail on strict filters (a million results → 1,000 rounds, measured). So the promise pushes its eligible set to the search as Roaring bitmaps instead, with the exact semantics of spec section 8.
 
 ## Phase 7 (next): delivery areas as H3 cells
 

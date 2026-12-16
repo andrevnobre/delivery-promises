@@ -6,99 +6,79 @@ Everything not stated here follows the benchmark protocol, as amended. Section n
 
 ## 1. Question
 
-Shoppers search with words, not categories. A text query can match a few SKUs or millions. How fast can a listing page answer a text query with delivery-promise filtering and sorting, when the text search and the promise run in **two separate systems**?
+Shops already have a search engine, and the delivery promise isn't going to replace it. When a listing comes from a search, not a category, and the two run in **separate systems**, how fast can the listing page be filtered and sorted by delivery promise, with the exact page, `total` and `tier_counts` of [spec section 8]?
 
-The benchmark protocol replaced text search with categories, so that it measured only the promise. This protocol adds the text search back.
+The design measurement in [`search-window.md`](search-window.md) ruled out the obvious direction. If the search hands its results to the promise in windows of 1,000, a strict filter on a broad search has to read every result: 1,000 rounds for a million matches. This protocol measures the reverse direction: **the promise hands the search the set of eligible SKUs, and the search filters with it.**
 
-## 2. Semantics
+## 2. The search is a given
 
-**Match.** The tokenizer lowercases the text and splits it on anything that isn't a letter or a digit, with no stemming and no stop words. It's the same for the title and the query. A SKU matches when its title contains **every** query term (boolean AND).
+This project doesn't build a search engine. The shop's search is a **stand-in**, built by the harness, the same for every candidate, and never changed by a candidate:
 
-**Order.** Matches are ordered by the existing integer relevance rank (data card, "Categories and relevance"). The rank is unique, so there are no ties. Text relevance scores such as BM25 are out of scope, because two engines don't give the same scores and correctness would stop being checkable.
+- **OpenSearch** 3.10.1, single node in Docker, with a fixed heap of **4 GB at M and 8 GB at L**.
+- One document per SKU: its number, its relevance rank and the **query tokens** it matches. There's no text. A query is one token (`q-000123`), and its result set is fixed by the dataset (section 4).
+- Candidates get the search's URL. They may add their **own** indexes to it, such as stored bitmaps, but not change the search index or the heap.
 
-**Window.** Only the first **K = 1,000** matches by relevance are considered. Filters (`max_tier`, `methods`), `fastest` sorting, pagination and `tier_counts` all apply inside that window, exactly as [spec section 8] defines them for a category:
+## 3. Semantics
 
-- if the query matches K SKUs or fewer, the answer is exact over all matches;
-- if it matches more than K, `total` and `tier_counts` count only the window, and the response carries `"total_is_lower_bound": true`.
-
-This is the usual "rerank window" of search engines. It's deterministic, so the oracle computes the same window and correctness stays at 100%. What the window costs (deliverable SKUs left out) is measured, not gated (section 6).
-
-## 3. Candidate
-
-**S1: OpenSearch for text, plus the C-rust sidecar.**
-
-- OpenSearch indexes titles and relevance only: no stock, no locations, no promise data. It returns the ids of the top K matches by relevance.
-- The sidecar is C-rust as frozen in Phase 5, extended to take a text query. It sends the query to OpenSearch, applies the promise to the window as it does to a category, and answers.
-- Stock events and rate changes stay in the sidecar only. OpenSearch never changes during a run, because the catalog doesn't change.
-
-**Reference, reported but not gated:** C-rust on the category workload of the benchmark (Phase 5 results). The gap between the two is the cost of the text search and of the second system.
+Exactly [spec section 8], with `skus` = the SKUs matching the query token, in relevance-rank order. No window and no approximation: `total` and `tier_counts` are exact, and `fastest` sorts over every match. The oracle is the existing listing applied to that set, so correctness is 100% as before.
 
 ## 4. Data
 
-- **Titles:** new in the generator (#37). One title per product, shared by its variants. Each category has its own vocabulary with Zipf word frequencies, plus words shared across categories, and brands. Term frequencies are tuned so match sets range from a handful of SKUs to more than a million at L, so the window matters.
-- **Seeds** as in [3]: seed 7 for tuning, seed 42 measured once. M and L are measured; S is for development only.
+New in the generator (#37), on the existing datasets:
 
-## 5. Workloads
+- **Queries.** 2,000 query tokens per dataset. Result set sizes are log-uniform from 10 SKUs up to 10% of the catalog (100,000 at M, 1,000,000 at L).
+- **Two kinds, half each.** **Clustered**: a random subset of a few categories, drawn by category traffic. **Scattered**: SKUs drawn across the whole catalog by popularity.
+- **Traffic over queries**: Zipf (1 / rank), with rank independent of size, so broad and narrow queries are both common.
+- Seed 7 for tuning, seed 42 measured once [3]. M and L are measured.
 
-### W1. Text listing queries
+At L that's on the order of 10⁸ (SKU, token) pairs, about 17 tokens per document on average.
 
-Everything as in [4], except the category is replaced with a text query:
+## 5. Candidates
 
-| Parameter | Distribution |
-|---|---|
-| Query | Terms drawn from the title of a SKU picked by traffic (Zipf over categories, then by relevance within the category): 1 term 40%, 2 terms 40%, 3 terms 20%. Plus 2% of queries with a term that matches nothing |
-| Postal code, `now`, filters, sort | as in [4], with amendment 1 |
-| Page | 48 items. Page 1: 80% · pages 2–5: 15% · pages 6–20: 5%. Page 20 ends at item 960, inside the window |
+| | Design | Gated |
+|---|---|---|
+| **P** (push) | C-rust (as frozen in Phase 5) computes, for the query's zone, `now` and `methods`, the cumulative tier sets of eligible SKUs as Roaring bitmaps, and asks the search for the page with them as filters (as in the prototype: `terms` with `value_type: bitmap`, `function_score` for `fastest`, `post_filter` for `max_tier`, a `filters` aggregation for `tier_counts`). Whether bitmaps travel inline or stored in the search, and how they're cached and kept fresh, is P's design (#40). It also has a shortcut: if no SKU can qualify (no location with stock reaches the zone in time), it answers without calling the search. | yes |
+| **W** (windows) | C-rust asks the search for matches 1,000 at a time in relevance order and applies the promise itself, until the page is full and every match has been read (exact `total`, `tier_counts`, `fastest`). | no: a reference, measured at M only, to put a number on the loop |
 
-Open loop, the clock moves, and the same ladder of offered rates [4, 9].
+## 6. Workloads
 
-### W2, W3, W4
+As in [4], with the category replaced by a query token drawn by traffic. W2 freshness probes use queries that hold the probed SKU. W4 times the candidate's build only. The search stand-in is built once beforehand and isn't part of W4.
 
-As in [4]. The probes use text queries whose window holds the probed SKU. W4 includes indexing titles in OpenSearch and the sidecar's own build, timed until the first correct answer.
-
-## 6. Metrics
+## 7. Metrics
 
 Everything in [6], plus:
 
-| Metric | Workload | Reported as |
-|---|---|---|
-| Transfer to and from the search engine | W1 | bytes and round trips per query: p50, p99 |
-| Time inside the search engine | W1 | p50, p99 of the sidecar's calls to OpenSearch |
-| Window loss | correctness queries | per filter: share of the queries' deliverable SKUs (over **all** matches) that fall outside the window, and share of queries whose page 1 isn't full while matches outside the window would fill it |
-| Match set sizes | correctness queries | distribution, to show how often the window applies |
+| Metric | Reported as |
+|---|---|
+| Calls to the search per query | p50, p99 |
+| Bytes sent to and from the search per query | p50, p99 |
+| Time inside the search | p50, p99 of the candidate's calls |
+| Queries answered by the shortcut | share |
+| Search memory | RSS of the OpenSearch container, with and without the candidate's own indexes |
 
-Window loss is computed by the oracle with no window. It describes the semantics, not the candidate.
+## 8. Gates
 
-## 7. Gates
+Those of [7], with one change in what memory counts:
 
-Those of [7], unchanged: p99 at 100 req/s ≤ 50 ms (M) and ≤ 100 ms (L); freshness p99 ≤ 5 s / ≤ 10 s; rate change propagation ≤ 2 min / ≤ 10 min; steady-state memory ≤ 8 GB / ≤ 16 GB, with OpenSearch and Docker counted; correctness 100%.
+- p99 at 100 req/s ≤ 50 ms (M), ≤ 100 ms (L), **end to end**, search calls included;
+- freshness p99 ≤ 5 s / ≤ 10 s;
+- rate change propagation ≤ 2 min / ≤ 10 min;
+- **memory: the candidate's processes ≤ 8 GB / ≤ 16 GB, plus whatever its own indexes add to the search's memory over the stand-in alone.** The stand-in's own footprint is the shop's existing cost, reported but not gated;
+- correctness 100% [5]: golden cases for search queries, 5,000 queries at M against the oracle, 2,000 at L against the batch oracle.
 
-**OpenSearch heap** is a tuning parameter. It's chosen on seed 7 and frozen with the rest. The index holds only titles, so it should need far less than the 6 / 12 GB that B used.
+## 9. Outcome
 
-## 8. Outcome
-
-There is one candidate, so there's no winner. The result is **pass or fail at M and at L**, with the highest offered rate that passes, and the gap to the C-rust category reference.
-
-## 9. Correctness
-
-As in [5], with the oracle implementing section 2:
-
-- golden text cases written by hand (#38), all of which must pass;
-- **M**: 5,000 sampled W1 queries equal to the oracle;
-- **L**: 2,000 sampled queries equal to the batch oracle (amendment 2);
-- answers after the W2 lag and the W3 propagation, correct for the new state.
+P passes or fails at M and at L, with its highest passing rate. W is reported beside it at M. The reference for "no search at all" is C-rust's category result from Phase 5.
 
 ## 10. Environment and fairness
 
-- **Environment** as in [9]: the final measurement on seed 42 runs on an AWS m7g.4xlarge (amendment 4), with OpenSearch in Docker.
-- **Fairness** as in [10]: one working session of tuning on seed 7, logged in `docs/tuning-log.md`, and a design review by André before measurement.
+As in [9] and [10]: the final run on seed 42 on an AWS m7g.4xlarge (amendment 4), one tuning session on seed 7 logged in `docs/tuning-log.md`, and a design review of P by André before measurement.
 
 ## 11. Out of scope
 
-- Text relevance scoring, synonyms, spelling correction, stemming.
-- Exact totals above the window (decided 2026-12-16: the window replaces them).
-- Facets other than `tier_counts`.
-- Catalog changes during a run (new products, title edits).
+- Text, relevance scoring, synonyms: the search is a given (section 2).
+- Search engines other than OpenSearch. The approach needs a filter by a set of ids, which others offer in other forms; that's noted, not measured.
+- Catalog changes during a run.
 
 ## Amendments
 

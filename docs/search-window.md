@@ -31,3 +31,17 @@ Raw output: `data/search-window-M-7.json` (not committed, as with all of `data/`
 - **`fastest` sorting and exact totals have the same problem** without any filter: both need every result.
 
 So handing search results to the promise in windows works for unfiltered listings and fails for strict filters on broad queries. The exceptions are the queries the zone rules out entirely. The direction that avoids the loop is the reverse: the promise hands the search its set of eligible SKUs, and the search filters with it.
+
+## Prototype: the search filters with the promise's bitmap
+
+Can a search engine take the eligible set as a filter, and still give the exact page, total, `fastest` order and `tier_counts` of spec section 8? Checked on OpenSearch 3.10.1 (Docker, 2 GB heap, Apple M3 Pro), with 1,000,000 documents holding only a SKU number, its relevance rank and synthetic query tokens (no text). The script is in [`prototypes/opensearch_bitmap.py`](prototypes/opensearch_bitmap.py) (inline part). Every answer was compared with the same computation done directly on the bitmaps, and all were equal.
+
+| What | How | Result |
+|---|---|---|
+| Filter by eligible set | `terms` on the SKU number with `value_type: bitmap`, a serialized Roaring bitmap in base64 | Correct page and exact total |
+| Bitmap size | Scattered ids in 1 M: 1 k → 3 KB, 50 k → 131 KB, 270 k and 900 k → ~170 KB (Roaring switches to dense containers) | Bounded by about N / 6 bytes |
+| Stored bitmap | The bitmap in a `binary` field of another index, referenced by a terms lookup (`index`, `id`, `path`) | Same answers; storing one took 15–26 ms |
+| `fastest` order | `function_score` with one filter per cumulative tier set (≤ 0, ≤ 1, …), weight 1, summed: the score is the number of sets that hold the SKU, so a lower tier scores higher; then relevance rank | Correct page |
+| `tier_counts` ignoring `max_tier` | `max_tier` as `post_filter`; a `filters` aggregation over the cumulative tier sets | Correct counts |
+
+Latency of one query, median of 7, five cumulative tier sets, sorted by `fastest` with counts: 18 ms when the search matches 100,000 SKUs, 92 ms when it matches all 1,000,000 (58 ms with `max_tier` 1). Sorted by relevance with counts, all 1,000,000: 32 ms. A broad search is the expensive case, and the full spec needs 11 tier sets, not 5. These are single-query numbers on a laptop, only to see that the approach works. The benchmark measures it properly.
