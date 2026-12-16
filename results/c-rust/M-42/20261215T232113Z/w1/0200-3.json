@@ -1,0 +1,50 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42/w1-0200.tsv",
+  "target": "http://127.0.0.1:59103",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 198.70486577335805,
+  "achieved_rate": 198.70486577335805,
+  "sent": 71610,
+  "measured": 59607,
+  "errors": 0,
+  "latency_us": {
+    "count": 59607,
+    "mean": 307.1442615800158,
+    "p50": 281,
+    "p90": 457,
+    "p99": 584,
+    "p999": 732,
+    "max": 1051
+  },
+  "service_time_us": {
+    "count": 59607,
+    "mean": 300.3876558122368,
+    "p50": 274,
+    "p90": 450,
+    "p99": 576,
+    "p999": 728,
+    "max": 1005
+  },
+  "dispatch_late_us": {
+    "count": 59607,
+    "mean": 2.6727901085442984,
+    "p50": 1,
+    "p90": 3,
+    "p99": 45,
+    "p999": 58,
+    "max": 61
+  },
+  "histogram": "HISTFAAAAx142iSTf0TkeRjHP+/353k++21uzM1Nq+uPrJPTJVmnP5Zb6ZJkdMlY44yckZUkGUmSZI0xRsYYq/sh6UaSZJ2MsXKSc0aS/WMk62StrJXk5GQlSdaZ2eeP53l5Pe9/303pn+uNsXljDIwx1nyaKpt73wTM95efxO8k6yiGpKHziSfiD4Q8v2tsa/G3ft3R3tr56HF/98Ds3Ggac1nsYgs7+Ad7yDLDTW5zjdss8opJm7UFW7Rb9sxmJScFWZayFOVMTmVfP0pK9/SF7mtF7yTpTvVK0y7vLrSsl3qhefeX3umtLrhjPdBLLemNHumKW3bH+l43Xc4d6q6euDX3QdPuRit6o9f6Wk/0o/7t8q6sWbfv1tyK23FFl3ZZd6UrLufKbkML7l+t6Llm3I4e6aEe6ZKWtKCL+lKT+p+cy5XcyZ9SkLdyIhfySnYlJRW5tpe2bN/Yt/aN3bZ5+8ru2DveMmtT9gMX7CFPecpDnvEdD7jBPRZ5iwpXmeMqV7jGAou8xm9M8QwZrjDDJPNMsYwrnOAc+3iH9yjhAK9xjJfYwDYq2McLlHCEQ+TxBwqY2cU6SihgC4tYR3wDBSxgGevYxCZ+QQFp5LGKRSwhjWWksYjnyCExNTaxhBzmE/EUksgiMft0NoORsZmRRCQ+OTo9HJsORyOxvtjAxEwsNhCO98ej0eGhnmi0p28k2v24p7OztyvaH+7uig1G+yK9kcHBgZ9+fBIbHHo6MTw5toDEzLO5mSTyGM9gPjFfwhLymJ/MYnY2iWXMTTzLYCqF6edIYnQqifjU+JPY8PhUfGgoMhDuDif6H3X2tkR6uiLhh+2t37a3drR2Nrd0PGxpefBV+4O2prbmxuZQc2NTU4O/qSEYCAXvhxqDDaFgQzAgzu+FfD7Pa3BOXCAYCHieF3Cez4nfL/edR0+c5zyPDJAexROKE6En4rGKhnTiM9VPlX3iDI0Yj1Ltg4hQhManVW9pvVpFhKaaNqQla0ZFtHZJK/eqyWqIn/FLWjFSR8s61lYVaVhPodKyviYtP+d3/IK/gj/w/wAAAP//Z9zs2w==",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.977900666,
+  "start_unix_us": 1797380893959079,
+  "memory": {
+    "samples": 591,
+    "median_gb": 0.199,
+    "max_gb": 0.199
+  },
+  "wall_start": 1797380893.9382923
+}

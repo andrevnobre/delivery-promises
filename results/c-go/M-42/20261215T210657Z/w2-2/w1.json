@@ -1,0 +1,44 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42/w1-0100.tsv",
+  "target": "http://127.0.0.1:33439",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 99.99798530676625,
+  "achieved_rate": 99.99798530676625,
+  "sent": 35988,
+  "measured": 29999,
+  "errors": 0,
+  "latency_us": {
+    "count": 29999,
+    "mean": 419.3402446748225,
+    "p50": 366,
+    "p90": 671,
+    "p99": 869,
+    "p999": 928,
+    "max": 1410
+  },
+  "service_time_us": {
+    "count": 29999,
+    "mean": 411.40868028934295,
+    "p50": 358,
+    "p90": 662,
+    "p99": 860,
+    "p999": 918,
+    "max": 1407
+  },
+  "dispatch_late_us": {
+    "count": 29999,
+    "mean": 3.0151338377945933,
+    "p50": 1,
+    "p90": 3,
+    "p99": 48,
+    "p999": 60,
+    "max": 71
+  },
+  "histogram": "HISTFAAAAzh42iSTUWQd6RvG533OZDodY3z9/mPM//MZ4/OZjjHGMcYRcZyNFatyEWvVihVREVG1F6tqrYrIRkRErMpWVMXKxREREceKWL04qo5cVC6qerEqjqpVVbmIWmuXWuskz9Xz/C5e3oufXP75f4ZRaxuGQYZh1IzLDLpx5bpnfHZ+Cf4BrmEIVwEYgGlgEMOBxSzLgsVNj/MgCmRUJWHWTFrDX9+aGJ/8YW5h+s7896vUoYe0Teu0Qm3q0G/0mjr0Oz2nl3RKferSIX2k9/SCevSBzukXfKR3dEZttLGIn7CDx1hHG6/pnDbwAJ9oGwdYQgf76KOHDTzCNjo4wBHeYg1P8QrPsId17KGLJzjEGbrYxBH2sIU2lrGFFexckD766GIXv6KNfQzubuAljrGJA/TwDF0cYx0bWMQu/qQNdPAYa1jGO1rDIv6lVbynFXyit/SBTukN9emE+vQXHdMRndAf9Jx6dEZ/0ys6oScX65QO6Q09pRfUpR7t0iFt0cJDekT7tE97tEObtEortESL9ICWaIkWFu4v0+wa3bu7TFPz392fvTc39dXdmZnpqduzt+fmb347PTU5e+fL6dmZm6Pj34xPToxP3GqMpjeq5ucTk2MTxWj9i3Kk1WiVVaPMmzeKMquGR7KiVHmzHE11c3Qkzqq8KuqyKNORNJdVPU6GUz1SlGPNLC8KVRSNUhdZqvJSJWma5JGrtMxSmchUxHFUT6K4EadKxPWIibriUaF0HCcqzGSsdOZrmcUq1zJOdaaVlp6OEi1lFMogSUMlQ5FqoUPhi4iLWInID70wYoKFkR97PnMYcwLLD7jn2YyxQIjQ5o4rXMa54zHb9Wzue8wXknE35B5jjIeJ7TAn8DzHcW2Pe7ErmO+ELHClx/yICy+QfpBdICmFVjIa03mSCZGXSUPX63GkYyVagapyVaWtpMzH8lSn9aKhVaiqLKrqZVQkWqTDZay1bslYFmGudRzJfPBbKALOIiFFYLkB4zZnjPsB567v2LbvWpbpmLbl2LZlGZblmjAty7YGZpmmaZuGY1qmeblq5tBAvBowhCtmbVAMXMUQariG6/g/frTwXwAAAP//J/nJTQ==",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.996765316,
+  "start_unix_us": 1797375765305710
+}

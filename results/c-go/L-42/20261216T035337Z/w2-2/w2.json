@@ -1,0 +1,61 @@
+{
+  "probes": 200,
+  "unseen": 0,
+  "wrong": [],
+  "lag_s": {
+    "p50": 0.00735783576965332,
+    "p99": 0.020219802856445312,
+    "max": 0.02240920066833496
+  },
+  "event_batches": 3600,
+  "bad_posts": [],
+  "sender_late_s": {
+    "p99": 6.794929504394531e-05,
+    "max": 0.00014829635620117188
+  },
+  "w1": {
+    "schedule": "/home/ubuntu/delivery-promises/data/workloads/L-42/w1-0100.tsv",
+    "target": "http://127.0.0.1:37195",
+    "path": "/listing",
+    "speed": 1,
+    "offered_rate": 99.99798530676625,
+    "achieved_rate": 99.99798530676625,
+    "sent": 35988,
+    "measured": 29999,
+    "errors": 0,
+    "latency_us": {
+      "count": 29999,
+      "mean": 2727.8547284909496,
+      "p50": 1816,
+      "p90": 5643,
+      "p99": 8471,
+      "p999": 8895,
+      "max": 11911
+    },
+    "service_time_us": {
+      "count": 29999,
+      "mean": 2719.861995399847,
+      "p50": 1807,
+      "p90": 5631,
+      "p99": 8463,
+      "p999": 8887,
+      "max": 11911
+    },
+    "dispatch_late_us": {
+      "count": 29999,
+      "mean": 2.836894563152105,
+      "p50": 1,
+      "p90": 3,
+      "p99": 47,
+      "p999": 61,
+      "max": 68
+    },
+    "histogram": "HISTFAAAB/h42kRX72pjR7LvlMo1lZpK3b6dTqdv5+TcgxC6wghdYxxfX2O0xghjjNcYI4wQw2DMMAxhCGE+Z78s+wJLnmXfax9hqePAHiHR3dXdp/7+6qfub79/G4L+HkL4KoQwCa+Pj8Ob/7Hwp3++Lvxd4Ht4C/+L/wH/BW/hLfwE30MYP98j/D98A/CfcAA/wQ/4Bg7wrUswwAT8+wYmcAAH48w/AOhCHx2g/yLRuB/fsK8DBQYKiMCACOhfQaSgTATMoCqEyhxYGFmMidBYSBiMogqbohCbErpckAqRZolRmUwTReVgytHY4mDJSramLZfYck1REufcslVpLdVUKfY1VdXS1LpSdCi1T51Z7DnmGMtyVma1ai596lNfuFjuV33TFFO2Gc1zSlJjyilOretSiVar1CEVS32RWLnvuma9tJxKFmsiJUezJCSWY441V9OsViKKWFZmK8kyxppUInESSWyRSZhUjNgfUkIABkIiVVYVNWZhFhRkpkhMyAIA7kVmJGIihnGiAUWIgRSRkJCJAzMikIuT+5pAyJ0sKsKBkoq/gzKLCRuLFPVAcJ9EkygZKrJq0mg151irpZStJosld13RVEtMpWuWS+5b1tx5WLo47w7n3bQu83Roi+mwmObu6HjZHy1Xy6Fvy2mbH/XL+Wp5sV4sV+v18dGwOD9br6bHm6OT+9OTi4uzo6uTx6PlydXl5vJqs7xd36yuNxcX51eb8/XZ/fn96e3D7e7u8mZzvT99vttv1ucP2+vr0/X25vZh83J2++X2Zvvu/ePLp91mf/7u8ur5w+Xju93zzW5783h3fffzu1/ff3r+61cvT3eb3efddvvlYb973t3uNx9+ffnl09P+y/aXj/f7D7+93P7y8eF593l3//Fl/eXl8tP9u6ft/rf3F8/vH542N/tPN/f3jz9vH19u99vN54/vXvb7j/uX/dnT9vP72193T9vdh+vN8vFh//Fue3X9dPu4291eX25urrdP18/3N5vt6enjdr19uHm3vVnf3axP73a3V+u7q/Obi6PLs6vN0XJ9eHp5dv54dnW2Pj9cX1xcPJ1c3s2PLxbL5Wp1uby8OJsvLy4Pl4fLq9PTs5PFarY8Xg2nR8Ph2eJktWgn9bxfnNXFdDU9Wq66aZsfz2aH8zqd90M/n02Hvj/sp6vWDXXZ54UN82GofdfXfjhszUpX5ql2loZaWk3dPPatK0OJRdu8yxJrLq20GI1zb6XWLopWE+ViVmPmKJFjJJEsbFnJSpSuLbqZ108/nad5SqX1XSmzWZ03azn2OqS+tFpbJ0P2BZt2uUWrEvtqmhYl1r5LNUoXuUln5nrW1FJtTUuLRYYuW9dKTqlYl4uJFbMWxWIqzTybU8ohiqYkibKkpL3XaJKk1kw1WlHJFlWETKypWLMkVigllZxMo1hJ2SyZStVWWEg5JctiospWU4pErNGMk2WK0STFwpWSYo1mopY5mkaSpNli8WJkJolqJmYxsWgytCTC0T1oWlSUk5hpzkYpqlrTTBQTI6qQioqpMjGIZWElv1KiqEnmJMoaCZGtECsQmcYkQkoaIykqibI55pAgMLv1IEoQYyKkjsGByiRyUQxRHKYigakilxxZLbIlVjCHlmzGEY1YWbE3EdHoGCfidyQgP27GpP4eClEZRJQRhYiCKqrLKBJJUQoOfertAFkiEwkZkUOZG4zk8IbIHJHF50KIZsJhvB4NlAWIJLo0qAOrcg4jXrIKOtr5cRUlNDVlZklkIsZMJuxgHMnDjKMN5M1KRR2zSZiRx95G6mEnIkRMAsAqoIIjdiMzFrdHmWmipt4hUTGyjZiOAABC4KAdFIhJHMzHa93AAIRI9orwQIQwUQL07otMfhADsXob9jBjILfYrUfxloDCKEjq+jnsu+PE18nUkrvOa1VobBLjdn/Q93ufIvScIHDjMTKjKIQxfoHNdVUi70JA4rqBW4zgyoKrCzhSCRcGAWX0w+5Oxslourssot8PhIoUQSFABER2wqGkZCQNzSJSquIlWUSjtkRJtMWWs6lktZTNa6Pl5LWsNafsnbpEUY0iSpKDt0H0IJtEN0DdZhkpiQRjJeBRcfN4s+sUiMDHo2UjCQKcQKBAE3c9OCciCAgI4BuQffWVP430yafuh5EnjU7yHAeO6pjjjVo1OQ1KPqgxphR762wofT9tbdmytXnXSmyHDr2lJJvmIXWzOjNr0qXm9EZa17IlL+2oKI4JImgkkYISKCIijYyCA6IXAMg4cj8DcADySglIbqM/AelrZx0BRl44EsFv4DuY4OvsRwiA/w1vnFuO/PEAvoX/A/h2pJI4ARj3TcYUAAies+g3vpLFyesyvjqKxyR3bQKEMW/Y5b7FFabJq26e2q6xCABFr2APFyCoH3d2BM5/QoaxGF45qa+ORfQageDG+jshMjAcIP0Rpom/YdSTxjDDyI5dQ3fKBNwlCIzBbUN8g+jOCaMsjAcJg4Qx7PxaAQCCf9zlPM0hNggbij8OYZYsKWnWGIckJqWVqH3qnWOW1OX5MOuH1s364fBw2k2nw3zWzRfT5fR0tVr2J8fz09lyPusX89XZ6uhwOF4ul4vZ6uhyfXG/OD1eL47P+n5eDqfD4M01aRLMKi3VQWqWVnLNzSpyKub9SKqK+0iNkMekGD3jKX3w76T2PwgH8DVMwP9AvIHvAL6BH/FgzIUD+GFc/jPAPwD+Av8KAAD//2yO85U=",
+    "threads": 2,
+    "workers": 256,
+    "warmup_seconds": 60,
+    "wall_seconds": 360.003763819,
+    "start_unix_us": 1797400274951159
+  },
+  "speed": 1.0
+}

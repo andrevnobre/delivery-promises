@@ -1,0 +1,44 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42/w1-0100.tsv",
+  "target": "http://127.0.0.1:59151",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 99.99798530676625,
+  "achieved_rate": 99.99798530676625,
+  "sent": 35988,
+  "measured": 29999,
+  "errors": 0,
+  "latency_us": {
+    "count": 29999,
+    "mean": 6418.3950465015505,
+    "p50": 4503,
+    "p90": 13543,
+    "p99": 21071,
+    "p999": 25791,
+    "max": 43519
+  },
+  "service_time_us": {
+    "count": 29999,
+    "mean": 6407.274809160305,
+    "p50": 4491,
+    "p90": 13519,
+    "p99": 21039,
+    "p999": 25791,
+    "max": 43519
+  },
+  "dispatch_late_us": {
+    "count": 29999,
+    "mean": 3.575785859528651,
+    "p50": 1,
+    "p90": 4,
+    "p99": 54,
+    "p999": 75,
+    "max": 1215
+  },
+  "histogram": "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",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 360.013319084,
+  "start_unix_us": 1797391600317568
+}

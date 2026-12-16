@@ -1,0 +1,4 @@
+2026/12/16 09:35:19 dataset L-42: 5599 areas, 500 locations, 8 services, 14704309 rate rows, 10000000 SKUs, 27303 categories loaded, OpenSearch 3.10.1 up, after 33.249s
+2026/12/16 09:37:27 indexed 10000000 SKUs after 2m41.979s
+2026/12/16 09:37:32 ready after 2m46.87s
+2026/12/16 09:39:47 rate tables of post swapped in 5.14s

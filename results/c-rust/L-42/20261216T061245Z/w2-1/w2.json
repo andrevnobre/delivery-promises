@@ -1,0 +1,61 @@
+{
+  "probes": 200,
+  "unseen": 0,
+  "wrong": [],
+  "lag_s": {
+    "p50": 0.006381988525390625,
+    "p99": 0.013464927673339844,
+    "max": 0.014915227890014648
+  },
+  "event_batches": 3600,
+  "bad_posts": [],
+  "sender_late_s": {
+    "p99": 6.794929504394531e-05,
+    "max": 0.00022840499877929688
+  },
+  "w1": {
+    "schedule": "/home/ubuntu/delivery-promises/data/workloads/L-42/w1-0100.tsv",
+    "target": "http://127.0.0.1:59275",
+    "path": "/listing",
+    "speed": 1,
+    "offered_rate": 99.99798530676625,
+    "achieved_rate": 99.99798530676625,
+    "sent": 35988,
+    "measured": 29999,
+    "errors": 0,
+    "latency_us": {
+      "count": 29999,
+      "mean": 1949.9201973399113,
+      "p50": 1345,
+      "p90": 4251,
+      "p99": 5703,
+      "p999": 8247,
+      "max": 9671
+    },
+    "service_time_us": {
+      "count": 29999,
+      "mean": 1941.8937297909931,
+      "p50": 1336,
+      "p90": 4243,
+      "p99": 5695,
+      "p999": 8239,
+      "max": 9663
+    },
+    "dispatch_late_us": {
+      "count": 29999,
+      "mean": 2.8357611920397345,
+      "p50": 1,
+      "p90": 3,
+      "p99": 47,
+      "p999": 59,
+      "max": 93
+    },
+    "histogram": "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",
+    "threads": 2,
+    "workers": 256,
+    "warmup_seconds": 60,
+    "wall_seconds": 360.004165029,
+    "start_unix_us": 1797408162519632
+  },
+  "speed": 1.0
+}

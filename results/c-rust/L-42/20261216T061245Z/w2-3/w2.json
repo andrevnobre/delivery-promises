@@ -1,0 +1,61 @@
+{
+  "probes": 200,
+  "unseen": 0,
+  "wrong": [],
+  "lag_s": {
+    "p50": 0.006348371505737305,
+    "p99": 0.013550043106079102,
+    "max": 0.10736989974975586
+  },
+  "event_batches": 3600,
+  "bad_posts": [],
+  "sender_late_s": {
+    "p99": 6.699562072753906e-05,
+    "max": 0.00030303001403808594
+  },
+  "w1": {
+    "schedule": "/home/ubuntu/delivery-promises/data/workloads/L-42/w1-0100.tsv",
+    "target": "http://127.0.0.1:38721",
+    "path": "/listing",
+    "speed": 1,
+    "offered_rate": 99.99798530676625,
+    "achieved_rate": 99.99798530676625,
+    "sent": 35988,
+    "measured": 29999,
+    "errors": 0,
+    "latency_us": {
+      "count": 29999,
+      "mean": 1936.474382479416,
+      "p50": 1330,
+      "p90": 4235,
+      "p99": 5719,
+      "p999": 8215,
+      "max": 9311
+    },
+    "service_time_us": {
+      "count": 29999,
+      "mean": 1928.4441481382712,
+      "p50": 1322,
+      "p90": 4227,
+      "p99": 5711,
+      "p999": 8207,
+      "max": 9311
+    },
+    "dispatch_late_us": {
+      "count": 29999,
+      "mean": 2.8685956198539952,
+      "p50": 1,
+      "p90": 3,
+      "p99": 47,
+      "p999": 59,
+      "max": 72
+    },
+    "histogram": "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",
+    "threads": 2,
+    "workers": 256,
+    "warmup_seconds": 60,
+    "wall_seconds": 360.004020817,
+    "start_unix_us": 1797408905211081
+  },
+  "speed": 1.0
+}

@@ -1,0 +1,44 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42/w1-0100.tsv",
+  "target": "http://127.0.0.1:54561",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 99.99798530676625,
+  "achieved_rate": 99.99798530676625,
+  "sent": 35988,
+  "measured": 29999,
+  "errors": 0,
+  "latency_us": {
+    "count": 29999,
+    "mean": 420.2338411280376,
+    "p50": 366,
+    "p90": 673,
+    "p99": 876,
+    "p999": 938,
+    "max": 1174
+  },
+  "service_time_us": {
+    "count": 29999,
+    "mean": 412.42594753158437,
+    "p50": 358,
+    "p90": 664,
+    "p99": 867,
+    "p999": 923,
+    "max": 1166
+  },
+  "dispatch_late_us": {
+    "count": 29999,
+    "mean": 2.963532117737258,
+    "p50": 1,
+    "p90": 3,
+    "p99": 50,
+    "p999": 60,
+    "max": 69
+  },
+  "histogram": "HISTFAAAAyx42iTQUWQlVxgH8Pn+d3YypmMcp+MY0+MYx+npGOO6rnFdV7QREXmIiIqqqBUrIlYe9jmqVlxxxdquNCIqVkRErFrrirWiYhsRVav2oSpPa0X1YR9iRe1j1M1+38v3/Xz/l092f/rUcWp7juOQ4zg152MNZmfoi8j56v1H+LEGfIIhOK7rBoAXwPO9wOdeFIQ+SxkLCqNNvdHMW+XI1PDE+NLSt/fuPaC5Hx7SCnWpT2u0RQe0Stu0T6/pOf1LT+mUTuktndFb2sF7uqL/6JquaQ1dXNEKLmkPP9/0BtbRxSZ20EcPf2ED+1jFNtZxiH+whwsc4hG2cIDHOEUfL/AMR7jAJn7Hy5vtCfbxB46xh1c4xwke4AnW8Qx/o481PMUOXuMc2zhAF328vEnu4oKeo4cDHOIIPTzEB+piA118oBWs4h11cUHXdEkruKJLekdvaANrOKMLekUDeUNndEKP6JiO6QX9Svt0QGfUp2Pap3U6pz/piHboMfXoFzq5+dEaLe/SHm3R8ib1aJfu090Vuk/LXVpc6NH0ne+Xv1u4s0pdWpyfX5ifW5odnZq7PTl7d3hxfGr669nR8bnboyMjk9+MTU3OzA1Pz7SaX05Xrfpop9OpZqpGc6Ldbo90Kls2bZVpO9GsZLtVlWVlx8ZaedsMD3caRaeo1/PK5I22rWxRaqnzutEq1ybvZFmutc1k0xQ6kVldlaooyjJNCmVNwoy0WjULbYpMSJNnWttEZ1zLRBe6MUhoVSa6bqUwmVLSGpEqZXQqJM+CNI5NM4lTlisuFEtFHIiUB1xEnIdxHAUijGIudJjwgPFEBVHKGOecRzxkURRyV8RMxMJNY8Z8JjkbuC9kFLLIE4wFURxFGYslC4XQMjOhkjyNI54IpqNEGpWqyhZKq0KXsl6aTJuiKqt63ZaNqqiK0hSiITtWpbHuVLaV6aa2VTNXVpssb8WZNcYYaXimhNUy4VrHSZwkWcy4jAWPhODM9+IoYgELQjcIQs/zGPPc0EPg+/AcN3ADx4MT+q7newAcHwD8mlfDLRe3BicDRc0bwi3gc9TwGX4D/g8AAP//+MfGfw==",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.996739322,
+  "start_unix_us": 1797376129745082
+}

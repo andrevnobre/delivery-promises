@@ -1,0 +1,4 @@
+2026/12/16 03:48:43 dataset M-42: 5599 areas, 50 locations, 8 services, 1680703 rate rows, 1000000 SKUs, 27303 categories loaded, OpenSearch 3.10.1 up, after 18.993s
+2026/12/16 03:48:56 indexed 1000000 SKUs after 31.711s
+2026/12/16 03:48:56 ready after 32.183s
+2026/12/16 03:50:58 rate tables of post swapped in 476ms

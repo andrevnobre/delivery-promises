@@ -1,0 +1,50 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42/w1-0100.tsv",
+  "target": "http://127.0.0.1:34927",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 99.99798530676625,
+  "achieved_rate": 99.99798530676625,
+  "sent": 35988,
+  "measured": 29999,
+  "errors": 0,
+  "latency_us": {
+    "count": 29999,
+    "mean": 5589.354678489283,
+    "p50": 4151,
+    "p90": 11335,
+    "p99": 18751,
+    "p999": 20591,
+    "max": 24575
+  },
+  "service_time_us": {
+    "count": 29999,
+    "mean": 5578.7854261808725,
+    "p50": 4143,
+    "p90": 11327,
+    "p99": 18735,
+    "p999": 20575,
+    "max": 24527
+  },
+  "dispatch_late_us": {
+    "count": 29999,
+    "mean": 3.5421180706023536,
+    "p50": 1,
+    "p90": 3,
+    "p99": 53,
+    "p999": 71,
+    "max": 3097
+  },
+  "histogram": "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",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 360.010187896,
+  "start_unix_us": 1797387186460613,
+  "memory": {
+    "samples": 590,
+    "median_gb": 8.008,
+    "max_gb": 8.009
+  },
+  "wall_start": 1797387186.4488165
+}

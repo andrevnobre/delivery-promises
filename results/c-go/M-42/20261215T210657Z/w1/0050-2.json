@@ -1,0 +1,50 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42/w1-0050.tsv",
+  "target": "http://127.0.0.1:38749",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 49.338698105329996,
+  "achieved_rate": 49.338698105329996,
+  "sent": 17818,
+  "measured": 14801,
+  "errors": 0,
+  "latency_us": {
+    "count": 14801,
+    "mean": 422.8744003783528,
+    "p50": 369,
+    "p90": 672,
+    "p99": 867,
+    "p999": 924,
+    "max": 5423
+  },
+  "service_time_us": {
+    "count": 14801,
+    "mean": 414.3530842510641,
+    "p50": 361,
+    "p90": 663,
+    "p99": 858,
+    "p999": 906,
+    "max": 1605
+  },
+  "dispatch_late_us": {
+    "count": 14801,
+    "mean": 3.268698060941828,
+    "p50": 1,
+    "p90": 3,
+    "p99": 49,
+    "p999": 60,
+    "max": 5055
+  },
+  "histogram": "HISTFAAAAq542iSQYYfcVxTG73Pn7t3T2+O4vb2uv5vr798xpmONGOka0xXbqFGVFytGrYqoiKrVFxG1YkVUpLXWGpWmo8YaY8VaKSv2RV9U9BP00/QbtGZzDsfjOc7x85Sff/tQqdYnSikopVrqXa20Wv9Y1Gf/vjP+aGndMmtat0jpltbWGUNGOUOBtDVWTHBVzp22jxu5vdHpN8OtUX9zcGu8Pb41+f7+znffPMP9R4/2nuPp/sHD5zjG40McYYEZzrDA0x//xAKX+B1/4S2OsMQSJ7jEKS5whFO8whwvcY6DOaZ4g1c4xgXO8eLKnGKBKV5igWMs8RaXmOHxGY5xjjd4jTn+xhlOMMcJZniNGWb4BYf4B0tc4BSnOMMMU8xxiRdYYrbiWa0O8cP+M0xxhAdP7j75+hB7+3sPd/YPdu8eTLa+3X3w1e17tyf3tu7cGd7cHk92dzbHNz+ftL8cD8Y3toaDQac3+mIwGnSG3TwcXR/0+s12t3+j3tzYHjW9bieV5nrTlNwJ7W6v28uhm+tcNe1U6ip0SreqUx1LKbmO0ksx+JKrEJJESbEUX9fRsy+lCqn4FMhXdU51znV2KbOXIilyosomH5zkkBrHEhNFkkQVBXGOTWQ2ZK313gfxzEKSxESRICl48uREvDj2kUPwvuKcvHci7KsglThyXiQws2YRZ8gY53jFxYqIjLHCxjA7rZ0lY4wh1kZbFraGnTdMmthY7ThatsESXb20LqyuiRXzCtOx8+xYWzGOK2bKUSw7cRUH8d7FKNRIXOkU6m6/pJBy3XDppdykRM3ABWmnJlY5lVUKkqrU9i4RJ8McxTMRuaCskDPkFLPWZMkqax07Imu0UXo1jG5ppfV7Zt2u6ZZe0+qqP9Dvm4/0p/qa/knrX9f1f9f0/wEAAP//nS56iA==",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.988279186,
+  "start_unix_us": 1797370286506760,
+  "memory": {
+    "samples": 591,
+    "median_gb": 0.358,
+    "max_gb": 0.358
+  },
+  "wall_start": 1797370286.499121
+}

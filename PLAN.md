@@ -121,6 +121,13 @@ The oracle and the data generator are in Python (uv). They only need to be corre
 
 The shared pieces come first (protocol section 10: every candidate uses the same loaders). Each candidate starts with a design doc; A and B have an open question to settle there before anything is built at L. Measurement on seed 42 is Phase 5.
 
+## Phase 5 tasks
+
+- [x] P5-1: Final measurement on seed 42, on an AWS m7g.4xlarge (amendment 4). Nine runs, all at commit f18a765
+- [x] P5-2: Results in docs/results.md. C-rust wins: it passes at L with 800 req/s and uses 1.66 GB, against C-go's 3.21 GB. B fails on memory at M (8.01 GB) and at L (17 GB, p99 217 ms). A fails at S
+
+Phase 4 (statistical promise) is not started. Its query path is the same table, so it does not change these results (protocol section 11).
+
 ## Open questions
 
 - Pickup points are left out for now.

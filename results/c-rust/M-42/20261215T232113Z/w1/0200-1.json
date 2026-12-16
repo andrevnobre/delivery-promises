@@ -1,0 +1,50 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42/w1-0200.tsv",
+  "target": "http://127.0.0.1:59103",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 198.70486577335805,
+  "achieved_rate": 198.70486577335805,
+  "sent": 71610,
+  "measured": 59607,
+  "errors": 0,
+  "latency_us": {
+    "count": 59607,
+    "mean": 303.14260070125994,
+    "p50": 277,
+    "p90": 453,
+    "p99": 578,
+    "p999": 720,
+    "max": 911
+  },
+  "service_time_us": {
+    "count": 59607,
+    "mean": 296.4434546278122,
+    "p50": 270,
+    "p90": 446,
+    "p99": 570,
+    "p999": 712,
+    "max": 909
+  },
+  "dispatch_late_us": {
+    "count": 59607,
+    "mean": 2.6549734091633534,
+    "p50": 1,
+    "p90": 3,
+    "p99": 45,
+    "p999": 58,
+    "max": 62
+  },
+  "histogram": "HISTFAAAAxV42iyTUWSceRTF//f877358u3sp9psVLdi1OpGjIjVZa3arRFVa4wRETEiIiJijRVjrIqo8YkxYlTMxicbESNGVMUYIyIPNWrkISqqog9VMWqNilVRKyIias1278N1/M45j+fmwh/XjLFzxhgyxljz+dradHzrmZ8/fgZ/AuhkGMA1CnbUZfau8nXX7e4O37rVO9B/v/9ufHomkU49WqOAGrRFW/SCTmgRj1FAHhW8QBkbtmCbdtfmeJUvbYHX+ID3uMUHfMlNWZJXsiclCbQih7KrNcmqryV5J1ld0iP5JKdS1bdS1r9kTTc10A3N6XM5kJK+kn/kWFrSkrpcSFar+kxz+lhrWtK65jXQgr7RQy3q39LQj1LUip5KUQ+l7S3qtmxoU47lUra1Ih+kIhe8I3tyxjW55KI0eJvPeZlf84LscI4L3LTv7QL7/N4uccs+tR9s01ZtzZ7gHCu2ZgP7Dm/xGkc4xRtUcYYj1HGAOirYQgOb8LGPJwhwTj58PEOLPlEeF3RMR9SiJezTSzqhFr2kM2pQmXZon8rUoB2qUoXqtEdPaJ12aZmeUolWaYWe0yptUkBlCmidVmjlv0SRSjQ3n6ccLdF8ukB5+rVAAc0XKfNojRZoiyZ9WqSZifTvycz0dCo5NvVwKpEenoxNxaeS0dHZ8Yn4SHxsPDkYvzf63eD4ZDIW608MJoeS0aHEg3s/3Y/HHkRHfowPJobHkhODo6NZSo09TGcpNTuTyeQoTz5laWp2Pkc5WqdlSs/5tEA+BbRIG7RIcz79NptZpnQqlaOJ2czQWGxyJDoaG09MJOPRO7/cjQ4PRX+4HY0M3IkO3I5Eevt6v4n0hfsGIuGeSLinu/fGTe96141wV7fXHfZ6PDcUuhK62qWe54UcVTfkuY6njoeQMrsMVZcdo64DdR2G44SY1TjMHquyB8MGatg4RtlxYK4A1jFq4CpcWGYYVQNYVhiwhWG2AAyLKgsbsGj7AbAwMBAYWO5Ee0JfAR3oAPAlLNAJSBsYfI0OCDrAX+Da/7Xv8W8AAAD//ytk6Fc=",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.977866815,
+  "start_unix_us": 1797380163950722,
+  "memory": {
+    "samples": 591,
+    "median_gb": 0.199,
+    "max_gb": 0.199
+  },
+  "wall_start": 1797380163.9298637
+}

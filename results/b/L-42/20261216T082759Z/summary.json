@@ -1,0 +1,128 @@
+{
+  "candidate": "b",
+  "scale": "L",
+  "seed": 42,
+  "quick": false,
+  "results": "/home/ubuntu/delivery-promises/results/b/L-42/20261216T082759Z",
+  "build_s": 0.1,
+  "golden": {
+    "checked": 32,
+    "failed": 0
+  },
+  "correctness": {
+    "checked": 2000,
+    "failed": 0
+  },
+  "w1": [
+    {
+      "rate": 25,
+      "p99_ms": 216.575,
+      "p50_ms": 13.255,
+      "p999_ms": 233.471,
+      "errors": 0,
+      "pass": false,
+      "memory_max_gb": 17.014,
+      "p99_runs_ms": [
+        216.575,
+        216.575,
+        216.063
+      ]
+    }
+  ],
+  "throughput": 0,
+  "p99_at_100_ms": null,
+  "memory_gb": null,
+  "w2": {
+    "freshness_p99_s": {
+      "median": 7.228900194168091,
+      "min": 6.826109170913696,
+      "max": 7.624144554138184,
+      "missing": 0
+    },
+    "freshness_p50_s": {
+      "median": 1.827796220779419,
+      "min": 1.7523078918457031,
+      "max": 1.928821086883545,
+      "missing": 0
+    },
+    "freshness_max_s": {
+      "median": 7.754319667816162,
+      "min": 7.155816078186035,
+      "max": 8.812637567520142,
+      "missing": 0
+    },
+    "unseen": 0,
+    "wrong": 0,
+    "bad_posts": 0
+  },
+  "w3": {
+    "propagation_s": {
+      "median": 15.32,
+      "min": 15.12,
+      "max": 15.73,
+      "missing": 0
+    },
+    "w1_p99_during_ms": {
+      "median": 172.83,
+      "min": 149.45,
+      "max": 237.34,
+      "missing": 0
+    },
+    "w1_p99_before_ms": {
+      "median": 129.21,
+      "min": 118.8,
+      "max": 132.0,
+      "missing": 0
+    },
+    "wrong": 0,
+    "unseen": 0,
+    "submit_errors": 0
+  },
+  "w4": {
+    "first_correct_s": {
+      "median": 167.23,
+      "min": 165.11,
+      "max": 171.56,
+      "missing": 0
+    },
+    "peak_memory_gb": {
+      "median": 17.22,
+      "min": 17.192,
+      "max": 17.311,
+      "missing": 0
+    },
+    "index_size_gb": {
+      "median": 1.967,
+      "min": 1.861,
+      "max": 2.574,
+      "missing": 0
+    },
+    "starts": 7
+  },
+  "gates": {
+    "p99 at 100 req/s": {
+      "value_ms": null,
+      "gate_ms": 100,
+      "pass": false
+    },
+    "steady-state memory": {
+      "value_gb": null,
+      "gate_gb": 16,
+      "pass": false
+    },
+    "freshness p99": {
+      "value_s": 7.228900194168091,
+      "gate_s": 10,
+      "pass": true
+    },
+    "rate change propagation": {
+      "value_s": 15.32,
+      "gate_s": 600,
+      "pass": true
+    },
+    "correctness": {
+      "pass": true
+    }
+  },
+  "verdict": "fail"
+}

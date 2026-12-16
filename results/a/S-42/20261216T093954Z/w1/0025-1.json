@@ -1,0 +1,50 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/S-42/w1-0025.tsv",
+  "target": "http://127.0.0.1:36381",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 25.0406696709759,
+  "achieved_rate": 25.0406696709759,
+  "sent": 8991,
+  "measured": 7512,
+  "errors": 0,
+  "latency_us": {
+    "count": 7512,
+    "mean": 77850.7398828541,
+    "p50": 30223,
+    "p90": 224895,
+    "p99": 290559,
+    "p999": 315647,
+    "max": 346367
+  },
+  "service_time_us": {
+    "count": 7512,
+    "mean": 77836.77169861554,
+    "p50": 30207,
+    "p90": 224895,
+    "p99": 290559,
+    "p999": 315391,
+    "max": 346367
+  },
+  "dispatch_late_us": {
+    "count": 7512,
+    "mean": 4.087326943556976,
+    "p50": 1,
+    "p90": 4,
+    "p99": 60,
+    "p999": 75,
+    "max": 3107
+  },
+  "histogram": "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",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 360.154709197,
+  "start_unix_us": 1797414147589731,
+  "memory": {
+    "samples": 591,
+    "median_gb": 3.924,
+    "max_gb": 4.2
+  },
+  "wall_start": 1797414147.5840116
+}

@@ -1,0 +1,131 @@
+{
+  "candidate": "noop",
+  "scale": "L",
+  "seed": 42,
+  "quick": false,
+  "results": "/home/ubuntu/delivery-promises/results/noop/L-42/20261215T191726Z",
+  "build_s": 0.1,
+  "w1": [
+    {
+      "rate": 25,
+      "p99_ms": 0.202,
+      "p50_ms": 0.133,
+      "p999_ms": 0.32,
+      "errors": 0,
+      "pass": true,
+      "memory_max_gb": 0.014,
+      "p99_runs_ms": [
+        0.202,
+        0.201,
+        0.21
+      ]
+    },
+    {
+      "rate": 50,
+      "p99_ms": 0.182,
+      "p50_ms": 0.124,
+      "p999_ms": 0.311,
+      "errors": 0,
+      "pass": true,
+      "memory_max_gb": 0.015,
+      "p99_runs_ms": [
+        0.182,
+        0.182,
+        0.186
+      ]
+    },
+    {
+      "rate": 100,
+      "p99_ms": 0.172,
+      "p50_ms": 0.116,
+      "p999_ms": 0.297,
+      "errors": 0,
+      "pass": true,
+      "memory_max_gb": 0.015,
+      "p99_runs_ms": [
+        0.173,
+        0.172,
+        0.172
+      ]
+    },
+    {
+      "rate": 200,
+      "p99_ms": 0.16,
+      "p50_ms": 0.108,
+      "p999_ms": 0.258,
+      "errors": 0,
+      "pass": true,
+      "memory_max_gb": 0.015,
+      "p99_runs_ms": [
+        0.162,
+        0.159,
+        0.16
+      ]
+    },
+    {
+      "rate": 400,
+      "p99_ms": 0.151,
+      "p50_ms": 0.104,
+      "p999_ms": 0.235,
+      "errors": 0,
+      "pass": true,
+      "memory_max_gb": 0.016,
+      "p99_runs_ms": [
+        0.153,
+        0.151,
+        0.151
+      ]
+    },
+    {
+      "rate": 800,
+      "p99_ms": 0.14,
+      "p50_ms": 0.098,
+      "p999_ms": 0.25,
+      "errors": 0,
+      "pass": true,
+      "memory_max_gb": 0.016,
+      "p99_runs_ms": [
+        0.139,
+        0.14,
+        0.141
+      ]
+    }
+  ],
+  "throughput": 800,
+  "p99_at_100_ms": 0.172,
+  "memory_gb": 0.015,
+  "w4": {
+    "first_correct_s": {
+      "median": 0.1,
+      "min": 0.1,
+      "max": 0.1,
+      "missing": 0
+    },
+    "peak_memory_gb": {
+      "median": 0.007,
+      "min": 0.007,
+      "max": 0.007,
+      "missing": 0
+    },
+    "index_size_gb": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "missing": 0
+    },
+    "starts": 1
+  },
+  "gates": {
+    "p99 at 100 req/s": {
+      "value_ms": 0.172,
+      "gate_ms": 100,
+      "pass": true
+    },
+    "steady-state memory": {
+      "value_gb": 0.015,
+      "gate_gb": 16,
+      "pass": true
+    }
+  },
+  "verdict": "calibration"
+}

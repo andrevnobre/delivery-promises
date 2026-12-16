@@ -1,0 +1,61 @@
+{
+  "probes": 200,
+  "unseen": 0,
+  "wrong": [],
+  "lag_s": {
+    "p50": 0.0023441314697265625,
+    "p99": 0.0030028820037841797,
+    "max": 0.003132343292236328
+  },
+  "event_batches": 3600,
+  "bad_posts": [],
+  "sender_late_s": {
+    "p99": 6.580352783203125e-05,
+    "max": 0.0001285076141357422
+  },
+  "w1": {
+    "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42/w1-0100.tsv",
+    "target": "http://127.0.0.1:47837",
+    "path": "/listing",
+    "speed": 1,
+    "offered_rate": 99.99798530676625,
+    "achieved_rate": 99.99798530676625,
+    "sent": 35988,
+    "measured": 29999,
+    "errors": 0,
+    "latency_us": {
+      "count": 29999,
+      "mean": 325.11657055235173,
+      "p50": 301,
+      "p90": 470,
+      "p99": 603,
+      "p999": 716,
+      "max": 1028
+    },
+    "service_time_us": {
+      "count": 29999,
+      "mean": 317.28977632587754,
+      "p50": 293,
+      "p90": 462,
+      "p99": 593,
+      "p999": 712,
+      "max": 1021
+    },
+    "dispatch_late_us": {
+      "count": 29999,
+      "mean": 3.0026334211140373,
+      "p50": 1,
+      "p90": 3,
+      "p99": 49,
+      "p999": 59,
+      "max": 68
+    },
+    "histogram": "HISTFAAAArd42iSIUYQcdxzH/9/v/G9ub7oda7vOdm23Y7qdrDHGGmOMtbbrnO2Jc1acqDoRUSv6UOdUHyIiYsWpezjXM/JwomL1IY2oU9uTh4iKs86qVbXWuoc4UbEq9mEf6oTWJL+f79fn+8m3f/hACP4nhIAQQhHvLmYxf0EXn03fiZ9JhUIuUFBIqVBSU0mpyoTUF1PpzGK6mLMsc7FqhLazVr/YbG59vbV5YxvXHmIPEbr4BQcY4wg93McIfYwxxiu0OcVrTPCQtznDj7zH+5yhwx0+Yod9/smIf3DAZ5ywxz7POOaIz3nK39nhKe8oQ77gASNlwAn3lHMO+BdnHLCjzDjkjCNGyoTfK//yJWPzkq854YhveMZ/OOUzvuCvnHJHeaD0+JxT3lG6POKYQx7ylCec8ohPecgTPuYMXZ7xEXvscpc/cY/7PORd7jLiLjuc4RyvcMAhpniDcwwxwt84Rh/HOMETjPAYHQzQw1M8wSH2sY0HOMY2+thFhH10sIMIbdxoo417uHkbd/HtNrZaEW61bn3TRvPm9a+ubbZaX35xeeP6lc2L65c2rq6utdYazeX1je+qS8GVSw3/am253li93Fz1l5fCRj1cX1m1qyXf9W3HtisrtZJrVyqFoh8YOdsrumZgGKWsFZhFw8wFBd8wvWIuVzELBTtjmG55JZf37HLdNWqWY7slq1yzHMet1yqeX6t6frjUKLlhuGSXw2o9CL3lSr0aeIbrBnbRqnpO2bSLpmWXHCtnWXkzk00tpjMFJ5tKZfPZnJHNm7qWzuiZTCKZSOrJTFrX00ld01OqqqmaJqlRJLRkQk0INQ6ZkFKlkFpMaiKeUkoKKaQgVUGFpCLnKGMQb18h57kg456TgnOcJ7nAubd5L16fUpAXpODH/Igf8n1+zgV+wt/A/wMAAP//X4K8Iw==",
+    "threads": 2,
+    "workers": 256,
+    "warmup_seconds": 60,
+    "wall_seconds": 359.9968448,
+    "start_unix_us": 1797384173603147
+  },
+  "speed": 1.0
+}

@@ -1,0 +1,50 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42/w1-0400.tsv",
+  "target": "http://127.0.0.1:59103",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 401.4717907849564,
+  "achieved_rate": 401.4717907849564,
+  "sent": 144415,
+  "measured": 120440,
+  "errors": 0,
+  "latency_us": {
+    "count": 120440,
+    "mean": 293.0516522749917,
+    "p50": 264,
+    "p90": 449,
+    "p99": 583,
+    "p999": 758,
+    "max": 981
+  },
+  "service_time_us": {
+    "count": 120440,
+    "mean": 287.42555629359015,
+    "p50": 258,
+    "p90": 444,
+    "p99": 576,
+    "p999": 750,
+    "max": 980
+  },
+  "dispatch_late_us": {
+    "count": 120440,
+    "mean": 2.332098970441714,
+    "p50": 1,
+    "p90": 3,
+    "p99": 38,
+    "p999": 58,
+    "max": 88
+  },
+  "histogram": "HISTFAAAA6R42iyUUWSk1xvGz/Oc9zvfyfnOxJh/jPmPGFFrm4tqV612L6qttaIXe1G9qOpF1V72qtZaay9WRESMWCuN8Yk1YsQYa8VYMcYYFTFWRMSIMSKiItYYEbGitiNiVWZ7npvnPH6H8168z/jsH/9TSn5SSkEppdWHc+VV+PGo+ubth+AfMCAZUlFZUgyF1iW9S6ZSLpXNXMt9PXn79p17vz548mAFK2jiDXqYZ5fL3OYpi7qkd/WxXpBL/Vo2g2awH+RN35yZXrhkZ0YW7dzIs5Gnrucq0WG0HnWjWV/wLd+Kar7ia37O7/nY1/y76N0wWfRV3/b7Udm/jy6jXnTg21E/+tNv+Ivor6jsj6JVP4j6UdV3o01/5Dt+OVHxhcRrf5Soj77xfb+aqCfOfCPRS7QT276ROEjMJTZ8I9Hy874TnUTrUd/F0YFbjppuI4pdxdXcnHszUh7p2uZI09bDk3AQ7oQVexluhodhHO6afNg2+6Zr2mbZzJj9YMbMmgs5Dc6CQhAH59KVvyUOKkFBpoNDqUtJmlKTZ9KSeSnIcynKsZ6WY32ot/SF3tKL0tJNva1relmv6yO9pgv6ggMOOK+X9Iw+56q+5CnPuMMuj7jFfb7iIjvc4R5PGbPIGte4NvQbXOIyY64w5lNWOcsa3/IV6yzygEss8zmLfM4t5odUlcc4xQE2cIwO2uhiD13soIc6ijjFFiroYg0x1vACh2jgJWrooIoyumihjV28xAZ20UAdW2jhBUqooI4yGsijgRVsYhtVrGERq2ighHWUUEQJNZTxAmXUUMUmmhighR5aeIs+8nyPc5ygzDZXeYGYC6wM1WXMQ5a5wg7Lw1kGeMUqn3KefcQc4ARd9LHADvaxixpeD//dwjaWsI49TCPGwwIePVxAHiU8msHj+3nM4f7jRw+m8eT3eUz9+PO93+5M/XDru6lfvv/q7tQX3968O/npjZs3Pr/1SeZ6biI7MZEbnxzL5tLZdC79Ue76tdzk+FgmPZ7MZsay6WxuPJ0aT2fchHOZVDqTGk17n0ols8lkKp32NuVSNmlGXdKZrBuzNpm03qasF5MySeNH7ahLjlljnJWkp/OWjtZbZ40XI0JRw80UT9I7a2iM9soaTxGrrBFxVkTEGmOsGeLK0JBajCgxEogSp40wEC1UlMCQSpxoGoZXD6464D8xIhlQiygaRUsqwwQ1NUVziFINr1d0SM1A1LBF+CU/4//5bwAAAP//12cweA==",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.996459094,
+  "start_unix_us": 1797381258979550,
+  "memory": {
+    "samples": 591,
+    "median_gb": 0.199,
+    "max_gb": 0.199
+  },
+  "wall_start": 1797381258.9432452
+}

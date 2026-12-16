@@ -1,0 +1,198 @@
+{
+  "candidate": "b",
+  "scale": "M",
+  "seed": 42,
+  "quick": false,
+  "results": "/home/ubuntu/delivery-promises/results/b/M-42/20261216T013506Z",
+  "build_s": 0.7,
+  "golden": {
+    "checked": 32,
+    "failed": 0
+  },
+  "correctness": {
+    "checked": 5000,
+    "failed": 0
+  },
+  "w1": [
+    {
+      "rate": 25,
+      "p99_ms": 19.167,
+      "p50_ms": 4.371,
+      "p999_ms": 20.479,
+      "errors": 0,
+      "pass": true,
+      "memory_max_gb": 8.001,
+      "p99_runs_ms": [
+        19.295,
+        19.167,
+        19.055
+      ]
+    },
+    {
+      "rate": 50,
+      "p99_ms": 18.959,
+      "p50_ms": 4.283,
+      "p999_ms": 20.559,
+      "errors": 0,
+      "pass": true,
+      "memory_max_gb": 8.008,
+      "p99_runs_ms": [
+        18.767,
+        18.959,
+        18.991
+      ]
+    },
+    {
+      "rate": 100,
+      "p99_ms": 18.751,
+      "p50_ms": 4.167,
+      "p999_ms": 20.559,
+      "errors": 0,
+      "pass": true,
+      "memory_max_gb": 8.013,
+      "p99_runs_ms": [
+        18.751,
+        18.751,
+        18.815
+      ]
+    },
+    {
+      "rate": 200,
+      "p99_ms": 18.671,
+      "p50_ms": 4.067,
+      "p999_ms": 20.783,
+      "errors": 0,
+      "pass": true,
+      "memory_max_gb": 8.023,
+      "p99_runs_ms": [
+        18.735,
+        18.671,
+        18.607
+      ]
+    },
+    {
+      "rate": 400,
+      "p99_ms": 18.495,
+      "p50_ms": 4.051,
+      "p999_ms": 20.607,
+      "errors": 0,
+      "pass": true,
+      "memory_max_gb": 8.021,
+      "p99_runs_ms": [
+        18.511,
+        18.479,
+        18.495
+      ]
+    },
+    {
+      "rate": 800,
+      "p99_ms": 18.671,
+      "p50_ms": 4.207,
+      "p999_ms": 22.287,
+      "errors": 0,
+      "pass": true,
+      "memory_max_gb": 8.022,
+      "p99_runs_ms": [
+        18.671,
+        18.687,
+        18.575
+      ]
+    }
+  ],
+  "throughput": 800,
+  "p99_at_100_ms": 18.751,
+  "memory_gb": 8.013,
+  "w2": {
+    "freshness_p99_s": {
+      "median": 1.6731138229370117,
+      "min": 1.3633885383605957,
+      "max": 1.7648639678955078,
+      "missing": 0
+    },
+    "freshness_p50_s": {
+      "median": 0.6332216262817383,
+      "min": 0.5403506755828857,
+      "max": 0.7141501903533936,
+      "missing": 0
+    },
+    "freshness_max_s": {
+      "median": 1.79249906539917,
+      "min": 1.7689189910888672,
+      "max": 1.8647050857543945,
+      "missing": 0
+    },
+    "unseen": 0,
+    "wrong": 0,
+    "bad_posts": 0
+  },
+  "w3": {
+    "propagation_s": {
+      "median": 1.85,
+      "min": 1.84,
+      "max": 1.87,
+      "missing": 0
+    },
+    "w1_p99_during_ms": {
+      "median": 34.98,
+      "min": 34.75,
+      "max": 42.01,
+      "missing": 0
+    },
+    "w1_p99_before_ms": {
+      "median": 19.41,
+      "min": 19.06,
+      "max": 19.67,
+      "missing": 0
+    },
+    "wrong": 0,
+    "unseen": 0,
+    "submit_errors": 0
+  },
+  "w4": {
+    "first_correct_s": {
+      "median": 32.51,
+      "min": 29.99,
+      "max": 32.81,
+      "missing": 0
+    },
+    "peak_memory_gb": {
+      "median": 7.637,
+      "min": 7.591,
+      "max": 7.725,
+      "missing": 0
+    },
+    "index_size_gb": {
+      "median": 0.4,
+      "min": 0.399,
+      "max": 0.422,
+      "missing": 0
+    },
+    "starts": 7
+  },
+  "gates": {
+    "p99 at 100 req/s": {
+      "value_ms": 18.751,
+      "gate_ms": 50,
+      "pass": true
+    },
+    "steady-state memory": {
+      "value_gb": 8.013,
+      "gate_gb": 8,
+      "pass": false
+    },
+    "freshness p99": {
+      "value_s": 1.6731138229370117,
+      "gate_s": 5,
+      "pass": true
+    },
+    "rate change propagation": {
+      "value_s": 1.85,
+      "gate_s": 120,
+      "pass": true
+    },
+    "correctness": {
+      "pass": true
+    }
+  },
+  "verdict": "fail"
+}

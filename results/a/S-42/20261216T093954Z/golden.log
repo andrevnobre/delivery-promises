@@ -1,0 +1,7 @@
+2026/12/16 09:40:14 dataset golden: 8 areas, 5 locations, 4 services, 22 rate rows, 9 SKUs, 2 categories loaded, OpenSearch 3.10.1 up, 7 slots, after 19.235s
+2026/12/16 09:40:15 materialized 9 profiles into skus-1, ready after 19.668s
+2026/12/16 09:40:16 materialized a new slot (2027-01-22T10:00:00-03:00) in 213ms
+2026/12/16 09:40:16 materialized a new slot (2027-01-21T10:00:00-03:00) in 231ms
+2026/12/16 09:40:16 materialized a new slot (2027-04-19T10:00:00-03:00) in 221ms
+2026/12/16 09:40:16 materialized a new slot (2027-07-08T10:00:00-03:00) in 214ms
+2026/12/16 09:40:17 materialized a new slot (2027-03-12T13:00:00-03:00) in 214ms
