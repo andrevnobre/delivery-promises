@@ -125,7 +125,7 @@ The shared pieces come first (protocol section 10: every candidate uses the same
 
 - [x] P4-1: Accuracy protocol, frozen before fitting (#30). `docs/accuracy-protocol.md`, frozen 2026-12-16
 - [x] P4-2: Accuracy evaluator (#31). `stats/`, `docs/statistical-promise.md`
-- [ ] P4-3: Estimators, tuned on seed 7 (#32)
+- [x] P4-3: Estimators, tuned on seed 7 (#32). G, H, S; configurations frozen in `docs/statistical-promise.md`
 - [ ] P4-4: Statistical dataset: rate tables with learned transit (#33)
 - [ ] P4-5: Same query path on the statistical dataset (#34)
 - [ ] P4-6: Final accuracy on the May holdout of seed 42, M and L (#35)

@@ -24,3 +24,34 @@ L loads and scores in about a second, with 1.5 GB peak.
 | T, L-7 | 1,004,599 | 70.7% | 7.71 | 53.4% (nextday/GO) |
 
 Lateness of T at M-7, actual − promised in calendar days: ≤ −2: 5.3%, −1: 12.0%, 0: 54.4%, +1: 13.7%, +2: 5.3%, ≥ +3: 9.3%.
+
+## Estimators and tuning (#32)
+
+`promise_stats.estimators`. Each keeps, per group of routes, a histogram of offsets (clipped to −3…+12 working days) and promises the smallest offset that covers a share *q* of it. Groups, finest first: (service, origin, municipality), (service, origin, state), (service, state), service.
+
+- **G**: the service's histogram only.
+- **H**: the finest group with at least *n_min* fitting shipments.
+- **S**: top-down from the service, each group's distribution is `(counts + k · parent's distribution) / (n + k)` (a Dirichlet prior centred on the parent). A route reads its finest group with data; a group with no shipments would get exactly its parent's distribution.
+
+### Tuning log (seed 7 only)
+
+1. **Grid** (`uv run python -m promise_stats tune M`, 56 s): *q* from 0.70 to 0.95 in steps of 0.0125; *n_min* ∈ {5, 10, 20, 30, 50, 100, 200}; *k* ∈ {1, 3, 10, 30, 100, 300}. Fit January–March, validate April, M-7.
+2. **Margin.** A quantile per group moves in whole days, so on-time jumps in steps of a point or more, and the best configuration on April sits right on the line (S *q* = 0.825, *k* = 30: 90.06%). To leave room for a different seed and month, a configuration counts as passing on April only with **1 point of margin**: on time ≥ 91% and worst group ≥ 81%. Among those, the shortest mean promise per family.
+3. **Chosen**, M-7 April:
+
+| | Configuration | On time | Promise (days) | Worst group |
+|---|---|---:|---:|---|
+| T | – | 71.7% | 7.47 | 44.4% (heavy/PB) |
+| G | *q* = 0.9125 | 97.0% | 10.25 | 93.0% (south/SC) |
+| H | *q* = 0.85, *n_min* = 20 | 91.1% | 8.37 | 86.6% (heavy/ES) |
+| S | *q* = 0.8375, *k* = 30 | 91.0% | 8.36 | 84.6% (heavy/DF) |
+
+4. **Check on L-7** (not tuned on, same configurations): all three still pass. T 70.7% / 7.71 d; G 97.0% / 10.50 d; H 91.0% / 8.61 d (worst 84.8%); S 91.5% / 8.69 d (worst 88.6%).
+
+Frozen here, before seed 42 is loaded. The final run refits these configurations on January–April of seed 42 and evaluates May once (#35).
+
+What it says so far:
+
+- **One number per service doesn't work.** G at *q* = 0.90 reaches 92% overall but a group sits at 79.9%; to lift the worst group over 80% it has to jump to 97% on time and promise 2.8 days more than the table. Lateness is a property of routes, not services.
+- **Borrowing from coarser groups does.** H and S reach 91% on time with about 0.9 days more than the table (8.4 against 7.5), and the routes with no history at all (20% of April's shipments) do as well as the dense ones: they get their state's estimate, which is where the bias lives.
+- **H and S are a tie** on M-7 (0.01 days apart) and 0.08 days apart on L-7. Under the decision rule (shortest at L, 0.05 days or less → the simpler wins), H is ahead.
