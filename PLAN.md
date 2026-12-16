@@ -139,7 +139,7 @@ Phase 4 (statistical promise) ran after Phase 5. Its query path is the same tabl
 
 ## Phase 6 tasks: listings from the shop's search
 
-- [ ] P6-1: Search protocol, frozen before building (#36). Draft in `docs/search-protocol.md`; design measurement and prototype in `docs/search-window.md`
+- [x] P6-1: Search protocol, frozen before building (#36). `docs/search-protocol.md` (frozen 2026-12-16); design measurement and prototype in `docs/search-window.md`
 - [ ] P6-2: Synthetic search queries in the generator (#37)
 - [ ] P6-3: Search stand-in, interface and oracle (#38)
 - [ ] P6-4: Search workloads and expected answers (#39)

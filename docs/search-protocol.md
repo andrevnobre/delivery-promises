@@ -1,6 +1,6 @@
 # Search protocol (Phase 6)
 
-> **Status: DRAFT**, awaiting approval. Once it's approved, this file is frozen before any Phase 6 candidate is measured, the same way as [`benchmark-protocol.md`](benchmark-protocol.md). After that, changes go in as dated amendments at the end of this file. Results measured before an amendment are kept and reported.
+> **Status: FROZEN on 2026-12-16**, before any Phase 6 candidate was built or measured. Approved by André as drafted. This commit is the pre-registration. Any change from here on is an amendment at the end of this file, with its date and reason; results measured before an amendment are kept and reported.
 
 Everything not stated here follows the benchmark protocol, as amended. Section numbers in brackets point to it.
 
