@@ -1,0 +1,22 @@
+[project]
+name = "promise-stats"
+version = "0.1.0"
+description = "Statistical promise for delivery-promises: estimators learned from delivery history, and their accuracy"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.5.5",
+    "promise-ref",
+    "pyarrow>=26.0.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+promise-ref = { path = "../reference", editable = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

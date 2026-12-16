@@ -22,6 +22,8 @@ This repo tries a few ways to split the problem along those lines, implements th
 
 Phases 0 and 1 are done: domain spec, a slow and correct reference implementation, golden cases, postal zones, and a generator for synthetic Brazil-sized datasets (up to 10M SKUs, 15M rate rows, 29M stock rows, 5M past shipments). Phase 2 is done too: a pre-registered benchmark protocol ([docs/benchmark-protocol.md](docs/benchmark-protocol.md)), the candidate interface, workloads, an open-loop load generator, a correctness checker backed by the oracle at every scale, and one command that runs a candidate through it all ([docs/running.md](docs/running.md)). Phase 3 built four candidates. Phase 5 measured them on held-out data. **The bitmap sidecar in Rust (C-rust) won**: it passes every gate at 10M SKUs with p99 5.5 ms at 100 req/s and 1.66 GB of memory. Both OpenSearch designs failed. Short version: [docs/announcement.md](docs/announcement.md). Full report: [docs/results.md](docs/results.md). See also [PLAN.md](PLAN.md) and [docs/data-card.md](docs/data-card.md).
 
+Phase 4 (in progress) learns the promise from past shipments instead of the carrier tables, and checks it for accuracy against rules frozen before fitting ([docs/accuracy-protocol.md](docs/accuracy-protocol.md), [docs/statistical-promise.md](docs/statistical-promise.md)).
+
 ## License
 
 Apache-2.0

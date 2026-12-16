@@ -26,6 +26,16 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv run pytest -q
 
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Generate S-7
+        run: cd generator && uv run python -m promise_gen generate S --seed 7
+      - working-directory: stats
+        run: uv run pytest -q
+
   noop:
     runs-on: ubuntu-latest
     defaults:
