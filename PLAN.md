@@ -117,13 +117,13 @@ The oracle and the data generator are in Python (uv). They only need to be corre
 - [x] P3-6: Candidate A: fully materialized in OpenSearch (#26). Built at S only (amendment 3): no exact materialization fits at M (1.4 × 10¹¹ tier tokens). Correct at S, fails every other gate
 - [x] P3-7: Candidate B: query-time expansion in OpenSearch (#27). Correct at S and M; tuned (#29); the full M-7 run passes every gate, up to 800 req/s (p99 at 100 req/s 22.7 ms, memory 7.46 GB of 8); L is measured only in the final run on the cloud machine (amendment 4)
 - [x] P3-8: Design review (#28). A at S only; B and C as designed
-- [x] P3-9: Tuning on seed 7 (#29). Logged in docs/tuning-log.md; every candidate frozen at eea6f74
+- [x] P3-9: Tuning on seed 7 (#29). Logged in docs/tuning-log.md; every candidate frozen at 3bd8464
 
 The shared pieces come first (protocol section 10: every candidate uses the same loaders). Each candidate starts with a design doc; A and B have an open question to settle there before anything is built at L. Measurement on seed 42 is Phase 5.
 
 ## Phase 5 tasks
 
-- [x] P5-1: Final measurement on seed 42, on an AWS m7g.4xlarge (amendment 4). Nine runs, all at commit f18a765
+- [x] P5-1: Final measurement on seed 42, on an AWS m7g.4xlarge (amendment 4). Nine runs, all at commit f6bba5e
 - [x] P5-2: Results in docs/results.md. C-rust wins: it passes at L with 800 req/s and uses 1.66 GB, against C-go's 3.21 GB. B fails on memory at M (8.01 GB) and at L (17 GB, p99 217 ms). A fails at S
 
 Phase 4 (statistical promise) is not started. Its query path is the same table, so it does not change these results (protocol section 11).

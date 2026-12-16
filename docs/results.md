@@ -4,7 +4,8 @@ The final measurement, on the held-out seed 42, under the frozen protocol ([benc
 
 **Setup**
 - Machine: an AWS `m7g.4xlarge` (16 Graviton3 cores, 64 GB, Ubuntu 24.04, Docker), as set by amendment 4.
-- Code: every run used commit `f18a765` with a clean tree. The candidates were frozen at `eea6f74` after tuning on seed 7 ([tuning-log.md](tuning-log.md)).
+- Code: every run used commit `f6bba5e` with a clean tree. The candidates were frozen at `3bd8464` after tuning on seed 7 ([tuning-log.md](tuning-log.md)).
+  - *Note:* the raw `env.json` files record the commit as `f18a765`. On 2026-12-16 the history was rewritten to drop a test binary committed by mistake. That changed every commit id but no file. `f18a765` is now `f6bba5e`, and the file tree is identical (`45325bd`).
 - Timing: 9 runs, one after another, from 2026-12-15 17:27 to 2026-12-16 11:04 UTC.
 - Raw results: `results/<candidate>/<scale>-42/<time>/`.
 - Generated table: [results/SUMMARY.md](../results/SUMMARY.md).

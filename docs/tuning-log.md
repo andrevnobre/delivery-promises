@@ -21,7 +21,7 @@ To keep this from happening again, the runner now defaults to seed 7, and refuse
 
 Seed 7. "W1 direct" is the W1 schedule at 100 req/s for 70 s (10 s warm-up) against one candidate process, with the harness's load generator. "Bench" is one listing in a tight loop over the W1 queries (`go test -bench Listing`, `PROMISE_QUERIES=w1`). Quiet machine.
 
-**Baseline** (commit 15eff1f), M-7:
+**Baseline** (commit 6a3317d), M-7:
 
 - W1 direct: p50 1.67 ms, p99 4.94 ms.
 - Bench: 152 µs and 58 KB per listing.
@@ -43,7 +43,7 @@ At L-7 after #3:
 
 Same method as C-go ("W1 direct": the W1 schedule at 100 req/s for 70 s, against one process).
 
-**Baseline** (commit beb02c2):
+**Baseline** (commit 290afd8):
 
 - M-7: p50 1.56 ms, p99 4.4 ms.
 - L-7: p50 4.17 ms, p99 19.3 ms, p99.9 65 ms.
@@ -54,7 +54,7 @@ Same method as C-go ("W1 direct": the W1 schedule at 100 req/s for 70 s, against
 
 ## A (S only, amendment 3)
 
-**Baseline** (commit 0554418), quick run on S-7, quiet machine: p99 199 ms already at 25 req/s; freshness p99 23.5 s; a rate change not visible within W3's 15 minutes; index 5.3 GB; golden 32/32, correctness 200/200.
+**Baseline** (commit e293cbb), quick run on S-7, quiet machine: p99 199 ms already at 25 req/s; freshness p99 23.5 s; a rate change not visible within W3's 15 minutes; index 5.3 GB; golden 32/32, correctness 200/200.
 
 | # | Tried | Before → after | Kept |
 |---|---|---|---|
@@ -66,7 +66,7 @@ A's costs are in the documents: ~13,000 ranges per SKU, all rewritten by any sto
 
 M-7 only: L needs a 12 GB heap, and Docker Desktop has 8.3 GB (open with André).
 
-**Baseline** (commit 1487af7). Quick run, quiet machine:
+**Baseline** (commit 1f6a807). Quick run, quiet machine:
 
 - p99 at 100 req/s: 144 ms (gate 50). At 25 req/s: 39 ms.
 - Freshness p99: 9.9 s (gate 5).
