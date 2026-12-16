@@ -137,6 +137,22 @@ The shared pieces come first (protocol section 10: every candidate uses the same
 
 Phase 4 (statistical promise) ran after Phase 5. Its query path is the same table, and #34 confirmed it doesn't change these results (protocol section 11).
 
+## Phase 6 tasks: text search with the sidecar
+
+- [ ] P6-1: Search protocol, frozen before building (#36). Draft in `docs/search-protocol.md`
+- [ ] P6-2: Product titles and text queries in the generator (#37)
+- [ ] P6-3: Interface and oracle for text queries (#38)
+- [ ] P6-4: Text workloads, expected answers and window loss (#39)
+- [ ] P6-5: Candidate S1: OpenSearch text plus C-rust sidecar (#40)
+- [ ] P6-6: Tuning S1 on seed 7 (#41)
+- [ ] P6-7: Final measurement and report (#42)
+
+Decided with André on 2026-12-16: one candidate (S1), boolean AND ordered by relevance rank, and a window of the top 1,000 matches instead of exact totals.
+
+## Phase 7 (next): delivery areas as H3 cells
+
+Radius and polygon delivery areas (same day, quick commerce) with a geographic key instead of postal ranges. Issues to be written after Phase 6.
+
 ## Open questions
 
 - Pickup points are left out for now.
