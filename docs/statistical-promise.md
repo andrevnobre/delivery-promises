@@ -120,3 +120,7 @@ The same tuning rule as the others (seed 7, April, 1 point of margin) picks *q* 
 | S (chosen) | 91.0% | 8.36 | 84.6% |
 
 **H and S are at the ceiling.** At the same on-time rate, knowing the true route effects saves nothing measurable. Without the margin, aiming at exactly 90%, the best possible promise is about 0.14 days shorter. That's the price of the margin, not of the estimator. On this synthetic history, the signal sits at the state level, and a few hundred shipments per (service, origin, state) are enough to find it.
+
+## Final result (#35)
+
+H wins on the May holdout of seed 42: at L, 91.1% on time with a mean promise of 8.09 days, against the table's 70.3% and 7.22 days. That equals the ceiling. Full tables and the listing effect on M-42 are in [results.md](results.md#phase-4-the-statistical-promise).

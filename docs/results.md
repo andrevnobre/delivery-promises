@@ -94,3 +94,54 @@ This is the "precompute everything" cost that the project set out to avoid. It s
 - Everything here uses synthetic data ([data-card.md](data-card.md)).
 - Before the freeze, seed 42 was used by mistake for a few quick runs on the laptop. They are disclosed in [tuning-log.md](tuning-log.md). No tuning decision came from them.
 - Claude wrote every candidate. Protocol section 10 describes how uneven effort was limited, and [tuning-log.md](tuning-log.md) lists every optimization tried.
+
+## Phase 4: the statistical promise
+
+Rules in [accuracy-protocol.md](accuracy-protocol.md), frozen before any estimator was fitted. Build and tuning in [statistical-promise.md](statistical-promise.md). The configurations were chosen on seed 7, refitted on January–April of seed 42, and evaluated **once** on the May holdout (`uv run python -m promise_stats evaluate M|L --final --ceiling`, at 9a48511). Raw output: `results/statistical/`.
+
+### Winner: H, back-off by route
+
+H passes at M and L and has the shortest mean promise at L. S passes too, 0.03 days longer, and inside the 0.05-day tie the simpler estimator wins anyway. G passes, but promises 1.8 days more.
+
+| L-42, May | On time | Promise (days) | Worst group | Passes |
+|---|---:|---:|---|---|
+| T, the rate table | 70.3% | 7.22 | 46.7% (express/MG) | no |
+| G, one quantile per service (*q* 0.9125) | 97.0% | 9.87 | 91.8% (sameday/RJ) | yes |
+| **H, back-off** (*q* 0.85, *n_min* 20) | **91.1%** | **8.09** | 87.6% (express/AC) | **yes** |
+| S, shrinkage (*q* 0.8375, *k* 30) | 91.3% | 8.12 | 86.6% (sameday/RJ) | yes |
+| Ceiling: knows the truth (*q* 0.85), report only | 91.4% | 8.09 | 89.1% (heavy/TO) | – |
+
+| M-42, May | On time | Promise (days) | Worst group | Passes |
+|---|---:|---:|---|---|
+| T | 71.0% | 6.94 | 39.5% (heavy/RJ) | no |
+| G | 96.8% | 9.57 | 87.0% (nextday/RJ) | yes |
+| H | 91.3% | 7.83 | 87.3% (heavy/TO) | yes |
+| S | 91.0% | 7.79 | 87.3% (express/DF) | yes |
+| Ceiling | 91.6% | 7.85 | 88.1% (northeast/RN) | – |
+
+H by fitting shipments per route (service, origin, municipality), L-42: 0 shipments, 90.9% on time; 1–9, 91.3%; 10 or more, 90.9%.
+
+### Listing effect, M-42
+
+The oracle answered the benchmark's correctness queries on the deterministic dataset and on `M-42-stat-H` (H fitted on January–April). Over the 3,218 queries with no filter, covering 11.2 M deliverable (SKU, query) pairs:
+
+| | Table | Statistical (H) |
+|---|---:|---:|
+| Deliverable SKUs shown "up to 2 days" | 27.2% | 23.2% |
+
+- 14.6% of the SKUs that were "up to 2 days" leave that filter.
+- On the first pages (127,672 SKUs found in both answers), 34% change tier: 31% get slower and 3% faster.
+
+Speed is unchanged. C-rust and C-go load the statistical dataset with no code change. On M-7-stat-H they match the oracle on 5,000 of 5,000 queries, with the same latency as on the table (#34).
+
+### What the numbers say
+
+- **The table's promise is kept 70% of the time.** Learning about 0.9 days of offset per route lifts it to 91%, with a mean promise of 8.1 days against 7.2.
+- **Lateness is a property of routes, not of services.** One quantile per service has to promise 2.6 more days than the table to get its worst group over 80%.
+- **Back-off reaches the ceiling.** H equals the estimator that knows how the history was made (8.09 days at L). The bias was generated per (service, origin, state), and that level has enough shipments. So routes with no history do as well as dense ones. Shrinkage adds nothing on this data.
+- **The 1-point margin set on seed 7 was needed.** Every estimator landed between 91.0% and 91.4% on the holdout. Aiming at exactly 90% would have left some of them a step below it.
+
+### Caveats
+
+- The history is synthetic and has no seasonality, weight or weekday effects. Its route effects live at one level, the state. On real data the winner of H against S could change.
+- The ceiling knows only the probability of the "remote town" extra, not which towns got it, so it isn't a hard bound.

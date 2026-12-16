@@ -128,14 +128,14 @@ The shared pieces come first (protocol section 10: every candidate uses the same
 - [x] P4-3: Estimators, tuned on seed 7 (#32). G, H, S; configurations frozen in `docs/statistical-promise.md`
 - [x] P4-4: Statistical dataset: rate tables with learned transit (#33). Rows +0.3–0.6%, 0 mismatches at S, M, L
 - [x] P4-5: Same query path on the statistical dataset (#34). C-rust and C-go 5,000/5,000 on M-7-stat-H, unchanged; same speed
-- [ ] P4-6: Final accuracy on the May holdout of seed 42, M and L (#35)
+- [x] P4-6: Final accuracy on the May holdout of seed 42, M and L (#35). H wins: L 91.1% on time, 8.09 days (table 70.3%, 7.22); equal to the ceiling
 
 ## Phase 5 tasks
 
 - [x] P5-1: Final measurement on seed 42, on an AWS m7g.4xlarge (amendment 4). Nine runs, all at commit f6bba5e
 - [x] P5-2: Results in docs/results.md. C-rust wins: it passes at L with 800 req/s and uses 1.66 GB, against C-go's 3.21 GB. B fails on memory at M (8.01 GB) and at L (17 GB, p99 217 ms). A fails at S
 
-Phase 4 (statistical promise) runs after Phase 5. Its query path is the same table, so it does not change these results (protocol section 11).
+Phase 4 (statistical promise) ran after Phase 5. Its query path is the same table, and #34 confirmed it doesn't change these results (protocol section 11).
 
 ## Open questions
 

@@ -1,0 +1,10 @@
+{
+  "queries": 3218,
+  "deliverable_skus": 11199431,
+  "up_to_2_days_table": 0.2716894277932513,
+  "up_to_2_days_statistical": 0.23198214266421213,
+  "left_up_to_2_days": 0.14614954086198517,
+  "page_pairs": 127672,
+  "tier_changed": 0.34286296133842975,
+  "tier_slower": 0.30862679365875056
+}

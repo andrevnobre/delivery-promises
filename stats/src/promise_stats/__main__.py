@@ -20,6 +20,7 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--seed", type=int, default=7)
     e.add_argument("--estimators", default=None, help="comma-separated, default all")
     e.add_argument("--final", action="store_true", help="seed 42, May holdout: once, after tuning is frozen")
+    e.add_argument("--ceiling", action="store_true", help="add the ceiling (reads history_truth; report only)")
     t = sub.add_parser("tune", help="grid search on seed 7, April")
     t.add_argument("scale", choices=["S", "M", "L"])
     t.add_argument("--margin", type=float, default=0.0, help="extra on-time share required to count as passing")
@@ -79,6 +80,12 @@ def main(argv: list[str] | None = None) -> int:
     split = final_split(h) if a.final else tuning_split(h)
     est = registry()
     names = a.estimators.split(",") if a.estimators else list(est)
+    if a.ceiling:
+        from .ceiling import Ceiling
+        from .history import dataset_dir
+
+        est["ceiling"] = Ceiling(q=0.85, directory=dataset_dir(a.scale, seed))
+        names.append("ceiling")
     reports = {}
     for n in names:
         m = est[n]
