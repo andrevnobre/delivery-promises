@@ -314,6 +314,16 @@ impl Dataset {
         Ok((ds, rates))
     }
 
+    /// The search query tokens (`search_queries.parquet` ids), not what they match.
+    pub fn search_tokens(&self) -> Result<HashSet<String>, Error> {
+        let mut out = HashSet::new();
+        for b in batches(&self.path("search_queries.parquet"), &["id"])? {
+            let id = strs(&b, "id")?;
+            out.extend((0..b.num_rows()).map(|i| id.value(i).to_string()));
+        }
+        Ok(out)
+    }
+
     fn path(&self, name: &str) -> PathBuf {
         self.dir.join(name)
     }

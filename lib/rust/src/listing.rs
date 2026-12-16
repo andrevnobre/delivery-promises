@@ -46,9 +46,24 @@ const BAD: RequestError = RequestError("bad_request");
 /// Validates a /listing body the way the harness's parse_listing does.
 pub fn parse_query(body: &[u8]) -> Result<Query, RequestError> {
     let v: Value = serde_json::from_slice(body).map_err(|_| BAD)?;
+    parse_fields(v.as_object().ok_or(BAD)?, "category")
+}
+
+/// A search listing (Phase 6): `search` instead of `category`, never both. Returns the
+/// token and the query, whose `category` is empty.
+pub fn parse_search_query(body: &[u8]) -> Result<(String, Query), RequestError> {
+    let v: Value = serde_json::from_slice(body).map_err(|_| BAD)?;
     let o = v.as_object().ok_or(BAD)?;
+    if o.contains_key("category") {
+        return Err(BAD);
+    }
+    let mut q = parse_fields(o, "search")?;
+    Ok((std::mem::take(&mut q.category), q))
+}
+
+fn parse_fields(o: &serde_json::Map<String, Value>, list: &str) -> Result<Query, RequestError> {
     let s = |name| o.get(name).and_then(Value::as_str).ok_or(BAD);
-    let (category, postal_code, now) = (s("category")?, s("postal_code")?, s("now")?);
+    let (category, postal_code, now) = (s(list)?, s("postal_code")?, s("now")?);
     let now = parse_now(now).ok_or(BAD)?;
     let fastest = match o.get("sort") {
         None => false,

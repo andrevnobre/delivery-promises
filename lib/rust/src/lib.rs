@@ -16,7 +16,7 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 
 pub use calendar::{Day, MAX_TIER, parse_now};
 pub use dataset::{Dataset, METHOD_NAMES, NUM_METHODS, Rates};
-pub use listing::{ListingResult, Query, RequestError, error_json, parse_query};
+pub use listing::{ListingResult, Query, RequestError, error_json, parse_query, parse_search_query};
 pub use stock::{Stock, StockEntry};
 pub use table::{Choice, Slice, Table};
 pub use updates::Event;
