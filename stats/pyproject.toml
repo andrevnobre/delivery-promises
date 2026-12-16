@@ -5,6 +5,7 @@ description = "Statistical promise for delivery-promises: estimators learned fro
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.5.5",
+    "promise-gen",
     "promise-ref",
     "pyarrow>=26.0.1",
 ]
@@ -15,6 +16,7 @@ build-backend = "uv_build"
 
 [tool.uv.sources]
 promise-ref = { path = "../reference", editable = true }
+promise-gen = { path = "../generator", editable = true }
 
 [dependency-groups]
 dev = [

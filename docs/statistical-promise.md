@@ -105,3 +105,18 @@ The differences are within run-to-run noise on a laptop. The table has 0.6% more
 - 19% of the SKUs that were "up to 2 days" leave that filter.
 - On the first pages (128,809 SKUs found in both answers), 40% change tier: 35% get slower and 6% faster.
 - The price of an honest promise is a shorter fast shelf.
+
+## The ceiling (protocol section 7)
+
+`promise_stats.ceiling` reads `history_truth.parquet` and the generator's rules, and takes the exact quantile of each route's offset distribution: bias, plus remote extra (only its probability, since the draw per municipality isn't recorded), plus noise and the late tail. It's for the report only.
+
+The same tuning rule as the others (seed 7, April, 1 point of margin) picks *q* = 0.85:
+
+| M-7, April | On time | Promise (days) | Worst group |
+|---|---:|---:|---:|
+| Ceiling, *q* = 0.84 | 90.2% | 8.23 | 86.0% |
+| Ceiling, *q* = 0.85 (chosen) | 91.3% | 8.37 | 87.1% |
+| H (chosen) | 91.1% | 8.37 | 86.6% |
+| S (chosen) | 91.0% | 8.36 | 84.6% |
+
+**H and S are at the ceiling.** At the same on-time rate, knowing the true route effects saves nothing measurable. Without the margin, aiming at exactly 90%, the best possible promise is about 0.14 days shorter. That's the price of the margin, not of the estimator. On this synthetic history, the signal sits at the state level, and a few hundred shipments per (service, origin, state) are enough to find it.
