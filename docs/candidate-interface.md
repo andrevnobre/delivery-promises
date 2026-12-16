@@ -18,7 +18,7 @@ Each candidate lives in `candidates/<name>/` with a `candidate.json`:
 }
 ```
 
-- The harness runs `build`, then `start` with `{data}` replaced by the absolute path of a generated dataset directory ([dataset-format.md](dataset-format.md), format 2) and `{listen}` by `127.0.0.1:<port>`.
+- The harness runs `build`, then `start` with `{data}` replaced by the absolute path of a generated dataset directory ([dataset-format.md](dataset-format.md), format 2) and `{listen}` by `127.0.0.1:<port>`. In Phase 6, `{search}` is the URL of the shop's search stand-in (see Search listings).
 - `{work}` (optional in `start`) is replaced by an empty directory, wiped before every start. Anything the candidate keeps on disk (index files, an engine's data directory, bind-mounted into Docker if needed) goes there: its size is the "index size on disk" of W4. The dataset directory is read-only.
 - The candidate reads the dataset from there, by itself, in whatever way it likes. Building its index is part of the cold build (W4), which ends at the first correct answer.
 - The harness polls `GET /ready` until it answers 200. It stops the candidate with SIGTERM, then SIGKILL after 10 s.
@@ -67,6 +67,20 @@ Exactly the oracle's `ListingResult` (`promise_ref.oracle.listing`) and the `exp
 
 **Stock** is the current state: the initial `stock.parquet` with every accepted stock event applied. `now` doesn't select a past stock state.
 
+## Search listings (Phase 6)
+
+In Phase 6 ([search-protocol.md](search-protocol.md)) a listing names a **search query token** instead of a category:
+
+```jsonc
+{"search": "q-00000123", "postal_code": "01310100", "now": "2027-03-08T10:15:00-03:00", "max_tier": 1, "sort": "fastest", "offset": 0, "limit": 48}
+```
+
+- Exactly one of `category` and `search`; both or neither is `bad_request`. Everything else, the response included, is as above.
+- The candidate list is **every SKU the token matches, in relevance order**: the rows of `search_terms.parquet` with that query, by `skus.parquet`'s `relevance` descending ([dataset-format.md](dataset-format.md)). In the reference: `promise_ref.parquet.load_search`.
+- A token not in `search_queries.parquet`: **400** `unknown_query`.
+- **The shop's search.** The harness builds an OpenSearch stand-in once per dataset (`promise_harness search build M-7`, then `search up M-7`) and passes its URL as `{search}` in `start`. Index `items`, one document per SKU: `sku` (integer, the row in `skus.parquet`), `rank` (integer, 0 = most relevant, so relevance order is `rank` ascending) and `q` (keyword, the tokens it matches). A candidate may add its own indexes to that OpenSearch but must not change `items` or its settings. Whether a candidate reads `search_terms.parquet` itself or asks the search is up to its design; the gated candidate P asks the search (protocol, section 5).
+- `check --golden --search` runs the golden cases as search listings: the golden dataset has `q-00000000` with the SKUs of `c-00000000` and `q-00000001` with those of `c-00000001`.
+
 ## `POST /stock-events`
 
 A batch of stock events, applied in the order given, after every batch accepted before it.
@@ -107,6 +121,7 @@ Any 4xx has a body `{"error": "<code>"}`:
 | Code | When |
 |---|---|
 | `unknown_category` | `category` isn't in `categories.parquet` |
+| `unknown_query` | `search` isn't in `search_queries.parquet` (Phase 6) |
 | `invalid_postal_code` | the country adapter can't parse it (domain section 2) |
 | `unknown_postal_code` | parsed, but no leaf area covers it |
 | `unknown_sku`, `unknown_location`, `unknown_service` | updates naming something that doesn't exist |

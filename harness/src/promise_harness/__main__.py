@@ -39,6 +39,7 @@ def main() -> None:
     g.add_argument("--golden", action="store_true")
     g.add_argument("--workloads", help="e.g. M-42")
     c.add_argument("--limit", type=int)
+    c.add_argument("--search", action="store_true", help="with --golden: the golden cases as search queries (Phase 6)")
     c.add_argument("--out", type=Path)
     r = sub.add_parser("run")
     r.add_argument("candidate")
@@ -50,6 +51,10 @@ def main() -> None:
     r.add_argument("--yes", action="store_true", help="don't wait for the checklist confirmation")
     r.add_argument("--out", type=Path, help="results root (default: results/)")
     sub.add_parser("report")
+    se = sub.add_parser("search", help="the shop's search stand-in for Phase 6 (#38)")
+    se.add_argument("action", choices=["build", "up", "down", "verify"])
+    se.add_argument("dataset", nargs="?", help="e.g. M-7 (data/generated/<dataset>)")
+    se.add_argument("--heap", help="override the protocol heap (e.g. 4g) for development; measured runs use the default")
     args = p.parse_args()
 
     if args.cmd == "workload":
@@ -83,7 +88,7 @@ def main() -> None:
         from .golden import golden_checks
 
         if args.golden:
-            report = check_golden(args.target, golden_checks())
+            report = check_golden(args.target, golden_checks(search=args.search))
         else:
             report = check_sample(args.target, ROOT / "data" / "workloads" / args.workloads, args.limit)
         doc = report.as_json()
@@ -104,6 +109,24 @@ def main() -> None:
             raise SystemExit("--final is the seed 42 measurement")
         s = run_protocol(args.candidate, args.scale, args.seed, reps=args.reps, quick=args.quick, yes=args.yes, out_root=args.out)
         print((Path(s["results"]) / "summary.md").read_text())
+    elif args.cmd == "search":
+        from . import search_standin as st
+
+        if args.action == "down":
+            st.down()
+        elif not args.dataset:
+            raise SystemExit("name a dataset, e.g. M-7")
+        elif args.action == "build":
+            doc = st.build(ROOT, args.dataset, heap=args.heap)
+            print(json.dumps(doc, indent=2))
+            raise SystemExit(1 if doc["problems"] else 0)
+        elif args.action == "up":
+            st.up(ROOT, args.dataset, heap=args.heap)
+            print(st.URL)
+        else:
+            problems = st.verify(ROOT / "data" / "generated" / args.dataset)
+            print(json.dumps({"problems": problems}))
+            raise SystemExit(1 if problems else 0)
     elif args.cmd == "report":
         from .runner import report
 

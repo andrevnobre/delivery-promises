@@ -13,6 +13,11 @@ categories, and restates every case as a `/listing` request:
 - error cases about postal codes, plus an unknown category. `unknown_sku` and
   `duplicate_sku` can't be expressed by a category listing.
 
+For Phase 6 (docs/search-protocol.md) the dataset also has two search query tokens with
+the same SKUs as the two categories (q-00000000 as c-00000000, q-00000001 as c-00000001),
+and `golden_checks(search=True)` restates every case with `search` instead of `category`,
+plus an unknown query token.
+
 Expected values come from cases.json, derived by hand, never from an implementation.
 """
 
@@ -31,6 +36,7 @@ from promise_ref.dataset import WEEKDAYS, from_json
 GOLDEN = Path(__file__).resolve().parents[3] / "golden"
 LISTED = "c-00000000"
 OTHERS = "c-00000001"
+TOKEN = {LISTED: "q-00000000", OTHERS: "q-00000001"}
 
 
 def _w(table: pa.Table, path: Path) -> None:
@@ -85,6 +91,12 @@ def write_golden_dataset(out: Path) -> None:
         "relevance": [len(order) - 1 - i for i in range(len(order))],
     }).sort_by("id"), out / "skus.parquet")
     _w(pa.table({"id": [LISTED, OTHERS], "skus": [len(listed), len(others)], "traffic_weight": [0.5, 0.5]}), out / "categories.parquet")
+    by_id = sorted(order)  # skus.parquet is sorted by id: a SKU's row is its place here
+    terms = sorted((q, by_id.index(sku)) for q, group in enumerate((listed, others)) for sku in group)
+    _w(pa.table({"id": [TOKEN[LISTED], TOKEN[OTHERS]], "kind": ["clustered", "clustered"], "skus": [len(listed), len(others)],
+                 "traffic_weight": [0.5, 0.5]}), out / "search_queries.parquet")
+    _w(pa.table({"query": pa.array([t[0] for t in terms], pa.int32()), "sku": pa.array([t[1] for t in terms], pa.int32())}),
+       out / "search_terms.parquet")
     st = sorted(ds.stock.items())
     _w(pa.table({"sku": [k[0] for k, _ in st], "location": [k[1] for k, _ in st], "available": [v for _, v in st]}), out / "stock.parquet")
     _w(pa.table({"ts": pa.array([], pa.timestamp("ms", tz="UTC")), "sku": pa.array([], pa.string()),
@@ -97,8 +109,22 @@ def write_golden_dataset(out: Path) -> None:
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 
-def golden_checks() -> list[dict]:
-    """[{"name", "query", "expect"}]; expect is {"status", "body"} or {"status", "item"} (one SKU's item)."""
+def golden_checks(search: bool = False) -> list[dict]:
+    """[{"name", "query", "expect"}]; expect is {"status", "body"} or {"status", "item"} (one SKU's item).
+    With `search`, the same cases name the search token of each category instead."""
+    if search:
+        out = []
+        for c in golden_checks():
+            q = dict(c["query"])
+            cat = q.pop("category")
+            if cat in TOKEN:
+                out.append(c | {"name": f"search/{c['name']}", "query": q | {"search": TOKEN[cat]}})
+        out.append({
+            "name": "search/error/unknown-query",
+            "query": {"search": "q-99999999", "postal_code": "01310-100", "now": "2027-03-08T10:00:00-03:00", "sort": "relevance", "offset": 0, "limit": 48},
+            "expect": {"status": 400, "body": {"error": "unknown_query"}},
+        })
+        return out
     cases = json.loads((GOLDEN / "cases.json").read_text())
     listed = cases["listing_cases"][0]["query"]["skus"]
     out = []

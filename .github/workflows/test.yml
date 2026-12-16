@@ -40,6 +40,27 @@ jobs:
       - working-directory: stats
         run: uv run pytest -q
 
+  search-standin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: raw-sources-${{ hashFiles('generator/src/promise_gen/sources.py') }}
+      - name: Generate S-7
+        run: cd generator && uv run python -m promise_gen generate S --seed 7
+      - name: Build and verify the search stand-in
+        run: cd harness && uv run python -m promise_harness search build S-7
+      - name: Golden cases as search listings, against the oracle
+        run: |
+          cd harness
+          uv run python -m promise_harness golden-dataset
+          uv run python -m promise_harness.oracle_server --data ../data/generated/golden --listen 127.0.0.1:18777 &
+          sleep 3
+          uv run python -m promise_harness check --target http://127.0.0.1:18777 --golden --search
+
   noop:
     runs-on: ubuntu-latest
     defaults:

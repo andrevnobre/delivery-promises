@@ -108,3 +108,16 @@ def load_categories(directory: Path) -> dict[str, list[str]]:
     for sku, cat in zip(sk["id"].to_pylist(), sk["category"].to_pylist()):
         out[cat].append(sku)
     return dict(out)
+
+
+def load_search(directory: Path) -> dict[str, list[str]]:
+    """Search query token → the SKU ids it matches in relevance order (highest first): the
+    candidate list of a search listing in Phase 6 (docs/search-protocol.md). A term's `sku`
+    is a row of skus.parquet."""
+    sk = pq.read_table(directory / "skus.parquet", columns=["id", "relevance"]).to_pydict()
+    tokens = pq.read_table(directory / "search_queries.parquet", columns=["id"])["id"].to_pylist()
+    terms = pq.read_table(directory / "search_terms.parquet").to_pydict()
+    out: dict[str, list[int]] = defaultdict(list)
+    for q, row in zip(terms["query"], terms["sku"]):
+        out[tokens[q]].append(row)
+    return {t: [sk["id"][r] for r in sorted(rows, key=lambda r: -sk["relevance"][r])] for t, rows in out.items()}

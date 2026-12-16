@@ -71,6 +71,16 @@ def test_golden_cases_pass_through_the_interface(golden):
     assert r.passed, json.dumps(r.failed, indent=2)
 
 
+def test_golden_cases_as_search_queries(golden):
+    srv, url = start(golden)
+    try:
+        r = check_golden(url, golden_checks(search=True))
+    finally:
+        srv.shutdown()
+    assert r.checked == 7 + 22 + 3, r.checked
+    assert r.passed, json.dumps(r.failed, indent=2)
+
+
 def test_tampered_answer_fails_with_a_readable_diff(golden):
     def tamper(query, out):
         if out["page"] and out["page"][0]["methods"]:
@@ -120,6 +130,36 @@ def test_expected_matches_the_slow_oracle(small):
             sort=q["sort"], offset=q["offset"], limit=q["limit"],
         )
         assert expected[c["id"]]["body"] == result_json(r), c["id"]
+
+
+@needs_sources
+def test_search_listing_matches_the_slow_oracle(small):
+    """A search listing (Phase 6) through Expectations against oracle.listing on the token's SKUs."""
+    import random
+
+    from promise_ref.model import Method
+    from promise_ref.oracle import listing
+    from promise_ref.parquet import load_parquet, load_search
+    from promise_harness.expected import Expectations, result_json
+
+    ds = load_parquet(small / "data")
+    search = load_search(small / "data")
+    ex = Expectations(small / "data")
+    rng = random.Random(5)
+    tokens = sorted(search)
+    queries = [json.loads(l)["query"] for l in (small / "w" / "correctness.jsonl").read_text().splitlines()]
+    for q in queries[:60]:
+        token = rng.choice(tokens)
+        q = {k: v for k, v in q.items() if k != "category"} | {"search": token}
+        r = listing(
+            ds, search[token], q["postal_code"], datetime.fromisoformat(q["now"]),
+            max_tier=q.get("max_tier"), methods=[Method(m) for m in q["methods"]] if "methods" in q else None,
+            sort=q["sort"], offset=q["offset"], limit=q["limit"],
+        )
+        assert ex.answer(q) == {"status": 200, "body": result_json(r)}, q
+    assert ex.answer({"search": "q-99999999", "postal_code": "01310100", "now": "2027-03-08T10:00:00-03:00"})["body"] == {"error": "unknown_query"}
+    both = {"search": tokens[0], "category": "c-00000000", "postal_code": "01310100", "now": "2027-03-08T10:00:00-03:00"}
+    assert ex.answer(both)["body"] == {"error": "bad_request"}
 
 
 @needs_sources

@@ -1,7 +1,7 @@
 """#19/#20: candidate processes and their memory (docs/candidate-interface.md, protocol section 6).
 
 - `Candidate`: reads candidate.json, builds, starts in its own process group with
-  {data}, {listen} and {work} filled in, waits for /ready, stops (SIGTERM, then SIGKILL).
+  {data}, {listen}, {work} and {search} (Phase 6) filled in, waits for /ready, stops (SIGTERM, then SIGKILL).
 - `MemorySampler`: in the background, the RSS of the started process and all its
   descendants (ps), plus the memory of the candidate's Docker containers (docker stats),
   summed. Samples are kept with timestamps so any window (build, a W1 run) can be read.
@@ -70,12 +70,16 @@ class Candidate:
                 out[name] = f"unavailable: {e}"
         return out
 
-    def start(self, data: Path, work: Path, log: Path) -> Running:
+    def start(self, data: Path, work: Path, log: Path, search: str | None = None) -> Running:
         if work.exists():
             shutil.rmtree(work)
         work.mkdir(parents=True)
         listen = f"127.0.0.1:{free_port()}"
         fill = {"{data}": str(data.resolve()), "{listen}": listen, "{work}": str(work.resolve())}
+        if search:
+            fill["{search}"] = search  # the shop's search stand-in (docs/search-protocol.md)
+        elif "{search}" in self.spec["start"]:
+            raise ValueError(f"{self.directory.name} needs the search stand-in: start it and pass its URL")
         argv = [fill.get(a, a) for a in self.spec["start"]]
         f = log.open("w")
         proc = subprocess.Popen(argv, cwd=self.directory, stdout=f, stderr=subprocess.STDOUT, start_new_session=True)

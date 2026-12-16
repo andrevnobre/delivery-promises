@@ -5,6 +5,10 @@
 covering the destination key (Arrow filter), the category's SKUs in relevance order,
 their stock, then `batch.listing`, which ends in the oracle's own `assemble`.
 
+A listing names a category or, in Phase 6 (docs/search-protocol.md), a search query
+token: then the candidate list is the SKUs the token matches (search_terms.parquet), in
+relevance order. Search terms are read on the first search request.
+
 It also applies stock events and rate-table replacements, so it can say what's correct
 after W2 and W3, and it backs the oracle candidate (`oracle_server`).
 """
@@ -57,9 +61,12 @@ def parse_listing(q: dict) -> dict:
     """Validate a /listing body (docs/candidate-interface.md); raise RequestError("bad_request")."""
     if not isinstance(q, dict):
         raise RequestError("bad_request", "body is not an object")
-    for f in ("category", "postal_code", "now"):
+    for f in ("postal_code", "now"):
         if not isinstance(q.get(f), str):
             raise RequestError("bad_request", f"missing {f}")
+    named = [f for f in ("category", "search") if q.get(f) is not None]
+    if len(named) != 1 or not isinstance(q[named[0]], str):
+        raise RequestError("bad_request", "exactly one of category and search")
     try:
         now = datetime.fromisoformat(q["now"])
     except ValueError as e:
@@ -78,7 +85,8 @@ def parse_listing(q: dict) -> dict:
     if methods is not None and not (isinstance(methods, list) and all(m in METHODS for m in methods)):
         raise RequestError("bad_request", "methods")
     return {
-        "category": q["category"],
+        "category": q.get("category"),
+        "search": q.get("search"),
         "postal_code": q["postal_code"],
         "now": now,
         "sort": sort,
@@ -116,6 +124,23 @@ class Expectations:
         self.st_qty = st["available"].to_numpy()[by]
         self.st_start = np.concatenate([[0], np.cumsum(np.bincount(row, minlength=len(self.sku_ids)))])
         self.overrides: dict[int, dict[str, int]] = {}  # SKU row → full stock, after events
+        self.relevance = sk["relevance"].to_numpy()
+        self._search: tuple[dict[str, int], np.ndarray, np.ndarray] | None = None
+
+    def search_skus(self, token: str) -> np.ndarray:
+        """SKU rows matching a search query token, relevance descending."""
+        if self._search is None:
+            q = pq.read_table(self.directory / "search_queries.parquet", columns=["id", "skus"])
+            index = {t: i for i, t in enumerate(q["id"].to_pylist())}
+            start = np.concatenate([[0], np.cumsum(q["skus"].to_numpy())])
+            rows = pq.read_table(self.directory / "search_terms.parquet", columns=["sku"])["sku"].to_numpy()
+            self._search = (index, start, rows)
+        index, start, rows = self._search
+        i = index.get(token)
+        if i is None:
+            raise RequestError("unknown_query", token)
+        r = rows[start[i] : start[i + 1]].astype(np.int64)
+        return r[np.argsort(-self.relevance[r], kind="stable")]
 
     # -- state -----------------------------------------------------------------
 
@@ -166,9 +191,13 @@ class Expectations:
 
     def listing(self, body: dict) -> dict:
         q = parse_listing(body)
-        c = self.categories.get(q["category"])
-        if c is None:
-            raise RequestError("unknown_category", q["category"])
+        if q["search"] is not None:
+            rows = self.search_skus(q["search"])
+        else:
+            c = self.categories.get(q["category"])
+            if c is None:
+                raise RequestError("unknown_category", q["category"])
+            rows = self.order[self.cat_start[c] : self.cat_start[c + 1]]
         try:
             key, dest = resolve(self.adapter, self.tree, q["postal_code"])
         except InvalidPostalCode as e:
@@ -178,7 +207,6 @@ class Expectations:
         prep = batch.prepare(
             LocalOracle.tables_covering(self.rates, key), self.locations, self.services, self.holidays, self.tree, key, dest, q["now"]
         )
-        rows = self.order[self.cat_start[c] : self.cat_start[c + 1]]
         ids = self.sku_ids.take(pa.array(rows)).to_pylist()
         skus = [Sku(s, *map(int, self.dims[r])) for s, r in zip(ids, rows)]
         row_of = dict(zip(ids, rows))

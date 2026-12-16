@@ -16,6 +16,13 @@ Before the first run of a dataset, generate what it needs (each once, for seed 7
                     uv run python -m promise_harness expected M --seed 42
                     uv run python -m promise_harness golden-dataset
 
+Phase 6 (search, [search-protocol.md](search-protocol.md)) also needs the search queries in the dataset and the shop's search stand-in, built once per dataset:
+
+    cd generator && uv run python -m promise_gen queries M --seed 42      # only for datasets generated before #37
+    cd harness   && uv run python -m promise_harness search build M-42    # index, verify, stop (data/search/M-42)
+                    uv run python -m promise_harness search up M-42       # http://127.0.0.1:19300
+                    uv run python -m promise_harness search down
+
 ## What a run does
 
 1. **Checklist** (protocol section 9): mains power and Wi-Fi are read from the system and printed; closing other apps can't be checked, so the run waits for Enter (`--yes` skips the wait and records it as assumed).
