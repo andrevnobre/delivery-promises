@@ -55,8 +55,17 @@ def request(method: str, path: str, body: object = None, ndjson: bool = False, t
         URL + path, data=data, method=method,
         headers={"Content-Type": "application/x-ndjson" if ndjson else "application/json"},
     )
-    with urllib.request.urlopen(r, timeout=timeout) as f:
-        return json.loads(f.read())
+    # A search the candidate overloaded answers 429 (circuit breaker) for a while after the
+    # load stops: the harness's own calls wait for it instead of failing the run (#42).
+    for attempt in range(30):
+        try:
+            with urllib.request.urlopen(r, timeout=timeout) as f:
+                return json.loads(f.read())
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or attempt == 29:
+                raise
+            time.sleep(2)
+    raise AssertionError("unreachable")
 
 
 def data_dir(root: Path, dataset: str) -> Path:

@@ -1,0 +1,15 @@
+dataset M-42: 5599 areas, 50 locations, 8 services, 1000000 SKUs, 27303 categories and 2000 search tokens loaded in 610ms
+ready in 888ms
+cache: 256 hits, 836 misses (4.5 ms each), 630 entries, 1073 MB
+cache: 636 hits, 1452 misses (4.4 ms each), 629 entries, 1074 MB
+cache: 1009 hits, 2084 misses (4.4 ms each), 626 entries, 1073 MB
+cache: 1383 hits, 2703 misses (4.4 ms each), 627 entries, 1074 MB
+cache: 1668 hits, 3438 misses (4.4 ms each), 631 entries, 1073 MB
+cache: 2053 hits, 4032 misses (4.3 ms each), 628 entries, 1074 MB
+cache: 2361 hits, 4722 misses (4.3 ms each), 630 entries, 1072 MB
+cache: 2633 hits, 5418 misses (4.3 ms each), 628 entries, 1072 MB
+cache: 3006 hits, 6028 misses (4.3 ms each), 630 entries, 1074 MB
+cache: 3262 hits, 6763 misses (4.3 ms each), 624 entries, 1073 MB
+cache: 3527 hits, 7482 misses (4.3 ms each), 622 entries, 1072 MB
+cache: 3919 hits, 8076 misses (4.3 ms each), 622 entries, 1072 MB
+rate tables swapped in 329ms

@@ -1,0 +1,92 @@
+{
+  "probes": 200,
+  "unseen": 0,
+  "wrong": [],
+  "lag_s": {
+    "p50": 0.10500597953796387,
+    "p99": 0.16618847846984863,
+    "max": 0.17446231842041016
+  },
+  "event_batches": 3600,
+  "bad_posts": [],
+  "sender_late_s": {
+    "p99": 8.392333984375e-05,
+    "max": 0.0009937286376953125
+  },
+  "w1": {
+    "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-search/w1-0100.tsv",
+    "target": "http://127.0.0.1:54975",
+    "path": "/listing",
+    "speed": 1,
+    "offered_rate": 99.99798530676625,
+    "achieved_rate": 99.99798530676625,
+    "sent": 35988,
+    "measured": 29999,
+    "errors": 0,
+    "latency_us": {
+      "count": 29999,
+      "mean": 17835.991533051103,
+      "p50": 15103,
+      "p90": 27231,
+      "p99": 49215,
+      "p999": 85695,
+      "max": 100159
+    },
+    "service_time_us": {
+      "count": 29999,
+      "mean": 17824.225407513582,
+      "p50": 15087,
+      "p90": 27215,
+      "p99": 49215,
+      "p999": 85695,
+      "max": 100159
+    },
+    "dispatch_late_us": {
+      "count": 29999,
+      "mean": 3.7802926764225475,
+      "p50": 1,
+      "p90": 3,
+      "p99": 55,
+      "p999": 75,
+      "max": 2463
+    },
+    "histogram": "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",
+    "threads": 2,
+    "workers": 256,
+    "warmup_seconds": 60,
+    "wall_seconds": 360.02060571,
+    "start_unix_us": 1797512031360729,
+    "search": {
+      "reported": 29999,
+      "calls": {
+        "count": 29999,
+        "mean": 1,
+        "p50": 1,
+        "p90": 1,
+        "p99": 1,
+        "p999": 1,
+        "max": 1
+      },
+      "bytes": {
+        "count": 29999,
+        "mean": 715902.3359445315,
+        "p50": 700927,
+        "p90": 872447,
+        "p99": 880127,
+        "p999": 880639,
+        "max": 880639
+      },
+      "micros": {
+        "count": 29999,
+        "mean": 12157.600553351778,
+        "p50": 9471,
+        "p90": 20895,
+        "p99": 42655,
+        "p999": 79359,
+        "max": 89087
+      },
+      "shortcut_share": 0
+    }
+  },
+  "speed": 1.0
+}

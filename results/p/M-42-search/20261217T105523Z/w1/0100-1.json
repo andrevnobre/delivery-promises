@@ -1,0 +1,81 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-search/w1-0100.tsv",
+  "target": "http://127.0.0.1:54815",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 99.99798530676625,
+  "achieved_rate": 99.99798530676625,
+  "sent": 35988,
+  "measured": 29999,
+  "errors": 0,
+  "latency_us": {
+    "count": 29999,
+    "mean": 15473.472649088302,
+    "p50": 13343,
+    "p90": 24383,
+    "p99": 44511,
+    "p999": 71359,
+    "max": 88895
+  },
+  "service_time_us": {
+    "count": 29999,
+    "mean": 15462.459281976066,
+    "p50": 13335,
+    "p90": 24383,
+    "p99": 44511,
+    "p999": 71359,
+    "max": 88831
+  },
+  "dispatch_late_us": {
+    "count": 29999,
+    "mean": 3.2280742691423048,
+    "p50": 1,
+    "p90": 3,
+    "p99": 51,
+    "p999": 68,
+    "max": 1449
+  },
+  "histogram": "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",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 360.018329401,
+  "start_unix_us": 1797507332228128,
+  "search": {
+    "reported": 29999,
+    "calls": {
+      "count": 29999,
+      "mean": 1,
+      "p50": 1,
+      "p90": 1,
+      "p99": 1,
+      "p999": 1,
+      "max": 1
+    },
+    "bytes": {
+      "count": 29999,
+      "mean": 715966.0607353578,
+      "p50": 700927,
+      "p90": 872447,
+      "p99": 880127,
+      "p999": 880639,
+      "max": 880639
+    },
+    "micros": {
+      "count": 29999,
+      "mean": 11480.269408980299,
+      "p50": 8951,
+      "p90": 19471,
+      "p99": 39583,
+      "p999": 68863,
+      "max": 79487
+    },
+    "shortcut_share": 0
+  },
+  "memory": {
+    "samples": 590,
+    "median_gb": 2.65,
+    "max_gb": 2.668
+  },
+  "wall_start": 1797507332.2158644
+}

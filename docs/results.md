@@ -145,3 +145,35 @@ Speed is unchanged. C-rust and C-go load the statistical dataset with no code ch
 
 - The history is synthetic and has no seasonality, weight or weekday effects. Its route effects live at one level, the state. On real data the winner of H against S could change.
 - The ceiling knows only the probability of the "remote town" extra, not which towns got it, so it isn't a hard bound.
+
+## Phase 6: search with a delivery filter
+
+Rules in [search-protocol.md](search-protocol.md), frozen before building. P pushes each query's delivery tiers into the shop's search as 4 Roaring bit planes over the catalog, so the search returns the exact page, `total` and `tier_counts` in one call ([candidates/p/DESIGN.md](../candidates/p/DESIGN.md)). Tuned on seed 7 ([tuning-log.md](tuning-log.md)), frozen at 46d73bd, measured once on seed 42 on the AWS m7g.4xlarge with the protocol's search heap (4 GB at M, 8 GB at L). Raw output: `results/p/`.
+
+| P, seed 42 | M-42 | L-42 |
+|---|---:|---:|
+| Verdict | **pass** | **fail** |
+| Golden; correctness | 32/32; 5,000/5,000 | 32/32; 2,000/2,000 |
+| p99 at 100 req/s (gate 50 ms at M, 100 ms at L) | 44.6 ms | not reached: 385–432 ms and thousands of errors at 25 req/s |
+| Highest rate within the gate | 200 req/s | none |
+| Time in the search per query, p50 / p99 (100 req/s at M, 25 at L) | 9 / 40 ms | 64 ms p50 |
+| Bytes to and from the search per query | 0.70 MB | 6.7 MB |
+| Steady-state memory (P plus what it adds to the search) | 3.86 GB | – |
+| Freshness p99 | 0.15 s | 4.7–25 s, with failed answers |
+| Rate change propagation | 1.26 s | not run |
+| Cold start to first correct answer | 0.95 s | – |
+
+The L run is partial: it stopped before W3 on a harness bug, now fixed, and was not repeated ([PARTIAL.md](../results/p/L-42-search/20261217T131811Z/PARTIAL.md)).
+
+### What the numbers say
+
+- **At 1M SKUs, pushing the eligible set into the search works.** P passes every gate at M with room (p99 44.6 ms up to 200 req/s), and every answer is exact, deep pages included.
+- **At 10M SKUs it fails, and the reason is the request's size.** The planes cover the whole catalog, whatever the query matches: 6.7 MB per request at L. OpenSearch spends tens of ms reading them, and concurrent requests fill an 8 GB heap until its circuit breaker refuses them. The cost grows with the catalog, not with the result.
+- **A cache doesn't save it.** Replaying W1 at L, even an unbounded cache of tier sets would hit 53% of the time; one that fits in 1 GB hits about 3%. Storing the planes in the search was tried in tuning and cost more than it saved.
+- **What could change the verdict** is a request that grows with the matches instead of the catalog, for example planes only over each query's matches. That is a different candidate and was not built.
+
+### Caveats
+
+- The search is a stand-in: synthetic query tokens, one shard, no text scoring. A real search does more work per query, which makes P's share smaller but the time budget tighter.
+- The reference W (the loop in windows of 1,000, #43) isn't measured yet.
+

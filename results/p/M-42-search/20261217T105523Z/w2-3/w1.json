@@ -1,0 +1,75 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-search/w1-0100.tsv",
+  "target": "http://127.0.0.1:59957",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 99.99798530676625,
+  "achieved_rate": 99.99798530676625,
+  "sent": 35988,
+  "measured": 29999,
+  "errors": 0,
+  "latency_us": {
+    "count": 29999,
+    "mean": 17685.337511250375,
+    "p50": 14951,
+    "p90": 27103,
+    "p99": 48671,
+    "p999": 84351,
+    "max": 99839
+  },
+  "service_time_us": {
+    "count": 29999,
+    "mean": 17673.582652755093,
+    "p50": 14935,
+    "p90": 27087,
+    "p99": 48671,
+    "p999": 84287,
+    "max": 99839
+  },
+  "dispatch_late_us": {
+    "count": 29999,
+    "mean": 3.7834927830927696,
+    "p50": 1,
+    "p90": 3,
+    "p99": 53,
+    "p999": 76,
+    "max": 3213
+  },
+  "histogram": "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",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 360.020311215,
+  "start_unix_us": 1797512754849113,
+  "search": {
+    "reported": 29999,
+    "calls": {
+      "count": 29999,
+      "mean": 1,
+      "p50": 1,
+      "p90": 1,
+      "p99": 1,
+      "p999": 1,
+      "max": 1
+    },
+    "bytes": {
+      "count": 29999,
+      "mean": 715902.3359445315,
+      "p50": 700927,
+      "p90": 872447,
+      "p99": 880127,
+      "p999": 880639,
+      "max": 880639
+    },
+    "micros": {
+      "count": 29999,
+      "mean": 12045.303043434782,
+      "p50": 9367,
+      "p90": 20831,
+      "p99": 42367,
+      "p999": 79295,
+      "max": 89087
+    },
+    "shortcut_share": 0
+  }
+}
