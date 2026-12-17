@@ -232,3 +232,38 @@ All invented. For Phase 6 ([search-protocol.md](search-protocol.md), section 4):
 Seed 7 (tuning) has the same shape: 168,275,595 pairs at L, 63,582 SKUs per query weighted by traffic. The weighted mean at L is about twice the category listing of the main benchmark (36,542): a search here costs more promise work than a category page.
 
 Generating the queries takes 2.1 s at S, 12 s at M and 2 to 3 minutes at L (3.2 GB peak). Written as `search_queries.parquet` and `search_terms.parquet` ([dataset-format.md](dataset-format.md)); `validate` checks them at every scale.
+
+## Drawn areas (#45)
+
+All invented. For Phase 7 ([geo-protocol.md](geo-protocol.md), section 4): quick-commerce dark stores that draw their delivery areas on the map. Code: `generator/src/promise_gen/geo.py`; added as `geo_*` files, so every earlier file stays byte for byte the same.
+
+- **Urban radius** of a municipality: √(population ÷ (π × 3,000 people per km²)), clipped to 2–30 km. São Paulo gets 30 km, a city of 500k about 7 km.
+- **Dark stores** in the 41 municipalities of 500k+ people (29% of the population), drawn by population: at L, São Paulo has 204 and Rio 97. Each sits at a uniform point within 0.6 × its city's urban radius. Open every day, cutoff 22:00, handling 0, priority 0.
+- **Service `quick`**: same day, transit 0, every day, up to 10 kg. Each store draws two rings around itself: inner 1.5–3 km (R$ 4.90–8.90) and outer 3–8 km, at least 1 km wider (R$ 3–7 more). Both cover the inner ring, so the overlap rule (cheapest wins) is exercised at every store.
+- **Shapes.** A circle is a regular 64-gon. 30% of outer rings are hand-drawn-like instead: 12–40 vertices at sorted random angles, 60–120% of the radius, at least 0.02 rad apart, so star-shaped around the store and simple. Coordinates are rounded to millionths of a degree.
+- **Stock.** Each store carries a popularity-weighted sample of first-party SKUs among the 10 × assortment most popular, 1–30 units. Stock events over the same hour as the main stream, by popularity, with the same rules (sell-outs, sales, restocks).
+- **Area events.** Every store shrinks its outer ring once in the hour (vertices pulled towards the store to 50–80%) and restores it 5–20 minutes later.
+- **Buyer points.** A pool per dataset: municipality by population, postal key uniform in its ranges, point uniform in its urban disk, so point and postal code always agree.
+
+| Seed 42 | S | M | L |
+|---|---:|---:|---:|
+| Dark stores; SKUs each | 20; 500 | 200; 3,000 | 1,000; 10,000 |
+| Areas; vertices | 40; 2,338 | 400; 23,451 | 2,000; 117,682 |
+| Stock rows; stock events; area events | 10,000; 2,000; 40 | 600,000; 20,000; 400 | 10,000,000; 100,000; 2,000 |
+| Buyer points in the pool | 20,000 | 100,000 | 100,000 |
+| Buyer points under at least one area | 4% | 18% | 27% |
+| Distinct sets of areas over the map (res-9 cell centres) | 60 | 2,845 | 28,456 |
+| Size on disk (zstd) | 0.5 MB | 3.4 MB | 23 MB |
+
+H3 cells, counted with h3-py 4.5 (`generator/scripts/geo_report.py`; H3 isn't part of the semantics). "Per area" is the mean of cells touching one area; "boundary" is the share of those that an edge crosses, so an exact test is needed there:
+
+| Resolution (cell area) | M: cells touching any area | M: per area | L: cells touching any area | L: per area | Boundary share |
+|---|---:|---:|---:|---:|---:|
+| 7 (5.2 km²) | 2,080 | 18 | 3,573 | 18 | 72% |
+| 8 (0.74 km²) | 12,302 | 92 | 21,836 | 91 | 38% |
+| 9 (0.11 km²) | 80,397 | 562 | 144,813 | 555 | 17% |
+| 10 (0.015 km²) | 547,628 | 3,720 | 992,247 | 3,678 | 7% |
+
+Seed 7 has the same shape (2,334 distinct area sets at M, 28,829 at L).
+
+**What this says.** The map is small: under a million cells even at resolution 10, a few MB as a hash map. The hard part is overlap, not area: at L, São Paulo's 204 stores stack up to 46 areas over one place (median 5 where there is any, p99 33), and there are about 28 thousand distinct sets of areas. A zone keyed by "postal zone × set of areas" multiplies, so a candidate shouldn't precompute per combination. Generating takes 1 s at S, 2.5 s at M and 9 s at L.

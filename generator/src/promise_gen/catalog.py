@@ -161,8 +161,8 @@ class Events:
     available: np.ndarray  # new absolute value
 
 
-def generate_events(cat: Catalog, stock: Stock, n: int, start: datetime, seed: int) -> Events:
-    rng = _rng(seed, "events")
+def generate_events(cat: Catalog, stock: Stock, n: int, start: datetime, seed: int, part: str = "events") -> Events:
+    rng = _rng(seed, part)
     w = cat.popularity[stock.sku]
     rows = rng.choice(len(stock.sku), size=n, p=w / w.sum())
     offsets = np.sort(rng.integers(0, int(EVENT_WINDOW.total_seconds() * 1000), n))

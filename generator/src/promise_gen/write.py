@@ -21,6 +21,7 @@ from .geography import generate_areas
 from .history import generate_history
 from .holidays import generate_holidays
 from .network import generate_network
+from .geo import CUTOFF, METHOD, SERVICE, WEEKDAYS as GEO_WEEKDAYS, WEIGHT_MAX, generate_geo, buyer_points
 from .search import write_queries
 from .sources import MUNICIPALITIES_SHA256, MUNICIPALITIES_URL, POPULATION_URL, load_municipalities
 
@@ -63,6 +64,123 @@ def add_queries(out: Path) -> dict:
     kinds = pq.read_table(out / "locations.parquet", columns=["kind"]).column("kind").to_pylist()
     popularity = generate_catalog(SKUS[scale], kinds.count("seller"), seed).popularity
     manifest["counts"] |= write_queries(out, popularity, seed)
+    manifest["files"] = file_hashes(out)
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    return manifest
+
+
+def add_geo(raw_dir: Path, out: Path) -> dict:
+    """#45: add the drawn-area files (geo_*) to a dataset. Format: docs/dataset-format.md, section "Drawn areas"."""
+    manifest = json.loads((out / "manifest.json").read_text())
+    scale, seed = manifest["scale"], manifest["seed"]
+    ms = load_municipalities(raw_dir)
+    kinds = pq.read_table(out / "locations.parquet", columns=["kind"]).column("kind").to_pylist()
+    cat = generate_catalog(SKUS[scale], kinds.count("seller"), seed)
+    start = datetime.fromisoformat(manifest["events_start"])
+    g = generate_geo(ms, cat, scale, start, seed)
+    currency = pq.read_table(out / "services.parquet", columns=["currency"]).column("currency")[0].as_py()
+    micro = pa.int64()
+    stores = g.stores
+    _write(
+        pa.table(
+            {
+                "id": [s.id for s in stores],
+                "kind": ["store"] * len(stores),
+                "area": [s.area for s in stores],
+                "working_weekdays": [_days(GEO_WEEKDAYS)] * len(stores),
+                "cutoff": [CUTOFF] * len(stores),
+                "handling_days": pa.array([0] * len(stores), pa.int64()),
+                "priority": pa.array([0] * len(stores), pa.int64()),
+                "lat": pa.array([s.lat for s in stores], micro),
+                "lng": pa.array([s.lng for s in stores], micro),
+            }
+        ),
+        out / "geo_locations.parquet",
+    )
+    _write(
+        pa.table(
+            {
+                "id": [SERVICE],
+                "carrier": [SERVICE],
+                "method": [METHOD.value],
+                "working_weekdays": [_days(GEO_WEEKDAYS)],
+                "cubic_divisor": pa.array([6000], pa.int64()),
+                "currency": [currency],
+            }
+        ),
+        out / "geo_services.parquet",
+    )
+    ids = list(g.areas)
+    _write(
+        pa.table(
+            {
+                "id": ids,
+                "lat": pa.array([g.areas[a].lat.tolist() for a in ids], pa.list_(micro)),
+                "lng": pa.array([g.areas[a].lng.tolist() for a in ids], pa.list_(micro)),
+            }
+        ),
+        out / "geo_areas.parquet",
+    )
+    n = len(g.rows)
+    _write(
+        pa.table(
+            {
+                "service": [SERVICE] * n,
+                "origin": [r.origin for r in g.rows],
+                "area": [r.area for r in g.rows],
+                "weight_min": pa.array([0] * n, pa.int64()),
+                "weight_max": pa.array([WEIGHT_MAX] * n, pa.int64()),
+                "price": pa.array([r.price for r in g.rows], pa.int64()),
+                "transit_days": pa.array([0] * n, pa.int64()),
+            }
+        ),
+        out / "geo_rate_rows.parquet",
+    )
+    sku_ids = _ids("sku-", len(cat))
+    loc_ids = pa.array([s.id for s in stores], pa.string())
+    st = g.stock
+    _write(
+        pa.table({"sku": sku_ids.take(pa.array(st.sku)), "location": loc_ids.take(pa.array(st.location)), "available": st.available}),
+        out / "geo_stock.parquet",
+    )
+    _write(
+        pa.table(
+            {
+                "ts": pa.array(g.stock_events_ts, pa.timestamp("ms", tz="UTC")),
+                "sku": sku_ids.take(pa.array(st.sku[g.stock_events_row])),
+                "location": loc_ids.take(pa.array(st.location[g.stock_events_row])),
+                "available": g.stock_events_available,
+            }
+        ),
+        out / "geo_stock_events.parquet",
+    )
+    ev = g.area_events
+    _write(
+        pa.table(
+            {
+                "ts": pa.array(np.array([e.ts for e in ev], dtype="datetime64[ms]"), pa.timestamp("ms", tz="UTC")),
+                "area": [e.area for e in ev],
+                "lat": pa.array([e.polygon.lat.tolist() for e in ev], pa.list_(micro)),
+                "lng": pa.array([e.polygon.lng.tolist() for e in ev], pa.list_(micro)),
+            }
+        ),
+        out / "geo_area_events.parquet",
+    )
+    codes, lat, lng, muni = buyer_points(ms, generate_areas(ms, seed), scale, seed)
+    _write(
+        pa.table({"postal_code": codes, "lat": pa.array(lat, micro), "lng": pa.array(lng, micro), "municipality": muni}),
+        out / "geo_points.parquet",
+    )
+    manifest["counts"] |= {
+        "geo_locations": len(stores),
+        "geo_areas": len(ids),
+        "geo_vertices": int(sum(len(p.lat) for p in g.areas.values())),
+        "geo_rate_rows": n,
+        "geo_stock_rows": len(st.sku),
+        "geo_stock_events": len(g.stock_events_row),
+        "geo_area_events": len(ev),
+        "geo_points": len(codes),
+    }
     manifest["files"] = file_hashes(out)
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest
