@@ -112,3 +112,5 @@ Seed 7, laptop (Apple M3 Pro, OpenSearch in Docker Desktop, heap 4 GB). "Bench" 
 | 9 | **W1 direct on L-7** after #2 (search heap 4 GB, half the protocol's 8 GB, as the laptop's Docker VM can't hold more) | 100 req/s: 4,849 of 6,025 requests failed, search time p50 12.8 s. 25 req/s: 1,259 of 1,461 failed, search p50 11.2 s. OpenSearch's parent circuit breaker tripped 10,256 times: concurrent 6.5 MB requests don't fit a 4 GB heap. Cache 57 hits, 1,665 misses at 36 ms (4 threads, under load) | Diagnosis |
 
 **End of P's tuning session** (2026-12-17). Kept: #2 (per-SKU tier entries, built in parallel, `--build-threads 4`). P is correct at M and L after it. On this laptop P doesn't pass M at 100 req/s (W1 direct p99 59–90 ms, set by the time inside the search) and can't run L under load at all. What sets both is the request's size: the 4 planes cover the whole catalog (0.7 MB at M, 6.5 MB at L), and the cache can't avoid that (an unbounded one would hit 53% at L; 1 GB holds about 60 L entries). The measurement that counts is #42's, on the AWS machine with the protocol's heap.
+
+P is frozen at 46d73bd (2026-12-17); #42 measures that commit.
