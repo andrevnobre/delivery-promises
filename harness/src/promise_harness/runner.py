@@ -41,7 +41,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .check import check_golden, check_sample
-from .golden import golden_checks
+from .golden import golden_checks, golden_geo_checks
 from .measure import build_loadgen, cold_start, run_w1, run_w2, run_w3
 from .procs import ROOT, Candidate, MemorySampler
 
@@ -135,10 +135,14 @@ def median_min_max(values: list[float | None]) -> dict:
 
 
 def run_protocol(name: str, scale: str, seed: int, *, reps: int = 3, quick: bool = False, yes: bool = False,
-                 out_root: Path | None = None, search: bool = False) -> dict:
+                 out_root: Path | None = None, search: bool = False, geo: bool = False) -> dict:
+    """`geo`: Phase 7 (docs/geo-protocol.md): workloads <scale>-<seed>-geo, golden/geo as well
+    as golden/, and the area change lag gate."""
+    if search and geo:
+        raise SystemExit("--search and --geo don't go together")
     cand = Candidate.load(name)
     data = ROOT / "data" / "generated" / f"{scale}-{seed}"
-    tag = f"{scale}-{seed}" + ("-search" if search else "")
+    tag = f"{scale}-{seed}" + ("-search" if search else "-geo" if geo else "")
     wl = ROOT / "data" / "workloads" / tag
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + ("-quick" if quick else "")
     out = (out_root or ROOT / "results") / name / tag / stamp
@@ -146,13 +150,16 @@ def run_protocol(name: str, scale: str, seed: int, *, reps: int = 3, quick: bool
     noop = name == "noop"
     needed = [data / "manifest.json", wl / "manifest.json"] + (
         [] if noop else [wl / "expected.jsonl", ROOT / "data" / "generated" / "golden" / "manifest.json"]
-    ) + ([ROOT / "data" / "search" / f"{scale}-{seed}" / "standin.json"] if search else [])
+    ) + ([ROOT / "data" / "search" / f"{scale}-{seed}" / "standin.json"] if search else []) + (
+        [ROOT / "data" / "generated" / "golden-geo" / "manifest.json", data / "geo_areas.parquet"] if geo and not noop else []
+    )
     missing = [str(p.relative_to(ROOT)) for p in needed if not p.exists()]
     if missing:
         out.rmdir()
         raise SystemExit(
             "missing: " + ", ".join(missing) + f"\n(promise_gen generate {scale} --seed {seed}; promise_harness workload / "
-            f"expected {scale} --seed {seed}{' --search' if search else ''}; promise_harness golden-dataset"
+            f"expected {scale} --seed {seed}{' --search' if search else ' --geo' if geo else ''}; promise_harness golden-dataset"
+            f"{f'; promise_gen geo {scale} --seed {seed}' if geo else ''}"
             f"{f'; promise_harness search build {scale}-{seed}' if search else ''})"
         )
     gates = GATES.get(scale, GATES["M"])
@@ -162,7 +169,7 @@ def run_protocol(name: str, scale: str, seed: int, *, reps: int = 3, quick: bool
     speed = 6.0 if quick else 1.0
     reps = 1 if quick else reps
 
-    env = environment() | {"candidate": name, "scale": scale, "seed": seed, "quick": quick, "reps": reps, "search": search}
+    env = environment() | {"candidate": name, "scale": scale, "seed": seed, "quick": quick, "reps": reps, "search": search, "geo": geo}
     env["checklist"] = checklist(yes or quick)
     env["candidate_versions"] = cand.versions()
     (out / "env.json").write_text(json.dumps(env, indent=2) + "\n")
@@ -218,6 +225,12 @@ def run_protocol(name: str, scale: str, seed: int, *, reps: int = 3, quick: bool
         r, s = fresh("golden", ROOT / "data" / "generated" / "golden", None)
         rep = check_golden(r.url, golden_checks(search=search))
         stop(r, s)
+        if geo:  # Phase 7: the drawn-area cases too, on their own dataset
+            r, s = fresh("golden-geo", ROOT / "data" / "generated" / "golden-geo", None)
+            rep_geo = check_golden(r.url, golden_geo_checks())
+            stop(r, s)
+            rep.checked += rep_geo.checked
+            rep.failed += rep_geo.failed
         (out / "golden.json").write_text(json.dumps(rep.as_json(), indent=2) + "\n")
         summary["golden"] = {"checked": rep.checked, "failed": len(rep.failed)}
         log(f"golden: {rep.checked - len(rep.failed)}/{rep.checked}")
@@ -302,6 +315,10 @@ def run_protocol(name: str, scale: str, seed: int, *, reps: int = 3, quick: bool
             "wrong": sum(len(d["wrong"]) for d in w2),
             "bad_posts": sum(len(d["bad_posts"]) for d in w2),
         }
+        if geo:
+            summary["w2"]["area_lag_p99_s"] = median_min_max([d.get("area", {}).get("lag_s", {}).get("p99") for d in w2])
+            summary["w2"]["area_lag_p50_s"] = median_min_max([d.get("area", {}).get("lag_s", {}).get("p50") for d in w2])
+            summary["w2"]["area_unseen"] = sum(d.get("area", {}).get("unseen", 0) for d in w2)
         w3 = []
         for i in range(1, reps + 1):
             r, s = fresh(f"w3-{i}")
@@ -348,6 +365,10 @@ def gate_verdicts(s: dict, gates: dict) -> dict:
         f = s["w2"]["freshness_p99_s"]["median"]
         out["freshness p99"] = {"value_s": f, "gate_s": gates["freshness_p99_s"],
                                 "pass": f is not None and f <= gates["freshness_p99_s"] and s["w2"]["wrong"] == 0 and s["w2"]["bad_posts"] == 0}
+    if "area_lag_p99_s" in s.get("w2", {}):  # Phase 7, geo protocol section 8: the stock gate's values
+        a = s["w2"]["area_lag_p99_s"]["median"]
+        out["area change lag p99"] = {"value_s": a, "gate_s": gates["freshness_p99_s"],
+                                      "pass": a is not None and a <= gates["freshness_p99_s"] and s["w2"]["wrong"] == 0}
     if "w3" in s:
         p = s["w3"]["propagation_s"]["median"]
         out["rate change propagation"] = {"value_s": p, "gate_s": gates["propagation_s"],
@@ -388,6 +409,9 @@ def summary_markdown(s: dict) -> str:
         lines += ["", "## W2 freshness", "", f"Lag p50 {_fmt(w['freshness_p50_s']['median'], ' s')}, "
                   f"p99 {_fmt(w['freshness_p99_s']['median'], ' s')} (min {_fmt(w['freshness_p99_s']['min'])}, max {_fmt(w['freshness_p99_s']['max'])}), "
                   f"max {_fmt(w['freshness_max_s']['median'], ' s')}. Unseen probes: {w['unseen']}. Wrong answers: {w['wrong']}."]
+        if "area_lag_p99_s" in w:
+            lines += ["", f"Area change lag p50 {_fmt(w['area_lag_p50_s']['median'], ' s')}, p99 {_fmt(w['area_lag_p99_s']['median'], ' s')} "
+                      f"(min {_fmt(w['area_lag_p99_s']['min'])}, max {_fmt(w['area_lag_p99_s']['max'])}). Unseen area probes: {w['area_unseen']}."]
     if s.get("w3"):
         w = s["w3"]
         lines += ["", "## W3 rate change", "", f"Propagation {_fmt(w['propagation_s']['median'], ' s')} "

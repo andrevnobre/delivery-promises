@@ -27,7 +27,8 @@ from .country import resolve
 from .dataset import Dataset
 from .model import RateRow, RateTable, Sku
 from .oracle import Promise, UnknownSku, _promise
-from .parquet import load_base
+from .drawn import Point, Polygon
+from .parquet import load_base, load_geo_base
 from .postal import PostalRange
 
 
@@ -60,12 +61,22 @@ class Where:
 
 
 class LocalOracle:
-    def __init__(self, directory: Path):
+    def __init__(self, directory: Path, geo: bool = False):
+        """`geo` adds Phase 7's dark stores, drawn services, areas and their stock (geo_* files)."""
         self.adapter, self.tree, self.holidays, self.locations, self.services = load_base(directory)
+        self.drawn_areas: dict[str, Polygon] = {}
+        self.drawn_tables: dict = {}
+        if geo:
+            geo_locations, geo_services, self.drawn_areas, self.drawn_tables = load_geo_base(directory)
+            self.locations = self.locations | geo_locations
+            self.services = self.services | geo_services
         self.rates = pq.read_table(directory / "rate_rows.parquet")
         self.skus = pq.read_table(directory / "skus.parquet", columns=["id", "weight", "length", "width", "height"])
         self._sku_ids = _Column(self.skus["id"])
         self.stock = pq.read_table(directory / "stock.parquet")
+        if geo:
+            both = pa.concat_tables([self.stock, pq.read_table(directory / "geo_stock.parquet").cast(self.stock.schema)])
+            self.stock = both.sort_by([("sku", "ascending"), ("location", "ascending")])
         self._stock_skus = _Column(self.stock["sku"])
 
     @staticmethod
@@ -108,13 +119,17 @@ class LocalOracle:
         now: datetime,
         *,
         stock: Mapping[str, Mapping[str, int]] | None = None,
+        point: Point | None = None,
+        areas: Mapping[str, Polygon] | None = None,
     ) -> dict[str, Promise]:
-        """Promise per SKU. `stock` overrides a SKU's whole stock (location → available)."""
+        """Promise per SKU. `stock` overrides a SKU's whole stock (location → available);
+        `areas` overrides drawn areas' polygons (area id → polygon), as after area events."""
         sku_ids = list(sku_ids)
         skus = {s: self.sku(s) for s in sku_ids}
         st = {}
         for s in sku_ids:
             for loc, q in (stock[s] if stock and s in stock else self.initial_stock(s)).items():
                 st[(s, loc)] = q
-        ds = Dataset(self.adapter, self.tree, self.holidays, self.locations, self.services, where.tables, skus, st)
-        return {s: _promise(ds, s, where.key, where.destination, now) for s in sku_ids}
+        drawn = self.drawn_areas | dict(areas or {})
+        ds = Dataset(self.adapter, self.tree, self.holidays, self.locations, self.services, where.tables, skus, st, drawn, self.drawn_tables)
+        return {s: _promise(ds, s, where.key, where.destination, now, point) for s in sku_ids}

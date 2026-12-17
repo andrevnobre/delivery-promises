@@ -28,10 +28,11 @@ import pyarrow.parquet as pq
 from promise_ref import batch
 from promise_ref.calendar import MAX_TIER
 from promise_ref.country import UnknownPostalCode, resolve
+from promise_ref.drawn import InvalidPolygon, Point, Polygon, valid_point, validate as validate_polygon
 from promise_ref.local import LocalOracle
 from promise_ref.model import Method, Sku
 from promise_ref.oracle import ListingResult
-from promise_ref.parquet import load_base
+from promise_ref.parquet import load_base, load_geo_base
 from promise_ref.postal import InvalidPostalCode
 
 METHODS = {m.value for m in Method}
@@ -84,7 +85,9 @@ def parse_listing(q: dict) -> dict:
         raise RequestError("bad_request", "max_tier")
     if methods is not None and not (isinstance(methods, list) and all(m in METHODS for m in methods)):
         raise RequestError("bad_request", "methods")
+    point = parse_point(q.get("point"))
     return {
+        "point": point,
         "category": q.get("category"),
         "search": q.get("search"),
         "postal_code": q["postal_code"],
@@ -97,11 +100,40 @@ def parse_listing(q: dict) -> dict:
     }
 
 
+def parse_point(p) -> Point | None:
+    """Phase 7 (docs/geo-protocol.md): an optional {"lat", "lng"} of integer millionths of a degree."""
+    if p is None:
+        return None
+    ok = isinstance(p, dict) and set(p) == {"lat", "lng"} and all(type(p[k]) is int for k in ("lat", "lng"))
+    if not ok or not valid_point(Point(p["lat"], p["lng"])):
+        raise RequestError("invalid_point", str(p))
+    return Point(p["lat"], p["lng"])
+
+
+def parse_polygon(e: dict) -> Polygon:
+    lat, lng = e.get("lat"), e.get("lng")
+    if not (isinstance(lat, list) and isinstance(lng, list) and all(type(x) is int for x in lat + lng)):
+        raise RequestError("invalid_area", str(e.get("area")))
+    poly = Polygon(tuple(lat), tuple(lng))
+    try:
+        validate_polygon(poly)
+    except InvalidPolygon as err:
+        raise RequestError("invalid_area", f"{e.get('area')}: {err}") from err
+    return poly
+
+
 class Expectations:
-    def __init__(self, directory: Path):
+    def __init__(self, directory: Path, geo: bool = False):
+        """`geo` adds Phase 7's dark stores, drawn services, areas and dark-store stock (geo_* files)."""
         self.directory = directory
         self.adapter, self.tree, self.holidays, self.locations, self.services = load_base(directory)
         self.rates = pq.read_table(directory / "rate_rows.parquet")
+        self.drawn_areas: dict[str, Polygon] = {}
+        self.drawn_tables: dict = {}
+        if geo:
+            geo_locations, geo_services, self.drawn_areas, self.drawn_tables = load_geo_base(directory)
+            self.locations = self.locations | geo_locations
+            self.services = self.services | geo_services
 
         sk = pq.read_table(directory / "skus.parquet", columns=["id", "weight", "length", "width", "height", "category", "relevance"])
         cats = pq.read_table(directory / "categories.parquet", columns=["id"])
@@ -115,6 +147,8 @@ class Expectations:
         self.dims = np.stack([sk[c].to_numpy() for c in ("weight", "length", "width", "height")], axis=1)
 
         st = pq.read_table(directory / "stock.parquet")
+        if geo:
+            st = pa.concat_tables([st, pq.read_table(directory / "geo_stock.parquet").cast(st.schema)])
         row = pc.index_in(st["sku"], self.sku_ids).to_numpy(zero_copy_only=False).astype(np.int64)
         loc_ids = sorted(self.locations)
         self.loc_ids = loc_ids
@@ -173,6 +207,17 @@ class Expectations:
             st[e["location"]] = e["available"]
             self.overrides[i] = st
 
+    def apply_area_events(self, events: Iterable[dict]) -> None:
+        """Area events in order (Phase 7, W2). Validates the whole batch before applying any."""
+        events = list(events)
+        polys = []
+        for e in events:
+            if not isinstance(e, dict) or e.get("area") not in self.drawn_areas:
+                raise RequestError("unknown_area", str(e.get("area") if isinstance(e, dict) else e))
+            polys.append(parse_polygon(e))
+        for e, p in zip(events, polys):
+            self.drawn_areas[e["area"]] = p
+
     def replace_service(self, service: str, path: Path) -> None:
         """Every table of `service` replaced by the rows in a Parquet file (W3)."""
         if service not in self.services:
@@ -205,7 +250,8 @@ class Expectations:
         except UnknownPostalCode as e:
             raise RequestError("unknown_postal_code", q["postal_code"]) from e
         prep = batch.prepare(
-            LocalOracle.tables_covering(self.rates, key), self.locations, self.services, self.holidays, self.tree, key, dest, q["now"]
+            LocalOracle.tables_covering(self.rates, key), self.locations, self.services, self.holidays, self.tree, key, dest, q["now"],
+            q["point"], self.drawn_tables, self.drawn_areas,
         )
         ids = self.sku_ids.take(pa.array(rows)).to_pylist()
         skus = [Sku(s, *map(int, self.dims[r])) for s, r in zip(ids, rows)]
@@ -230,9 +276,9 @@ class Expectations:
             return {"status": 400, "body": {"error": e.code}}
 
 
-def write_expected(dataset: Path, workloads: Path) -> int:
+def write_expected(dataset: Path, workloads: Path, geo: bool = False) -> int:
     """expected.jsonl next to correctness.jsonl: one {"id", "status", "body"} per query."""
-    ex = Expectations(dataset)
+    ex = Expectations(dataset, geo=geo)
     n = 0
     with (workloads / "expected.jsonl").open("w") as f:
         for line in (workloads / "correctness.jsonl").read_text().splitlines():

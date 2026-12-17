@@ -29,11 +29,13 @@ def main() -> None:
     w.add_argument("scale", choices=["S", "M", "L"])
     w.add_argument("--seed", type=int, default=42)
     w.add_argument("--search", action="store_true", help="Phase 6: listings name search query tokens; written to <scale>-<seed>-search")
+    w.add_argument("--geo", action="store_true", help="Phase 7: listings carry a buyer point, W2 adds area events; written to <scale>-<seed>-geo")
     e = sub.add_parser("expected")
     e.add_argument("scale", choices=["S", "M", "L"])
     e.add_argument("--seed", type=int, default=42)
     e.add_argument("--variant", help="a derived dataset, e.g. stat-H: data/generated/<scale>-<seed>-<variant>, same queries")
     e.add_argument("--search", action="store_true", help="Phase 6: answers for the workloads in <scale>-<seed>-search")
+    e.add_argument("--geo", action="store_true", help="Phase 7: answers for the workloads in <scale>-<seed>-geo")
     sub.add_parser("golden-dataset")
     c = sub.add_parser("check")
     c.add_argument("--target", required=True)
@@ -42,6 +44,7 @@ def main() -> None:
     g.add_argument("--workloads", help="e.g. M-42")
     c.add_argument("--limit", type=int)
     c.add_argument("--search", action="store_true", help="with --golden: the golden cases as search queries (Phase 6)")
+    c.add_argument("--geo", action="store_true", help="with --golden: golden/geo through the interface (Phase 7; candidate on data/generated/golden-geo)")
     c.add_argument("--out", type=Path)
     r = sub.add_parser("run")
     r.add_argument("candidate")
@@ -53,6 +56,7 @@ def main() -> None:
     r.add_argument("--yes", action="store_true", help="don't wait for the checklist confirmation")
     r.add_argument("--out", type=Path, help="results root (default: results/)")
     r.add_argument("--search", action="store_true", help="Phase 6: search listings against the shop's search stand-in")
+    r.add_argument("--geo", action="store_true", help="Phase 7: listings with buyer points and drawn areas")
     sub.add_parser("report")
     se = sub.add_parser("search", help="the shop's search stand-in for Phase 6 (#38)")
     se.add_argument("action", choices=["build", "up", "down", "verify"])
@@ -63,9 +67,11 @@ def main() -> None:
     if args.cmd == "workload":
         from .workload import write_workloads
 
+        if args.search and args.geo:
+            raise SystemExit("--search and --geo don't go together")
         name = f"{args.scale}-{args.seed}"
-        out = ROOT / "data" / "workloads" / (f"{name}-search" if args.search else name)
-        doc = write_workloads(ROOT / "data" / "generated" / name, RAW, out, search=args.search)
+        out = ROOT / "data" / "workloads" / (f"{name}-search" if args.search else f"{name}-geo" if args.geo else name)
+        doc = write_workloads(ROOT / "data" / "generated" / name, RAW, out, search=args.search, geo=args.geo)
         print(json.dumps({"counts": doc["counts"], "seconds": doc["seconds"]}, indent=2))
     elif args.cmd == "expected":
         import time
@@ -85,19 +91,24 @@ def main() -> None:
             if args.variant:
                 raise SystemExit("--search and --variant don't go together")
             n = write_expected(ROOT / "data" / "generated" / name, ROOT / "data" / "workloads" / f"{name}-search")
+        elif args.geo:
+            n = write_expected(ROOT / "data" / "generated" / name, ROOT / "data" / "workloads" / f"{name}-geo", geo=True)
         else:
             n = write_expected(ROOT / "data" / "generated" / name, ROOT / "data" / "workloads" / name)
         print(json.dumps({"expected": n, "seconds": round(time.perf_counter() - t0, 1)}))
     elif args.cmd == "golden-dataset":
         from .golden import write_golden_dataset
 
+        from .golden import GOLDEN
+
         write_golden_dataset(ROOT / "data" / "generated" / "golden")
+        write_golden_dataset(ROOT / "data" / "generated" / "golden-geo", GOLDEN / "geo")
     elif args.cmd == "check":
         from .check import check_golden, check_sample
-        from .golden import golden_checks
+        from .golden import golden_checks, golden_geo_checks
 
         if args.golden:
-            report = check_golden(args.target, golden_checks(search=args.search))
+            report = check_golden(args.target, golden_geo_checks() if args.geo else golden_checks(search=args.search))
         else:
             report = check_sample(args.target, ROOT / "data" / "workloads" / args.workloads, args.limit)
         doc = report.as_json()
@@ -116,7 +127,8 @@ def main() -> None:
             raise SystemExit("seed 42 is measured once, after tuning (protocol section 3): use --final, and never with --quick")
         if args.final and args.seed != 42:
             raise SystemExit("--final is the seed 42 measurement")
-        s = run_protocol(args.candidate, args.scale, args.seed, reps=args.reps, quick=args.quick, yes=args.yes, out_root=args.out, search=args.search)
+        s = run_protocol(args.candidate, args.scale, args.seed, reps=args.reps, quick=args.quick, yes=args.yes, out_root=args.out,
+                         search=args.search, geo=args.geo)
         print((Path(s["results"]) / "summary.md").read_text())
     elif args.cmd == "search":
         from . import search_standin as st

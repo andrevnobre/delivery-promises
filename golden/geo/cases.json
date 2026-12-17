@@ -454,12 +454,12 @@
   },
   {
    "name": "fastest-without-a-point",
-   "why": "No point: milk and book standard tier 2, tv undeliverable (only dark-a stocks it). fastest keeps input order within a tier and puts tv last.",
+   "why": "No point: milk and book standard tier 2, tv undeliverable (only dark-a stocks it). fastest keeps input order within a tier (milk before book) and puts tv last.",
    "query": {
     "skus": [
+     "milk",
      "tv",
-     "book",
-     "milk"
+     "book"
     ],
     "postal_code": "01310-100",
     "now": "2027-03-08T10:00:00-03:00",
@@ -482,7 +482,7 @@
     ],
     "page": [
      {
-      "sku": "book",
+      "sku": "milk",
       "best_tier": 2,
       "methods": {
        "standard": {
@@ -492,7 +492,7 @@
       }
      },
      {
-      "sku": "milk",
+      "sku": "book",
       "best_tier": 2,
       "methods": {
        "standard": {

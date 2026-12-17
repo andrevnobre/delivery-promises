@@ -123,11 +123,41 @@ class Report:
             self.failed.append({"name": name, "query": query, "diff": lines[:MAX_DIFF_LINES] + ([f"... and {more} more"] if more > 0 else [])})
 
 
+def _posts(c: Client, posts: list[tuple]) -> list[str]:
+    """Updates a golden check sends around its query (Phase 7 area events): (path, body) must
+    get 202; (path, body, status, error) must get that status and error code."""
+    lines = []
+    for p in posts:
+        path, body = p[0], p[1]
+        want_status, want_error = (p[2], p[3]) if len(p) > 2 else (202, None)
+        status, resp = c.request("POST", path, body)
+        if status != want_status or (want_error and not (isinstance(resp, dict) and resp.get("error") == want_error)):
+            lines.append(f"POST {path}: got {status} {resp}, expected {want_status}{' ' + want_error if want_error else ''}")
+    return lines
+
+
+def _ready(c: Client, timeout: float = 30) -> None:
+    """Wait for GET /ready: every accepted update is visible (candidate interface)."""
+    end = time.time() + timeout
+    while time.time() < end:
+        status, _ = c.request("GET", "/ready")
+        if status == 200:
+            return
+        time.sleep(0.05)
+
+
 def check_golden(target: str, checks: list[dict]) -> Report:
     r, c, t0 = Report(), Client(target), time.perf_counter()
     for case in checks:
+        lines = _posts(c, case.get("before", []))
+        if any(len(p) == 2 for p in case.get("before", [])):
+            _ready(c)  # an accepted update must be visible before the query is judged
         status, body = c.listing(case["query"])
-        r.add(case["name"], case["query"], compare(case["expect"], status, body))
+        lines += compare(case["expect"], status, body)
+        lines += _posts(c, case.get("after", []))
+        if case.get("after"):
+            _ready(c)
+        r.add(case["name"], case["query"], lines)
     c.close()
     r.seconds = time.perf_counter() - t0
     return r

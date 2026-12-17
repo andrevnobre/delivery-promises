@@ -103,14 +103,26 @@ def run_w1(running: Running, sampler: MemorySampler, schedule: Path, out: Path, 
 
 
 def run_w2(running: Running, workloads: Path, out_dir: Path, *, speed: float = 1.0) -> dict:
-    """`speed` compresses the event schedule only; background W1 always runs at 100 req/s."""
+    """`speed` compresses the event schedule only; background W1 always runs at 100 req/s.
+
+    With Phase 7 workloads, area event batches (w2-area-events.tsv, POST /area-events) are
+    sent on the same schedule as stock events, and probes marked "kind": "area" measure the
+    area change lag, reported apart from stock freshness."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    batches = [(int(a), b) for a, b in (l.split("\t", 1) for l in (workloads / "w2-events.tsv").read_text().splitlines())]
+
+    def read(name: str, kind: str, path: str) -> list[tuple[int, str, str, str]]:
+        f = workloads / name
+        if not f.exists():
+            return []
+        return [(int(a), kind, path, b) for a, b in (l.split("\t", 1) for l in f.read_text().splitlines())]
+
+    batches = sorted(read("w2-events.tsv", "stock", "/stock-events") + read("w2-area-events.tsv", "area", "/area-events"),
+                     key=lambda x: (x[0], x[1] != "stock"))
     probes = [json.loads(l) for l in (workloads / "w2-probes.jsonl").read_text().splitlines()]
-    position = {at: i for i, (at, _) in enumerate(batches)}
+    position = {(kind, at): i for i, (at, kind, _, _) in enumerate(batches)}
     w1 = subprocess.Popen(loadgen_cmd(running.url, workloads / "w1-0100.tsv", out_dir / "w1.json"))
     t0 = time.time() + 0.5
-    sent_at: dict[int, float] = {}
+    sent_at: dict[tuple[str, int], float] = {}
     progress = threading.Condition()
     done_upto = [-1]  # index of the last batch whose POST has returned
     bad_posts: list[str] = []
@@ -118,15 +130,15 @@ def run_w2(running: Running, workloads: Path, out_dir: Path, *, speed: float = 1
 
     def sender() -> None:
         c = Client(running.url)
-        for i, (at, body) in enumerate(batches):
+        for i, (at, kind, path, body) in enumerate(batches):
             due = t0 + at / 1e6 / speed
             if due > time.time():
                 time.sleep(due - time.time())
-            sent_at[at] = time.time()
-            late.append(sent_at[at] - due)
-            status, resp = c.request("POST", "/stock-events", json.loads(body))
+            sent_at[(kind, at)] = time.time()
+            late.append(sent_at[(kind, at)] - due)
+            status, resp = c.request("POST", path, json.loads(body))
             if status != 202:
-                bad_posts.append(f"batch at {at} µs: {status} {resp}")
+                bad_posts.append(f"{kind} batch at {at} µs: {status} {resp}")
             with progress:
                 done_upto[0] = i
                 progress.notify_all()
@@ -139,14 +151,15 @@ def run_w2(running: Running, workloads: Path, out_dir: Path, *, speed: float = 1
     def probe(p: dict) -> dict:
         # Ask only once every batch before this event's has been sent: the state is then
         # `before`, however late the sender runs (nothing else touches this SKU nearby).
-        wait_for(position[p["sent_us"]] - 1)
+        key = (p.get("kind", "stock"), p["sent_us"])
+        wait_for(position[key] - 1)
         c, answers, seen = Client(running.url), [], None
         pick = sku_item(p["sku"])
         while True:
             _, body = c.listing(p["query"])
             now = time.time()
             answers.append((now, body))
-            sent = sent_at.get(p["sent_us"])
+            sent = sent_at.get(key)
             if sent is not None:
                 if pick(body) == p["after"] and seen is None:
                     seen = len(answers)
@@ -156,8 +169,8 @@ def run_w2(running: Running, workloads: Path, out_dir: Path, *, speed: float = 1
                     break
             time.sleep(PROBE_EVERY)
         c.close()
-        v = judge_probe(answers, p["before"], p["after"], sent_at[p["sent_us"]], item_of=pick)
-        return {"event": p["event"], "lag_s": v.lag_s, "wrong": v.wrong, "answers": len(answers)}
+        v = judge_probe(answers, p["before"], p["after"], sent_at[key], item_of=pick)
+        return {"kind": key[0], "event": p["event"], "lag_s": v.lag_s, "wrong": v.wrong, "answers": len(answers)}
 
     t = threading.Thread(target=sender)
     t.start()
@@ -166,18 +179,26 @@ def run_w2(running: Running, workloads: Path, out_dir: Path, *, speed: float = 1
     t.join()
     w1.send_signal(signal.SIGINT)
     w1.wait()
-    lags = [r["lag_s"] if r["lag_s"] is not None else math.inf for r in results]
+
+    def lags(kind: str) -> dict:
+        xs = [r["lag_s"] if r["lag_s"] is not None else math.inf for r in results if r["kind"] == kind]
+        return {"p50": pct(xs, 50), "p99": pct(xs, 99), "max": max(xs, default=None)}
+
+    stock = [r for r in results if r["kind"] == "stock"]
     doc = {
-        "probes": len(results),
-        "unseen": sum(1 for r in results if r["lag_s"] is None),
+        "probes": len(stock),
+        "unseen": sum(1 for r in stock if r["lag_s"] is None),
         "wrong": [r for r in results if r["wrong"]],
-        "lag_s": {"p50": pct(lags, 50), "p99": pct(lags, 99), "max": max(lags, default=None)},
+        "lag_s": lags("stock"),
         "event_batches": len(batches),
         "bad_posts": bad_posts[:20],
         "sender_late_s": {"p99": pct(late, 99), "max": max(late, default=None)},
         "w1": json.loads((out_dir / "w1.json").read_text()),
         "speed": speed,
     }
+    area = [r for r in results if r["kind"] == "area"]
+    if area:
+        doc["area"] = {"probes": len(area), "unseen": sum(1 for r in area if r["lag_s"] is None), "lag_s": lags("area")}
     (out_dir / "probes.json").write_text(json.dumps(results, indent=1) + "\n")
     return doc
 

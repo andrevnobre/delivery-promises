@@ -55,6 +55,11 @@ def make_handler(ex: Expectations, lock: threading.Lock, tamper=None):
                             raise RequestError("bad_request", "events")
                         ex.apply_events(body["events"])
                         return self._send(202, None)
+                    if self.path == "/area-events":
+                        if not isinstance(body, dict) or not isinstance(body.get("events"), list):
+                            raise RequestError("bad_request", "events")
+                        ex.apply_area_events(body["events"])
+                        return self._send(202, None)
                     if self.path == "/rate-tables":
                         if not isinstance(body, dict) or not isinstance(body.get("path"), str):
                             raise RequestError("bad_request", "path")
@@ -69,7 +74,7 @@ def make_handler(ex: Expectations, lock: threading.Lock, tamper=None):
 
 def serve(data: Path, listen: str, tamper=None) -> ThreadingHTTPServer:
     host, port = listen.rsplit(":", 1)
-    ex = Expectations(data)
+    ex = Expectations(data, geo=(data / "geo_areas.parquet").exists())  # Phase 7 files, when the dataset has them
     return ThreadingHTTPServer((host, int(port)), make_handler(ex, threading.Lock(), tamper))
 
 

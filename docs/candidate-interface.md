@@ -82,6 +82,31 @@ In Phase 6 ([search-protocol.md](search-protocol.md)) a listing names a **search
 - **What the search cost, per response.** A candidate that calls the search sets three response headers on every `/listing` answer: `X-Search-Calls` (HTTP calls to the search for this query; `0` when the shortcut answered), `X-Search-Bytes` (request plus response bodies sent to and read from the search) and `X-Search-Micros` (wall time spent waiting on the search). The load generator summarizes them per run (p50, p99, shortcut share) for protocol section 7. The numbers are the candidate's own report; the runner also records OpenSearch's own search counter (`query_total`, every index) before and after W1, next to them.
 - `check --golden --search` runs the golden cases as search listings: the golden dataset has `q-00000000` with the SKUs of `c-00000000` and `q-00000001` with those of `c-00000001`.
 
+## Drawn areas (Phase 7)
+
+In Phase 7 ([geo-protocol.md](geo-protocol.md), domain section 11) a listing may carry the buyer's **point**, in integer millionths of a degree:
+
+```jsonc
+{"category": "c-00000012", "postal_code": "01310100", "point": {"lat": -23561684, "lng": -46655981}, "now": "2027-03-08T10:15:00-03:00", "sort": "relevance", "offset": 0, "limit": 48}
+```
+
+- Optional: without it, drawn services offer nothing. Anything but an object with exactly two integer fields `lat` (±90,000,000) and `lng` (±180,000,000) is **400** `invalid_point`.
+- The dataset's `geo_*` files ([dataset-format.md](dataset-format.md)) hold the dark stores (also valid `location`s for stock events), the drawn service, the areas, the drawn rate rows and the dark stores' stock. A Phase 7 candidate reads them beside the postal files; earlier candidates ignore them, and give the same answers as before to queries without a point.
+- `check --golden --geo` runs `golden/geo/` through the interface on `data/generated/golden-geo`, area events included.
+
+### `POST /area-events`
+
+A batch of area events, applied in order, after every batch accepted before it: each replaces one area's polygon.
+
+```jsonc
+{"events": [
+  {"ts": "2027-03-08T13:05:00.000Z", "area": "ga-000123", "lat": [-23561684, ...], "lng": [-46655981, ...]}
+]}
+```
+
+- `ts` is informational, as for stock events. **202** once accepted; the area change lag (W2) is measured by probe queries from the moment the request was sent.
+- An unknown area: **400** `unknown_area`. A polygon that isn't simple (domain section 11), or coordinates that aren't integers in range: **400** `invalid_area`. Either way nothing from the batch is applied.
+
 ## `POST /stock-events`
 
 A batch of stock events, applied in the order given, after every batch accepted before it.
@@ -126,6 +151,8 @@ Any 4xx has a body `{"error": "<code>"}`:
 | `invalid_postal_code` | the country adapter can't parse it (domain section 2) |
 | `unknown_postal_code` | parsed, but no leaf area covers it |
 | `unknown_sku`, `unknown_location`, `unknown_service` | updates naming something that doesn't exist |
+| `invalid_point` | `point` isn't two integers in range (Phase 7) |
+| `unknown_area`, `invalid_area` | an area event naming an area that doesn't exist, or a polygon that isn't simple (Phase 7) |
 | `bad_request` | anything else: malformed JSON, missing field, `sort` not one of the two, negative `offset`, `limit` outside 1..1000, `max_tier` outside 0..10, unknown method |
 
 The correctness checker compares error codes too: a query the oracle rejects must be rejected with the same code. `duplicate_sku` and `unknown_sku` from the golden listing cases can't happen in a category listing; the golden cases still run against the reference, not through this interface.

@@ -27,6 +27,15 @@ Phase 6 (search, [search-protocol.md](search-protocol.md)) also needs the search
 
 A search run is `run <candidate> M --search`: workloads from `M-7-search`, golden cases as search listings, the stand-in started by the runner (for the golden dataset, then the dataset), warmed with every query token once, and stopped at the end. Results go to `results/<candidate>/M-7-search/`. The summary adds `search_standin` (memory alone and after W1, OpenSearch's query counter, the candidate's own indexes) and `search_memory_added_gb`, which counts toward the memory gate (protocol section 8). If the candidate changes the `items` index, the run is invalid.
 
+Phase 7 (drawn areas, [geo-protocol.md](geo-protocol.md)) needs the `geo_*` files in the dataset and its own workloads:
+
+    cd generator && uv run python -m promise_gen geo M --seed 42           # dark stores, areas, buyer points
+    cd harness   && uv run python -m promise_harness workload M --seed 42 --geo
+                    uv run python -m promise_harness expected M --seed 42 --geo
+                    uv run python -m promise_harness golden-dataset          # also writes data/generated/golden-geo
+
+A geo run is `run <candidate> M --geo`: workloads from `M-7-geo`, both golden sets, and area events in W2. Results go to `results/<candidate>/M-7-geo/`; the summary adds the area change lag and its gate.
+
 ## What a run does
 
 1. **Checklist** (protocol section 9): mains power and Wi-Fi are read from the system and printed; closing other apps can't be checked, so the run waits for Enter (`--yes` skips the wait and records it as assumed).
