@@ -1,0 +1,6 @@
+{
+  "name": "w",
+  "build": ["cargo", "build", "--release", "--quiet"],
+  "start": ["target/release/w", "--data", "{data}", "--listen", "{listen}", "--search", "{search}"],
+  "containers": []
+}

@@ -166,11 +166,16 @@ impl Table {
     /// Every SKU of the category in relevance order: counted, filtered, sorted, sliced
     /// (oracle.assemble). Full items are built for the page only.
     pub fn listing(&self, q: &Query, stock: &Stock) -> Result<ListingResult, RequestError> {
-        let mut r = ListingResult::default();
         let c = *self.ds.cat_index.get(&q.category).ok_or(RequestError("unknown_category"))?;
         let (_, zone) = self.resolve(&q.postal_code)?;
         let sl = self.slice(zone, &q.now);
-        let members = &self.ds.cat_members[c];
+        Ok(self.listing_of(q, &sl, &self.ds.cat_members[c], stock))
+    }
+
+    /// The listing of any SKUs given in relevance order (a category's, or a search's
+    /// matches), for the query's zone and time already resolved into `sl`.
+    pub fn listing_of(&self, q: &Query, sl: &Slice, members: &[u32], stock: &Stock) -> ListingResult {
+        let mut r = ListingResult::default();
         let methods = q.methods.as_ref();
         let filter = q.max_tier.is_some() || methods.is_some();
         let mut hits: Vec<(u32, u8)> = Vec::with_capacity(members.len());
@@ -218,7 +223,7 @@ impl Table {
                 sl.item(self, sku as usize, &buf, methods)
             })
             .collect();
-        Ok(r)
+        r
     }
 
     /// The response body.
