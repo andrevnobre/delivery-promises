@@ -6,6 +6,8 @@ P is built from C-rust as frozen in Phase 5 ([DESIGN.md](../c-rust/DESIGN.md)) a
 
 This page is written before the code, as #40 asks. The design is reviewed by André before tuning (#41).
 
+**Design review: approved by André on 2026-12-17**, as described here (4 planes inline, cache keyed by the tier table), with the L outlook below known. Tuning (#41) works on the two L costs; if they don't come down enough, "passes M, fails L" is the result.
+
 ## What a query needs
 
 For the query's zone, `now` and `methods`, every SKU in the catalog has a best tier from 0 to 10, or none. P keeps that as **E₀ … E₁₀**, the SKUs whose best tier is exactly t (disjoint sets of SKU numbers; `items.sku` is the row in `skus.parquet`).
