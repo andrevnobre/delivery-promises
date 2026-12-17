@@ -150,12 +150,22 @@ Phase 4 (statistical promise) ran after Phase 5. Its query path is the same tabl
 
 Decided with André on 2026-12-16. The search is a given (an OpenSearch stand-in with query tokens, no text), and the project doesn't build one. Windows of results handed to the promise fail on strict filters (a million results → 1,000 rounds, measured). So the promise pushes its eligible set to the search as Roaring bitmaps instead, with the exact semantics of spec section 8.
 
-## Phase 7 (next): delivery areas as H3 cells
+## Phase 7 tasks: delivery areas as H3 cells
 
-Radius and polygon delivery areas (same day, quick commerce) with a geographic key instead of postal ranges. Issues to be written after Phase 6.
+Radius and polygon delivery areas (same day, quick commerce) with a geographic key instead of postal ranges. The answer stays exact: H3 cells are an index, and a point in a cell that crosses an area's edge is tested on the shape.
+
+- [ ] P7-1: Geo protocol, frozen before building (#44)
+- [ ] P7-2: Drawn delivery areas in the generator (#45)
+- [ ] P7-3: Spec, reference and oracle for drawn areas (#46)
+- [ ] P7-4: Geo workloads and expected answers (#47)
+- [ ] P7-5: Rust library: drawn areas and the exact point test (#48)
+- [ ] P7-6: Candidate H: zones keyed by H3 cell (#49)
+- [ ] P7-7: Reference X: exact shape tests per query (#50)
+- [ ] P7-8: Tuning H on seed 7 (#51)
+- [ ] P7-9: Final measurement and report (#52)
 
 ## Open questions
 
 - Pickup points are left out for now.
-- Delivery areas drawn as a radius or polygon (same-day, quick commerce, countries without useful postal codes) need a geographic key such as H3 cells instead of postal ranges. The zone idea still holds (a set of keys where no table changes its answer), only the lookup changes from intervals to a hash by cell. Out of scope until the postal version is measured.
+- Delivery areas drawn as a radius or polygon: now Phase 7.
 - How to compare deterministic and statistical promises for accuracy, not only speed: `docs/accuracy-protocol.md` (#30).
