@@ -337,6 +337,9 @@ def write_w2_probes(world: World, oracle: LocalOracle, out: Path, scale: str, se
         area_probes, counts["w2-area-probe-candidates-tried"] = make_area_probes(world, oracle, scale, seed, ev, sent)
         counts["w2-area-probes"] = len(area_probes)
         probes += area_probes
+        # One list in send order: the runner starts probes in file order on a bounded pool,
+        # so a probe listed after many earlier ones would start late and see a later state.
+        probes.sort(key=lambda p: (p["sent_us"], p.get("kind", "stock"), p["event"]))
     counts["w2-probes"] = _write_lines(out / "w2-probes.jsonl", (body(p) for p in probes))
     return counts
 
@@ -504,7 +507,7 @@ def write_w3(world: World, oracle: LocalOracle, out: Path, scale: str, seed: int
             continue
         new_w = oracle.where(code, replace={W3_SERVICE: new})
         point = Point(pt["lat"], pt["lng"]) if pt else None
-        areas = area_state_at(world.directory, W3_SUBMIT_US) if geo else None
+        areas = None  # W3 sends no area events: the candidate keeps the initial shapes
         before = [item(s, p) for s, p in oracle.promises(old_w, skus, t, point=point, areas=areas).items()]
         after = [item(s, p) for s, p in oracle.promises(new_w, skus, t, point=point, areas=areas).items()]
         if before != after:

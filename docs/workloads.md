@@ -87,7 +87,8 @@ The runner's `--search` mode (`run <candidate> M --search`) uses these, starts t
 
 - **Every query carries a buyer point.** Postal code and point are drawn together, uniformly from the dataset's pool (`geo_points.parquet`, itself drawn by population, so code and point are in one municipality). Categories, filters, sort and pages as before.
 - **W2** replays the stock events and the dark stores' stock events, merged by time, as one stream of batches to `POST /stock-events`, and the area events as `w2-area-events.tsv` (same ×10 compression and 100 ms batches) to `POST /area-events`. The stock probes are drawn as before, with a point. **Area probes** (20 at S, 100 at M and L) go in the same `w2-probes.jsonl` with `"kind": "area"`: for an area event, a point it moves in or out of the area (drawn in the union of the old and new shapes' boxes until one is), a postal code in the store's municipality, and a SKU stocked at the store whose best tier enters or leaves 0 there. Quiet as stock probes: no stock event for the SKU and no other area event on an area whose box holds the point within ±30 s. The runner reports their lag apart, as the area change lag (protocol section 7).
-- **W3**: the same new post tables, probes with points, the drawn areas as they stand when the tables are sent.
+- **W3**: the same new post tables, probes with points. W3 sends no stock or area events, so its probes use the initial stock and shapes.
+- **Probe order.** `w2-probes.jsonl` lists stock and area probes together in send order: the runner starts probes in file order on a pool of 64, and a probe listed late would start after its event and see a later state.
 - The manifest has `"geo": true`.
 
 `run <candidate> M --geo` uses them, runs the golden cases of `golden/` and of `golden/geo/` (the latter on `data/generated/golden-geo`, written by `golden-dataset`), and gates the area change lag at the freshness gate's values.
