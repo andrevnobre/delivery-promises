@@ -154,7 +154,7 @@ Decided with André on 2026-12-16. The search is a given (an OpenSearch stand-in
 
 Radius and polygon delivery areas (same day, quick commerce) with a geographic key instead of postal ranges. The answer stays exact: H3 cells are an index, and a point in a cell that crosses an area's edge is tested on the shape.
 
-- [ ] P7-1: Geo protocol, frozen before building (#44)
+- [x] P7-1: Geo protocol, frozen before building (#44). `docs/geo-protocol.md` (frozen 2026-12-17)
 - [ ] P7-2: Drawn delivery areas in the generator (#45)
 - [ ] P7-3: Spec, reference and oracle for drawn areas (#46)
 - [ ] P7-4: Geo workloads and expected answers (#47)

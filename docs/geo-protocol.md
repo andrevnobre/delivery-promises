@@ -1,6 +1,6 @@
 # Geo protocol (Phase 7)
 
-> **Status: DRAFT, waiting for André's approval.** Once approved it is frozen, before any Phase 7 candidate is measured, and the freezing commit is the pre-registration. Any change after that is an amendment at the end of this file, with its date and reason.
+> **Status: FROZEN on 2026-12-17**, before any Phase 7 candidate was built or measured. Approved by André as drafted, with the five decisions below. This commit is the pre-registration. Any change from here on is an amendment at the end of this file, with its date and reason; results measured before an amendment are kept and reported.
 
 Everything not stated here follows the benchmark protocol, as amended. Section numbers in brackets point to it.
 
@@ -102,7 +102,9 @@ As in [9] and [10]: the final run on seed 42 on an AWS m7g.4xlarge (amendment 4)
 - Polygons with holes, or more than one ring per area.
 - Search listings (Phase 6): queries here are category listings.
 
-## Decisions to approve
+## Decisions at freeze
+
+Approved by André on 2026-12-17:
 
 1. Coordinates as integer millionths of a degree, and radii as 64-gons, so the answer is exact everywhere (section 2).
 2. Overlapping rows in a drawn table, settled by fewest transit days, then price, then area id (section 3).
