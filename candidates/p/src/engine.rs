@@ -1,18 +1,17 @@
 //! Tier sets per query, cached by the query's tier table and kept fresh from a change log
 //! (DESIGN.md). Stock and rate table handling follow candidates/c-rust/src/engine.rs.
 
-use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::Path;
-use std::sync::mpsc;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::atomic::{AtomicU64, AtomicUsize};
+use std::sync::mpsc;
 use std::sync::{Arc, Mutex, RwLock};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as B64;
 use promise::calendar::{MAX_TIER, tier};
-use promise::{Dataset, Event, NUM_METHODS, Query, Rates, RequestError, Slice, StockEntry, Table};
+use promise::{Dataset, Event, NUM_METHODS, Query, Rates, RequestError, Slice, Table};
 use roaring::RoaringBitmap;
 
 pub const TIERS: usize = MAX_TIER + 1;
@@ -26,18 +25,35 @@ pub struct View {
     pub generation: u64,
 }
 
-/// Stock bitmaps in SKU numbers (the search's `items.sku`), and the change log.
+/// The locations where each SKU is in stock, and the change log. The SKU numbers are the
+/// search's `items.sku`.
 struct Stocked {
-    bits: Vec<RoaringBitmap>,
+    /// The initial stock as CSR: SKU s is in stock at `at[start[s]..start[s + 1]]`.
+    start: Vec<u32>,
+    at: Vec<u16>,
+    /// SKUs an event has touched, with where they are in stock now.
+    moved: HashMap<u32, Box<[u16]>>,
+    moved_bits: Vec<u64>,
     /// Events applied so far; `log` holds the SKUs of the last `log.len()` of them.
     seq: u64,
     log: VecDeque<u32>,
 }
 
-/// The tier sets of one tier table, as the search needs them.
+impl Stocked {
+    fn at(&self, sku: usize) -> &[u16] {
+        if self.moved_bits[sku >> 6] >> (sku & 63) & 1 == 1 {
+            return &self.moved[&(sku as u32)];
+        }
+        &self.at[self.start[sku] as usize..self.start[sku + 1] as usize]
+    }
+}
+
+/// The tiers of one tier table, as the search needs them.
 pub struct Sets {
-    /// Disjoint: the SKUs whose best tier is exactly t.
-    pub exact: [RoaringBitmap; TIERS],
+    /// Each SKU's best tier, or NONE.
+    best: Vec<u8>,
+    /// SKUs per tier.
+    counts: [u64; TIERS],
     /// The tiers as a 4-bit code per SKU, 12 - tier, one bitmap per bit, in base64 (None
     /// when empty). Built when first asked for after a change.
     planes: Option<[Option<Arc<str>>; PLANES]>,
@@ -90,20 +106,12 @@ pub struct Engine {
     latest: Mutex<(Arc<Rates>, mpsc::Sender<Arc<Rates>>)>,
     cache: Mutex<Cache>,
     budget: usize,
+    /// Threads for one build on a miss.
+    threads: usize,
     /// Cache hits, misses, and time spent building on a miss, for the log.
     pub hits: AtomicU64,
     pub misses: AtomicU64,
     pub miss_micros: AtomicU64,
-}
-
-#[derive(Default)]
-struct Scratch {
-    best: Vec<u8>,
-    buf: Vec<StockEntry>,
-}
-
-thread_local! {
-    static SCRATCH: RefCell<Scratch> = RefCell::new(Scratch::default());
 }
 
 /// What a query needs before calling the search.
@@ -130,67 +138,102 @@ fn encode(b: &RoaringBitmap) -> Option<Arc<str>> {
     Some(B64.encode(raw).into())
 }
 
-impl Sets {
-    fn new(exact: [RoaringBitmap; TIERS]) -> Sets {
-        let mut s = Sets {
-            exact,
-            planes: None,
-            upto: Default::default(),
-        };
-        s.planes();
-        s
+/// Bit j of each SKU's tier code, as little-endian bytes (`from_lsb0_bytes`), for a run of
+/// SKUs starting at a multiple of 8.
+fn fill_planes(best: &[u8], planes: &mut [&mut [u8]; PLANES]) {
+    for (i, eight) in best.chunks(8).enumerate() {
+        let mut b = [0u8; PLANES];
+        for (k, &t) in eight.iter().enumerate() {
+            if t != NONE {
+                let c = code(t as usize);
+                for (j, x) in b.iter_mut().enumerate() {
+                    *x |= ((c >> j & 1) as u8) << k;
+                }
+            }
+        }
+        for j in 0..PLANES {
+            planes[j][i] = b[j];
+        }
     }
+}
 
+fn plane_bytes(n: usize) -> [Vec<u8>; PLANES] {
+    std::array::from_fn(|_| vec![0u8; n.div_ceil(8)])
+}
+
+fn encode_planes(bytes: [Vec<u8>; PLANES]) -> [Option<Arc<str>>; PLANES] {
+    bytes.map(|b| encode(&RoaringBitmap::from_lsb0_bytes(0, &b)))
+}
+
+impl Sets {
     fn bytes(&self) -> usize {
         let b = |s: &Option<Arc<str>>| s.as_ref().map_or(0, |s| s.len());
-        self.exact.iter().map(|e| e.serialized_size()).sum::<usize>()
-            + self.planes.iter().flatten().map(b).sum::<usize>()
-            + self.upto.iter().flatten().map(b).sum::<usize>()
+        self.best.len() + self.planes.iter().flatten().map(b).sum::<usize>() + self.upto.iter().flatten().map(b).sum::<usize>()
+    }
+
+    fn set(&mut self, sku: usize, new: u8) -> bool {
+        let old = self.best[sku];
+        if old == new {
+            return false;
+        }
+        if old != NONE {
+            self.counts[old as usize] -= 1;
+        }
+        if new != NONE {
+            self.counts[new as usize] += 1;
+        }
+        self.best[sku] = new;
+        self.planes = None;
+        self.upto = Default::default();
+        true
     }
 
     fn planes(&mut self) -> Vec<(usize, Arc<str>)> {
-        let exact = &self.exact;
+        let best = &self.best;
         let planes = self.planes.get_or_insert_with(|| {
-            std::array::from_fn(|j| {
-                let mut p = RoaringBitmap::new();
-                for t in (0..TIERS).filter(|&t| code(t) >> j & 1 == 1) {
-                    p |= &exact[t];
-                }
-                encode(&p)
-            })
+            let mut bytes = plane_bytes(best.len());
+            let [a, b, c, d] = &mut bytes;
+            fill_planes(best, &mut [a, b, c, d]);
+            encode_planes(bytes)
         });
         (0..PLANES).filter_map(|j| planes[j].clone().map(|s| (j, s))).collect()
+    }
+
+    fn select(&self, keep: impl Fn(u8) -> bool) -> RoaringBitmap {
+        let it = self.best.iter().enumerate().filter(|&(_, &t)| t != NONE && keep(t));
+        RoaringBitmap::from_sorted_iter(it.map(|(s, _)| s as u32)).expect("sorted")
     }
 
     fn upto(&mut self, max: usize) -> Option<Arc<str>> {
         if let Some(s) = &self.upto[max] {
             return s.clone();
         }
-        let mut u = RoaringBitmap::new();
-        for t in 0..=max {
-            u |= &self.exact[t];
-        }
-        let s = encode(&u);
+        let s = encode(&self.select(|t| t as usize <= max));
         self.upto[max] = Some(s.clone());
         s
+    }
+
+    /// Each non-empty exact set, for deep pages.
+    fn exact(&self) -> Vec<(usize, Arc<str>)> {
+        (0..TIERS)
+            .filter(|&t| self.counts[t] > 0)
+            .filter_map(|t| encode(&self.select(|x| x as usize == t)).map(|s| (t, s)))
+            .collect()
     }
 }
 
 impl Engine {
-    pub fn new(ds: Arc<Dataset>, rates: Rates, tokens: HashSet<String>, budget: usize) -> Arc<Engine> {
-        let mut lists: Vec<Vec<u32>> = vec![vec![]; ds.locations.len()];
+    pub fn new(ds: Arc<Dataset>, rates: Rates, tokens: HashSet<String>, budget: usize, threads: usize) -> Arc<Engine> {
+        let n = ds.skus.len();
+        let (mut start, mut at) = (Vec::with_capacity(n + 1), vec![]);
         let mut buf = vec![];
-        for sku in 0..ds.skus.len() {
+        start.push(0);
+        for sku in 0..n {
             buf.clear();
             ds.stock.entries(sku, &mut buf);
-            for e in buf.iter().filter(|e| e.qty >= 1) {
-                lists[e.loc as usize].push(sku as u32);
-            }
+            at.extend(buf.iter().filter(|e| e.qty >= 1).map(|e| e.loc));
+            start.push(at.len() as u32);
         }
-        let bits = lists
-            .into_iter()
-            .map(|l| RoaringBitmap::from_sorted_iter(l).expect("sorted"))
-            .collect();
 
         let rates = Arc::new(rates);
         let view = View {
@@ -202,7 +245,10 @@ impl Engine {
             ds,
             tokens,
             stocked: RwLock::new(Stocked {
-                bits,
+                start,
+                at,
+                moved: HashMap::new(),
+                moved_bits: vec![0; n.div_ceil(64)],
                 seq: 0,
                 log: VecDeque::new(),
             }),
@@ -210,6 +256,7 @@ impl Engine {
             latest: Mutex::new((rates, tx)),
             cache: Mutex::new(Cache::default()),
             budget,
+            threads,
             hits: AtomicU64::new(0),
             misses: AtomicU64::new(0),
             miss_micros: AtomicU64::new(0),
@@ -251,13 +298,14 @@ impl Engine {
 
     pub fn apply_events(&self, events: &[Event]) {
         let mut st = self.stocked.write().unwrap();
+        let mut buf = vec![];
         for ev in events {
             self.ds.stock.set(ev.sku, ev.loc, ev.qty);
-            if ev.qty >= 1 {
-                st.bits[ev.loc].insert(ev.sku as u32);
-            } else {
-                st.bits[ev.loc].remove(ev.sku as u32);
-            }
+            buf.clear();
+            self.ds.stock.entries(ev.sku, &mut buf);
+            let now = buf.iter().filter(|e| e.qty >= 1).map(|e| e.loc).collect();
+            st.moved.insert(ev.sku as u32, now);
+            st.moved_bits[ev.sku >> 6] |= 1 << (ev.sku & 63);
             if st.log.len() == LOG_CAP {
                 st.log.pop_front();
             }
@@ -280,6 +328,30 @@ impl Engine {
             return Err(RequestError("unknown_query"));
         }
         let v = self.view();
+        let (sl, tiers) = self.tier_table(&v, q)?;
+        let tiers = Arc::new(tiers);
+
+        let slot = self.entry(&v, tiers);
+        let mut e = slot.entry.lock().unwrap();
+        let filter = q.max_tier.is_some() || q.methods.is_some();
+        let keep = filter.then(|| e.sets.upto(q.max_tier.unwrap_or(MAX_TIER)));
+        let planes = e.sets.planes();
+        let present = std::array::from_fn(|t| e.sets.counts[t] > 0);
+        let deep = (q.fastest && q.offset + q.limit > crate::search::WINDOW).then(|| (e.sets.exact(), e.sets.upto(MAX_TIER)));
+        slot.bytes.store(e.sets.bytes(), Relaxed);
+        drop(e);
+        Ok(Prepared {
+            view: v,
+            slice: sl,
+            planes,
+            present,
+            deep,
+            keep,
+        })
+    }
+
+    /// The query's (location, weight class) → best tier table, methods applied.
+    fn tier_table(&self, v: &View, q: &Query) -> Result<(Slice, Vec<u8>), RequestError> {
         let t = &v.table;
         let (_, zone) = t.resolve(&q.postal_code)?;
         let sl = t.slice(zone, &q.now);
@@ -299,30 +371,62 @@ impl Engine {
                 tiers[l * nc + k] = best;
             }
         }
-        let tiers = Arc::new(tiers);
-
-        let slot = self.entry(&v, tiers);
-        let mut e = slot.entry.lock().unwrap();
-        let filter = q.max_tier.is_some() || q.methods.is_some();
-        let keep = filter.then(|| e.sets.upto(q.max_tier.unwrap_or(MAX_TIER)));
-        let planes = e.sets.planes();
-        let present = std::array::from_fn(|t| !e.sets.exact[t].is_empty());
-        let deep = (q.fastest && q.offset + q.limit > crate::search::WINDOW).then(|| {
-            let exact = (0..TIERS).filter_map(|t| encode(&e.sets.exact[t]).map(|s| (t, s))).collect();
-            (exact, e.sets.upto(MAX_TIER))
-        });
-        slot.bytes.store(e.sets.bytes(), Relaxed);
-        drop(e);
-        Ok(Prepared {
-            view: v,
-            slice: sl,
-            planes,
-            present,
-            deep,
-            keep,
-        })
+        Ok((sl, tiers))
     }
 
+    /// Hit rates an LRU cache of the given sizes would get on these queries (tuning).
+    pub fn bench_keys(&self, qs: &[Query], sizes: &[usize]) {
+        let v = self.view();
+        let keys: Vec<Vec<u8>> = qs.iter().filter_map(|q| self.tier_table(&v, q).ok().map(|x| x.1)).collect();
+        let distinct: HashSet<&Vec<u8>> = keys.iter().collect();
+        eprintln!("{} queries, {} distinct tier tables", keys.len(), distinct.len());
+        for &cap in sizes {
+            let mut used: HashMap<&Vec<u8>, usize> = HashMap::new();
+            let mut hits = 0;
+            for (i, k) in keys.iter().enumerate() {
+                if used.contains_key(k) {
+                    hits += 1;
+                } else if used.len() >= cap {
+                    let old = *used.iter().min_by_key(|(_, t)| **t).unwrap().0;
+                    used.remove(old);
+                }
+                used.insert(k, i);
+            }
+            eprintln!("  {cap} entries: {:.1}% hits", 100.0 * hits as f64 / keys.len() as f64);
+        }
+    }
+
+    /// Times the build on the given queries' tier tables, and checks it against a plain
+    /// location-by-location reference (tuning).
+    pub fn bench_miss(&self, qs: &[Query], threads: usize) {
+        let v = self.view();
+        let st = self.stocked.read().unwrap();
+        let (mut took, mut worst, mut bytes) = (0.0f64, 0.0f64, 0usize);
+        for (i, q) in qs.iter().enumerate() {
+            let Ok((_, tiers)) = self.tier_table(&v, q) else { continue };
+            let t0 = std::time::Instant::now();
+            let mut sets = self.build(&v, &tiers, &st, threads);
+            let dt = t0.elapsed().as_secs_f64();
+            (took, worst) = (took + dt, worst.max(dt));
+            bytes += sets.planes().iter().map(|(_, s)| s.len()).sum::<usize>();
+            if threads == 1 {
+                let nc = v.table.classes();
+                for sku in 0..self.ds.skus.len() {
+                    let k = v.table.class_of[sku] as usize;
+                    let want = st.at(sku).iter().map(|&l| tiers[l as usize * nc + k]).min().unwrap_or(NONE);
+                    assert_eq!(sets.best[sku], want, "query {i}, sku {sku}");
+                }
+            }
+        }
+        let n = qs.len() as f64;
+        eprintln!(
+            "{} queries, {threads} threads: build {:.1} ms (worst {:.1}), planes {:.2} MB base64",
+            qs.len(),
+            took / n * 1e3,
+            worst * 1e3,
+            bytes as f64 / n / 1e6
+        );
+    }
     /// The cache slot for a tier table, current with every event applied so far.
     fn entry(&self, v: &View, tiers: Arc<Vec<u8>>) -> Arc<Slot> {
         let found = {
@@ -341,7 +445,7 @@ impl Engine {
         }
         let t0 = std::time::Instant::now();
         let st = self.stocked.read().unwrap();
-        let sets = self.build(v, &tiers, &st);
+        let sets = self.build(v, &tiers, &st, self.threads);
         let slot = Arc::new(Slot {
             used: AtomicU64::new(0),
             bytes: AtomicUsize::new(sets.bytes()),
@@ -376,7 +480,7 @@ impl Engine {
         }
     }
 
-    /// Moves the SKUs changed since the entry was current to their new sets. False when the
+    /// Moves the SKUs changed since the entry was current to their new tier. False when the
     /// log no longer reaches back that far.
     fn catch_up(&self, v: &View, e: &mut Entry) -> bool {
         let st = self.stocked.read().unwrap();
@@ -388,68 +492,74 @@ impl Engine {
             return false;
         }
         let nc = v.table.classes();
-        let mut changed = [false; TIERS];
-        SCRATCH.with_borrow_mut(|s| {
-            for &sku in st.log.range(st.log.len() - behind..) {
-                s.buf.clear();
-                self.ds.stock.entries(sku as usize, &mut s.buf);
-                let class = v.table.class_of[sku as usize] as usize;
-                let new = s
-                    .buf
-                    .iter()
-                    .filter(|x| x.qty >= 1)
-                    .map(|x| e.tiers[x.loc as usize * nc + class])
-                    .min()
-                    .unwrap_or(NONE);
-                let old = (0..TIERS).find(|&t| e.sets.exact[t].contains(sku)).map_or(NONE, |t| t as u8);
-                if old == new {
-                    continue;
-                }
-                if old != NONE {
-                    e.sets.exact[old as usize].remove(sku);
-                    changed[old as usize] = true;
-                }
-                if new != NONE {
-                    e.sets.exact[new as usize].insert(sku);
-                    changed[new as usize] = true;
-                }
-            }
-        });
-        e.seq = st.seq;
-        drop(st);
-        if changed.iter().any(|&c| c) {
-            e.sets.planes = None;
-            e.sets.upto = Default::default();
+        for &sku in st.log.range(st.log.len() - behind..) {
+            let k = v.table.class_of[sku as usize] as usize;
+            let new = st
+                .at(sku as usize)
+                .iter()
+                .map(|&l| e.tiers[l as usize * nc + k])
+                .min()
+                .unwrap_or(NONE);
+            e.sets.set(sku as usize, new);
         }
+        e.seq = st.seq;
         true
     }
 
-    /// One pass over every location that reaches the zone: a SKU's tier is the best over
-    /// its locations with stock (C-rust's scan, over the whole catalog).
-    fn build(&self, v: &View, tiers: &[u8], st: &Stocked) -> Sets {
+    /// Every SKU in order, split across threads in runs of 65,536: a SKU's tier is the best
+    /// over the locations where it is in stock. The planes are filled in the same pass.
+    fn build(&self, v: &View, tiers: &[u8], st: &Stocked, threads: usize) -> Sets {
         let nc = v.table.classes();
         let class_of = &v.table.class_of;
-        SCRATCH.with_borrow_mut(|s| {
-            s.best.clear();
-            s.best.resize(self.ds.skus.len(), NONE);
-            for (l, bits) in st.bits.iter().enumerate() {
-                let row = &tiers[l * nc..(l + 1) * nc];
-                if row.iter().all(|&t| t == NONE) {
-                    continue;
-                }
-                for sku in bits {
-                    let b = &mut s.best[sku as usize];
-                    *b = (*b).min(row[class_of[sku as usize] as usize]);
-                }
-            }
-            let mut lists: [Vec<u32>; TIERS] = Default::default();
-            for (sku, &b) in s.best.iter().enumerate() {
-                if b != NONE {
-                    lists[b as usize].push(sku as u32);
-                }
-            }
-            Sets::new(lists.map(|l| RoaringBitmap::from_sorted_iter(l).expect("sorted")))
-        })
+        let n = self.ds.skus.len();
+        let per = n.div_ceil(1 << 16).div_ceil(threads.max(1)) << 16;
+        let mut best = vec![NONE; n];
+        let mut bytes = plane_bytes(n);
+        let counts = {
+            let [p0, p1, p2, p3] = &mut bytes;
+            let runs = best
+                .chunks_mut(per)
+                .zip(p0.chunks_mut(per / 8))
+                .zip(p1.chunks_mut(per / 8))
+                .zip(p2.chunks_mut(per / 8))
+                .zip(p3.chunks_mut(per / 8));
+            std::thread::scope(|sc| {
+                let hs: Vec<_> = runs
+                    .enumerate()
+                    .map(|(r, ((((b, a0), a1), a2), a3))| {
+                        sc.spawn(move || {
+                            let lo = r * per;
+                            let mut counts = [0u64; TIERS];
+                            for (i, x) in b.iter_mut().enumerate() {
+                                let k = class_of[lo + i] as usize;
+                                let mut m = NONE;
+                                for &l in st.at(lo + i) {
+                                    m = m.min(tiers[l as usize * nc + k]);
+                                }
+                                *x = m;
+                                if m != NONE {
+                                    counts[m as usize] += 1;
+                                }
+                            }
+                            fill_planes(b, &mut [a0, a1, a2, a3]);
+                            counts
+                        })
+                    })
+                    .collect();
+                hs.into_iter().map(|h| h.join().unwrap()).fold([0u64; TIERS], |mut acc, c| {
+                    for t in 0..TIERS {
+                        acc[t] += c[t];
+                    }
+                    acc
+                })
+            })
+        };
+        Sets {
+            best,
+            counts,
+            planes: Some(encode_planes(bytes)),
+            upto: Default::default(),
+        }
     }
 }
 
@@ -460,18 +570,30 @@ mod tests {
     /// Every tier gets a code from 2 to 12 that fits the planes, and the planes give it back.
     #[test]
     fn planes_encode_every_tier() {
-        let exact: [RoaringBitmap; TIERS] = std::array::from_fn(|t| RoaringBitmap::from_iter([t as u32, 100 + t as u32]));
-        let mut sets = Sets::new(exact);
+        let best: Vec<u8> = (0..200u32)
+            .map(|s| if s % 20 < TIERS as u32 { (s % 20) as u8 } else { NONE })
+            .collect();
+        let mut counts = [0u64; TIERS];
+        best.iter().filter(|&&t| t != NONE).for_each(|&t| counts[t as usize] += 1);
+        let mut sets = Sets {
+            best,
+            counts,
+            planes: None,
+            upto: Default::default(),
+        };
         let planes = sets.planes();
         let decode = |s: &str| RoaringBitmap::deserialize_from(&B64.decode(s).unwrap()[..]).unwrap();
         let planes: Vec<(usize, RoaringBitmap)> = planes.iter().map(|(j, s)| (*j, decode(s))).collect();
-        for t in 0..TIERS {
-            let c = code(t);
-            assert!((2..1 << PLANES).contains(&c));
-            let got: usize = planes.iter().filter(|(_, p)| p.contains(t as u32)).map(|(j, _)| 1 << j).sum();
-            assert_eq!(got, c, "tier {t}");
+        for sku in 0..200u32 {
+            let got: usize = planes.iter().filter(|(_, p)| p.contains(sku)).map(|(j, _)| 1 << j).sum();
+            let t = sets.best[sku as usize];
+            let want = if t == NONE { 0 } else { code(t as usize) };
+            assert!(want == 0 || (2..1 << PLANES).contains(&want));
+            assert_eq!(got, want, "sku {sku}");
         }
         let upto = decode(&sets.upto(3).unwrap());
-        assert_eq!(upto.len(), 8);
+        assert_eq!(upto.len(), 40);
+        assert_eq!(sets.exact().len(), TIERS);
+        assert!(sets.set(5, NONE) && sets.counts[5] == 9);
     }
 }

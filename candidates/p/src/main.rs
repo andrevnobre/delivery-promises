@@ -29,7 +29,11 @@ fn json(status: StatusCode, body: String) -> Response {
 }
 
 fn fail(e: RequestError) -> Response {
-    let status = if e.0 == "search_failed" { StatusCode::BAD_GATEWAY } else { StatusCode::BAD_REQUEST };
+    let status = if e.0 == "search_failed" {
+        StatusCode::BAD_GATEWAY
+    } else {
+        StatusCode::BAD_REQUEST
+    };
     json(status, error_json(e.0))
 }
 
@@ -118,13 +122,13 @@ fn arg(name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1).cloned())
 }
 
-fn load(data: &str, search: &str, cache_bytes: usize) -> Ready {
+fn load(data: &str, search: &str, cache_bytes: usize, threads: usize) -> Ready {
     let t0 = Instant::now();
     let (ds, rates) = Dataset::load(data).unwrap_or_else(|e| panic!("{data}: {e}"));
     let tokens = ds.search_tokens().unwrap_or_else(|e| panic!("{data}: {e}"));
     eprintln!("{ds} and {} search tokens loaded in {:.0?}", tokens.len(), t0.elapsed());
     let n = ds.skus.len();
-    let engine = Engine::new(Arc::new(ds), rates, tokens, cache_bytes);
+    let engine = Engine::new(Arc::new(ds), rates, tokens, cache_bytes, threads);
     eprintln!("ready in {:.0?}", t0.elapsed());
     let weak = Arc::downgrade(&engine);
     std::thread::spawn(move || {
@@ -135,7 +139,10 @@ fn load(data: &str, search: &str, cache_bytes: usize) -> Ready {
             if (h, m) != last {
                 let (n, bytes) = e.cache_size();
                 let per_miss = e.miss_micros.load(Relaxed) as f64 / m.max(1) as f64 / 1000.0;
-                eprintln!("cache: {h} hits, {m} misses ({per_miss:.1} ms each), {n} entries, {:.0} MB", bytes as f64 / 1e6);
+                eprintln!(
+                    "cache: {h} hits, {m} misses ({per_miss:.1} ms each), {n} entries, {:.0} MB",
+                    bytes as f64 / 1e6
+                );
                 last = (h, m);
             }
             drop(e);
@@ -153,12 +160,39 @@ async fn main() {
     let data = arg("--data").expect("--data");
     let listen = arg("--listen").unwrap_or_else(|| "127.0.0.1:8080".into());
     let search = arg("--search").expect("--search");
+    let threads: usize = arg("--build-threads").map_or(4, |x| x.parse().expect("--build-threads"));
     let cache_gb: f64 = arg("--cache-gb").map_or(1.0, |x| x.parse().expect("--cache-gb"));
+    if let Some(file) = arg("--bench-keys") {
+        let r = load(&data, &search, 0, 1);
+        let qs: Vec<_> = std::fs::read_to_string(&file)
+            .expect("--bench-keys")
+            .lines()
+            .map(|l| parse_search_query(l.split_once('\t').expect("tsv").1.as_bytes()).expect("query").1)
+            .collect();
+        r.engine.bench_keys(&qs, &[25, 50, 100, 200, 400, 1000, usize::MAX]);
+        return;
+    }
+    if let Some(file) = arg("--bench-miss") {
+        let r = load(&data, &search, 0, 1);
+        let qs: Vec<_> = std::fs::read_to_string(&file)
+            .expect("--bench-miss")
+            .lines()
+            .take(arg("--n").map_or(100, |x| x.parse().expect("--n")))
+            .map(|l| {
+                let v: serde_json::Value = serde_json::from_str(l).expect("json");
+                parse_search_query(v["query"].to_string().as_bytes()).expect("query").1
+            })
+            .collect();
+        for t in arg("--threads").unwrap_or("1,4,12".into()).split(',') {
+            r.engine.bench_miss(&qs, t.parse().expect("--threads"));
+        }
+        return;
+    }
     let app: App = Arc::new(OnceLock::new());
 
     let loader = app.clone();
     std::thread::spawn(move || {
-        let _ = loader.set(load(&data, &search, (cache_gb * (1u64 << 30) as f64) as usize));
+        let _ = loader.set(load(&data, &search, (cache_gb * (1u64 << 30) as f64) as usize, threads));
     });
 
     let router = Router::new()

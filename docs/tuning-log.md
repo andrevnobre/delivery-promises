@@ -90,3 +90,17 @@ M-7 only: L needs a 12 GB heap, and Docker Desktop has 8.3 GB (open with André)
 - Golden 32/32; correctness 200/200, and 5000/5000 with `promise_harness check --workloads M-7`.
 
 All M gates pass.
+
+## P (Phase 6, #41)
+
+Seed 7, laptop (Apple M3 Pro, OpenSearch in Docker Desktop, heap 4 GB). "Bench" is `p --bench-miss` on the first 60 correctness queries of L-7-search: the time to build one cache entry (every SKU's tier and the 4 planes, encoded), checked SKU by SKU against a plain reference.
+
+**Baseline** (commit c46fc9d, design reviewed): M-7 quick run p99 46.7 ms at 100 req/s (gate 50). L-7: 1% cache hits on the correctness queries, 180 ms per miss; correctness took 295 ms per query, one at a time.
+
+| # | Tried | Before → after | Kept |
+|---|---|---|---|
+| 1 | Build SKU by SKU instead of location by location, with the existing stock and 11 bitmaps, split over threads | Bench 169 → 195 ms on 1 thread; 58 ms on 4, 30 ms on 12 | No: superseded by #2 |
+| 2 | Entry is one tier byte per SKU, not 11 bitmaps. P keeps its own CSR of the locations where each SKU is in stock (events move a SKU to an overlay). One pass per run of 65,536 SKUs fills the tiers and the 4 planes as bytes (`from_lsb0_bytes`). Option `--build-threads`, default 4 | Bench 180 → 88 ms on 1 thread, 46 on 2, 26 on 4, 19 on 8, 15 on 12. Planes 6.5 MB of base64 per entry at L | **Yes** |
+| 3 | **Hit rate an LRU cache could get** (`p --bench-keys`), on the full W1 schedule at 100 req/s (36,013 queries) | L-7: 16,890 distinct tier tables. 100 entries: 5.6% hits; 1,000: 36.7%; unbounded: 53.1%. M-7: 14,436 distinct; 100: 11.8%; unbounded: 59.9% | Diagnosis |
+
+**After #2**, quick run on M-7 (one repetition, 20 s measured per rate, so p99 rests on about 14 requests): golden 32/32, correctness 200/200, W2 and W3 without wrong answers. Misses 13.5 → 4.8 ms. p50 at 100 req/s 22.9 → 18.4 ms, but p99 46.7 → 63.3 ms. The p99 moved with the time inside the search (p99 39.6 → 52.6 ms, same bytes per query), not with P. More runs are needed before reading anything into it.

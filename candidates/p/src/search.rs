@@ -142,7 +142,9 @@ impl Search {
         b.push('}');
 
         let r = self.post("/items/_search", b, cost).await?;
-        self.parse(r, q, p, deep, none_kept, token, &keep, cost).await.inspect_err(|_| eprintln!("search: unexpected answer"))
+        self.parse(r, q, p, deep, none_kept, token, &keep, cost)
+            .await
+            .inspect_err(|_| eprintln!("search: unexpected answer"))
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -171,7 +173,10 @@ impl Search {
             for bucket in buckets {
                 // A script's terms come back as strings ("8.0").
                 let key = &bucket["key"];
-                let c = key.as_f64().or_else(|| key.as_str().and_then(|k| k.parse().ok())).ok_or(SEARCH_FAILED)? as usize;
+                let c = key
+                    .as_f64()
+                    .or_else(|| key.as_str().and_then(|k| k.parse().ok()))
+                    .ok_or(SEARCH_FAILED)? as usize;
                 let n = bucket["doc_count"].as_u64().ok_or(SEARCH_FAILED)? as usize;
                 if (2..=TIERS + 1).contains(&c) {
                     tier_counts[TIERS + 1 - c] = n;
@@ -266,7 +271,9 @@ impl Search {
             let mut f = filter.to_vec();
             f.push(format!(r#"{{"range":{{"rank":{{"lte":{mid}}}}}}}"#));
             let body = format!(r#"{{"query":{}}}"#, clauses(token, &f, not));
-            let n = self.post("/items/_count", body, cost).await?["count"].as_u64().ok_or(SEARCH_FAILED)?;
+            let n = self.post("/items/_count", body, cost).await?["count"]
+                .as_u64()
+                .ok_or(SEARCH_FAILED)?;
             if n as usize > skip { hi = mid } else { lo = mid + 1 }
         }
         let from_rank = format!(r#"{{"range":{{"rank":{{"gte":{lo}}}}}}}"#);
