@@ -14,4 +14,6 @@ Everything else (stock events, rate tables, the HTTP layer) is C-rust's, line fo
 | | S-7 | M-7 |
 |---|---:|---:|
 | Golden (postal + geo) | 51/51 | 51/51 |
-| Correctness queries equal to the expected answers | 500/500 | 5,000/5,000 |
+| Correctness queries equal to the expected answers | 200/200 (quick run) | 5,000/5,000 |
+| Quick run: p99 at 100 req/s; shape tests p99 | 1.64 ms; 1 | 1.81 ms; 8 |
+| Quick run: freshness p99; area change lag p99 | 0.10 s; 0.10 s | 0.10 s; 0 s |

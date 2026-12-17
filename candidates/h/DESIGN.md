@@ -61,3 +61,16 @@ Where H could matter, and what tuning (#51) would look at:
 | Exact tests per point, scan of boxes | 3.85 | 3.85 | 3.85 | 17.1 | 17.1 | 17.1 |
 
 The points are drawn around the areas, so these are the stores' neighbourhoods, not the W1 mix (most buyers are far from any store). Correctness through the interface on M-7-geo: 5,000 of 5,000 equal to the expected answers.
+
+Quick runs on M-7 (20 s per rung, one repetition, laptop busy generating L workloads; they don't count):
+
+| | X | H |
+|---|---:|---:|
+| Golden (postal + geo); correctness sample | 51/51; 200/200 | 51/51; 200/200 |
+| p99 at 100 req/s | 1.81 ms | 0.85 ms |
+| Exact shape tests per query, p99 / max | 8 / 12 | 2 / 4 |
+| Freshness p99; area change lag p99 | 0.10 s; 0 s | 0.10 s; 0.01 s |
+| Rate change propagation | 0.68 s | 0.65 s |
+| Memory | 0.21 GB | 0.23 GB |
+
+Both pass every gate at M with a wide margin. The p99 difference is within what a 20-second quick run on a busy laptop can show; tuning and the final run will say whether it's real.
