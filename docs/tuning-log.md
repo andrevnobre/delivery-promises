@@ -116,3 +116,20 @@ Seed 7, laptop (Apple M3 Pro, OpenSearch in Docker Desktop, heap 4 GB). "Bench" 
 P is frozen at 46d73bd (2026-12-17); #42 measures that commit.
 
 The seed 42 run of P (#42) at L stopped before W3 on a harness bug: the stand-in's reset got a 429 from a search still tripping its circuit breaker, and didn't retry. Fixed after the run (the harness retries a 429). Not repeated, with André's agreement: the verdict was already a fail at W1.
+
+## H (Phase 7, #51)
+
+Seed 7, laptop (Apple M3 Pro). "W1 direct" is the W1 schedule of `<scale>-7-geo` at one rate for 70 s (10 s warm-up), one candidate process, no other run; shape tests from the `X-Shape-Tests` header. X (the untuned reference, #50) is measured beside H for comparison.
+
+**Baseline** (commit 077e285, resolution 9, design reviewed): M-7 quick run p99 0.85 ms at 100 req/s, every gate passed; correctness 5,000/5,000 at M-7; the index equal to the exact scan on 1 M points at M-7 and L-7 for resolutions 8, 9 and 10.
+
+| # | Tried | Before → after | Kept |
+|---|---|---|---|
+| 1 | **Resolution, W1 direct on M-7** at 100 and 800 req/s: X, then H at 8, 9, 10 | p99 at 100 req/s: X 1.75 ms; H 1.77 / 1.77 / 1.77 ms. At 800: X 0.76; H 0.81 / 0.80 / 0.78 ms. Shape tests p99: X 8; H 4 / 2 / 1 | Diagnosis: no difference. The quick run's 0.85 against 1.81 ms was noise |
+| 2 | **Resolution, W1 direct on L-7** at 100 and 400 req/s | p99 at 100: X 4.8 ms; H 5.0 / 5.2 / 5.1 ms. At 400: X 6.7 (p999 343 ms, once); H 4.7 / 4.7 / 4.7 ms. Shape tests p99: X 37 (max 54); H 18 / 7 / 3. Index: 23 k / 149 k / 1.0 M cells, built in 0.4 / 2 / 18 s (`--check-index`); with res 10, H was ready in 26 s | Diagnosis |
+| 3 | X's p999 at L, 400 req/s, repeated twice, with H res 9 alternated | X p99 4.6, 4.4 ms, p999 6.2, 5.9 ms; H p99 4.7, 4.7 ms, p999 6.3, 6.3 ms | Diagnosis: the 343 ms was a one-off on the laptop |
+| 4 | **Quick run on L-7**, res 9 (one repetition, events ×6) | Golden 51/51, correctness 200/200 (and 2,000/2,000 through `check`), p99 5.0 ms at 25 req/s and 5.2 ms at 100 (gate 100 ms), memory 2.2 GB (gate 16), freshness p99 0.11 s, area change lag p99 0.01 s (gate 10 s), propagation 3.3 s; ready in 10 s | Diagnosis |
+
+**End of H's tuning session** (2026-12-17). Nothing changed: resolution stays 9. The cell index cuts exact shape tests per query (p99 at L: 37 for X, 7 for H at res 9), but those tests are a few microseconds against a listing of milliseconds, so latency, freshness and the area change lag are the same as X's within this laptop's noise. Res 10 would cut tests to 3 and cost 7 times the cells (1 M at L) and 18 s more at start; res 8 doubles tests for no gain either. The final run (#52) measures H and X as they are.
+
+H is frozen at the commit that adds this entry (2026-12-17); #52 measures that commit.
