@@ -25,8 +25,8 @@ cd "$root"
 git diff --quiet HEAD || { echo "commit first: the runs record the commit"; exit 1; }
 rsync -az --delete -e "$RS" --exclude /data --exclude /results --exclude target --exclude .venv --exclude bin/ \
   --exclude /cloud/aws/.state ./ "ubuntu@$ip:delivery-promises/"
-rsync -az -R -e "$RS" data/generated/S-42 data/generated/M-42 data/generated/L-42 data/generated/golden \
+rsync -az -R -e "$RS" data/generated/S-42 data/generated/M-42 data/generated/L-42 data/generated/golden data/generated/golden-geo \
   data/workloads/S-42 data/workloads/M-42 data/workloads/L-42 \
-  data/workloads/M-42-search data/workloads/L-42-search "ubuntu@$ip:delivery-promises/"
+  data/workloads/M-42-search data/workloads/L-42-search data/workloads/M-42-geo data/workloads/L-42-geo "ubuntu@$ip:delivery-promises/"
 cd cloud/aws
 $SSH 'sudo docker pull -q opensearchproject/opensearch:3.10.1 && . ~/.profile && go version && rustc --version && uv --version && docker --version'
