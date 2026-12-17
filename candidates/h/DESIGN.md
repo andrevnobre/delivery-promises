@@ -1,6 +1,8 @@
 # H: drawn areas keyed by H3 cell
 
-Candidate H of [geo-protocol.md](../../docs/geo-protocol.md), section 6. Built on C-rust as frozen in Phase 5 and on the Rust library's drawn areas (#48). **To be reviewed by André before tuning (#51).**
+Candidate H of [geo-protocol.md](../../docs/geo-protocol.md), section 6. Built on C-rust as frozen in Phase 5 and on the Rust library's drawn areas (#48).
+
+**Design review: approved by André on 2026-12-17**, both review questions as proposed (the conservative-box classification with the runtime guard and the check against X counts as exact; tuning starts at resolution 9 on seed 7).
 
 ## What has to be fast
 

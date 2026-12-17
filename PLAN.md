@@ -159,7 +159,7 @@ Radius and polygon delivery areas (same day, quick commerce) with a geographic k
 - [x] P7-3: Spec, reference and oracle for drawn areas (#46). Domain section 11, `promise_ref.drawn`, `golden/geo/` (17 cases), batch oracle with points
 - [x] P7-4: Geo workloads and expected answers (#47). `--geo` in `workload`, `expected`, `check`, `run`; area probes in W2
 - [x] P7-5: Rust library: drawn areas and the exact point test (#48). `lib/rust/src/geo.rs`, `Dataset::load_geo`, `Table::add_drawn`
-- [ ] P7-6: Candidate H: zones keyed by H3 cell (#49). Built and correct at M; design waiting for André's review
+- [x] P7-6: Candidate H: zones keyed by H3 cell (#49). `candidates/h/`, design reviewed 2026-12-17
 - [x] P7-7: Reference X: exact shape tests per query (#50). `candidates/x/`
 - [ ] P7-8: Tuning H on seed 7 (#51)
 - [ ] P7-9: Final measurement and report (#52)
