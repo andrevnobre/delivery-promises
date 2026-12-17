@@ -127,3 +127,9 @@ M passes, with little room. **L fails as it stands, for two separate reasons**, 
 
 1. **Misses.** Almost every query is a miss, and a miss scans 29 M stock entries: 180 ms.
 2. **Broad queries in the search.** About 10% of queries match over 300,000 SKUs at L, so they set p99. One that matches 1 M takes ~190 ms in the search alone on this laptop with the best request found.
+
+## After tuning (#41)
+
+One change kept: a cache entry is one tier byte per SKU, built SKU by SKU from P's own list of where each SKU is in stock, split over 4 threads (`--build-threads`), with the planes filled in the same pass. A miss at L went from 180 ms to 26 ms (88 ms on one thread); at M from 13.5 to under 5 ms. Correct at M (5,000/5,000) and in the M quick run (golden, W2, W3).
+
+It doesn't change the verdict. Every request carries the planes of the whole catalog (0.7 MB at M, 6.5 MB at L), and the search pays for reading them and checking every match against them. On the laptop, the W1 schedule at 100 req/s at M gives p99 59–90 ms, set by the time inside the search, and at L the search can't keep up even at 25 req/s. A cache can't fix that: an unbounded one would hit 53% at L. Storing the planes in the search, tried, cost more than it saved. Details in [tuning-log.md](../../docs/tuning-log.md).

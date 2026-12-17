@@ -144,7 +144,7 @@ Phase 4 (statistical promise) ran after Phase 5. Its query path is the same tabl
 - [x] P6-3: Search stand-in, interface and oracle (#38). `harness/src/promise_harness/search_standin.py`, `search` in `/listing` (candidate-interface.md), golden cases as searches
 - [x] P6-4: Search workloads and expected answers (#39)
 - [x] P6-5: Candidate P: eligible sets pushed to the search as bitmaps (#40). `candidates/p/`, design reviewed 2026-12-17
-- [ ] P6-6: Tuning P on seed 7 (#41)
+- [x] P6-6: Tuning P on seed 7 (#41). One change kept (per-SKU tier entries in parallel); frozen at the commit in `docs/tuning-log.md`
 - [ ] P6-7: Final measurement and report (#42)
 - [ ] P6-8: Reference W: search results in windows of 1,000 (#43)
 
