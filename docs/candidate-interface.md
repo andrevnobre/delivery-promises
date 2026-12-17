@@ -92,6 +92,7 @@ In Phase 7 ([geo-protocol.md](geo-protocol.md), domain section 11) a listing may
 
 - Optional: without it, drawn services offer nothing. Anything but an object with exactly two integer fields `lat` (±90,000,000) and `lng` (±180,000,000) is **400** `invalid_point`.
 - The dataset's `geo_*` files ([dataset-format.md](dataset-format.md)) hold the dark stores (also valid `location`s for stock events), the drawn service, the areas, the drawn rate rows and the dark stores' stock. A Phase 7 candidate reads them beside the postal files; earlier candidates ignore them, and give the same answers as before to queries without a point.
+- **Exact shape tests, per response.** A Phase 7 candidate sets `X-Shape-Tests`: how many point-in-polygon tests on an area's shape this query made (protocol section 7). The load generator summarizes it per run (`shape_tests`: p50, p99), like the search headers.
 - `check --golden --geo` runs `golden/geo/` through the interface on `data/generated/golden-geo`, area events included.
 
 ### `POST /area-events`

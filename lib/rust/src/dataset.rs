@@ -10,6 +10,7 @@ use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 
 use crate::Error;
 use crate::calendar::{Day, WEEKDAY_NAMES};
+use crate::geo::{Drawn, DrawnRow, DrawnTable, Polygon};
 use crate::postal::Intervals;
 use crate::stock::Stock;
 
@@ -222,6 +223,8 @@ pub struct Dataset {
     /// Per category: SKU indexes, relevance descending.
     pub cat_members: Vec<Vec<u32>>,
     pub stock: Stock,
+    /// Phase 7: drawn areas and tables (empty unless loaded with `load_geo`).
+    pub drawn: Drawn,
 }
 
 // -- reading --------------------------------------------------------------------------
@@ -283,6 +286,18 @@ fn weekdays(list: &ListArray, i: usize) -> Result<[bool; 7], Error> {
 impl Dataset {
     /// Reads a dataset directory; the rate rows come back separately, as they're replaceable.
     pub fn load(dir: impl AsRef<Path>) -> Result<(Dataset, Rates), Error> {
+        Self::load_with(dir, false)
+    }
+
+    /// `load` plus Phase 7's geo_* files: dark stores join the locations, drawn services the
+    /// services, their stock the stock, and `drawn` holds the areas and drawn tables. A
+    /// dataset without them (the postal golden cases) loads as with `load`.
+    pub fn load_geo(dir: impl AsRef<Path>) -> Result<(Dataset, Rates), Error> {
+        let geo = dir.as_ref().join("geo_areas.parquet").exists();
+        Self::load_with(dir, geo)
+    }
+
+    fn load_with(dir: impl AsRef<Path>, geo: bool) -> Result<(Dataset, Rates), Error> {
         let dir = dir.as_ref().to_path_buf();
         let manifest: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.join("manifest.json"))?)?;
         if manifest["format"] != 2 || manifest["country"] != "BR" {
@@ -304,13 +319,22 @@ impl Dataset {
             cat_index: HashMap::new(),
             cat_members: vec![],
             stock: Stock::default(),
+            drawn: Drawn::default(),
+        };
+        let (locs, svcs): (&[&str], &[&str]) = if geo {
+            (&["locations.parquet", "geo_locations.parquet"], &["services.parquet", "geo_services.parquet"])
+        } else {
+            (&["locations.parquet"], &["services.parquet"])
         };
         ds.load_areas()?;
-        ds.load_locations()?;
-        ds.load_services()?;
+        ds.load_locations(locs)?;
+        ds.load_services(svcs)?;
         let rates = ds.read_rates(&ds.dir.join("rate_rows.parquet"), |_, _| Ok(true))?;
         ds.load_skus()?;
-        ds.load_stock()?;
+        ds.load_stock(if geo { &["stock.parquet", "geo_stock.parquet"] } else { &["stock.parquet"] })?;
+        if geo {
+            ds.load_drawn()?;
+        }
         Ok((ds, rates))
     }
 
@@ -422,10 +446,10 @@ impl Dataset {
         Ok(())
     }
 
-    fn load_locations(&mut self) -> Result<(), Error> {
+    fn load_locations(&mut self, files: &[&str]) -> Result<(), Error> {
         let mut locs = vec![];
         let cols = ["id", "kind", "area", "working_weekdays", "cutoff", "handling_days", "priority"];
-        for b in batches(&self.path("locations.parquet"), &cols)? {
+        for b in files.iter().map(|f| batches(&self.path(f), &cols)).collect::<Result<Vec<_>, _>>()?.concat() {
             let (id, kind, area, wd) = (
                 strs(&b, "id")?,
                 strs(&b, "kind")?,
@@ -458,12 +482,10 @@ impl Dataset {
         Ok(())
     }
 
-    fn load_services(&mut self) -> Result<(), Error> {
+    fn load_services(&mut self, files: &[&str]) -> Result<(), Error> {
         let mut svcs = vec![];
-        for b in batches(
-            &self.path("services.parquet"),
-            &["id", "carrier", "method", "working_weekdays", "cubic_divisor"],
-        )? {
+        let cols = ["id", "carrier", "method", "working_weekdays", "cubic_divisor"];
+        for b in files.iter().map(|f| batches(&self.path(f), &cols)).collect::<Result<Vec<_>, _>>()?.concat() {
             let (id, carrier, method, wd, div) = (
                 strs(&b, "id")?,
                 strs(&b, "carrier")?,
@@ -608,13 +630,24 @@ impl Dataset {
         Ok(())
     }
 
-    fn load_stock(&mut self) -> Result<(), Error> {
+    fn load_stock(&mut self, files: &[&str]) -> Result<(), Error> {
+        let mut parts = files.iter().map(|f| self.read_stock(f));
+        let mut stock = parts.next().ok_or("no stock file")??;
+        for more in parts {
+            stock = merge_stock(&stock, &more?);
+        }
+        self.stock = Stock::new(stock.0, stock.1, stock.2);
+        Ok(())
+    }
+
+    /// One stock file (sorted by SKU, like skus.parquet) as CSR: (start per SKU, location, quantity).
+    fn read_stock(&self, file: &str) -> Result<(Vec<u32>, Vec<u16>, Vec<i32>), Error> {
         let n = self.skus.len();
         let mut start = vec![0u32; n + 1];
         let (mut loc, mut qty): (Vec<u16>, Vec<i32>) = (vec![], vec![]);
-        let mut i = 0; // SKU cursor: stock.parquet is sorted by SKU, like skus.parquet
+        let mut i = 0; // SKU cursor
         let (skus, loc_index) = (&self.skus, &self.loc_index);
-        each_batch(&self.dir.join("stock.parquet"), &["sku", "location", "available"], |b| {
+        each_batch(&self.dir.join(file), &["sku", "location", "available"], |b| {
             let (sku, l, avail) = (strs(b, "sku")?, strs(b, "location")?, ints(b, "available")?);
             for k in 0..b.num_rows() {
                 let id = sku.value(k);
@@ -637,13 +670,85 @@ impl Dataset {
             i += 1;
             start[i] = loc.len() as u32;
         }
-        self.stock = Stock::new(start, loc, qty);
+        Ok((start, loc, qty))
+    }
+
+    /// geo_areas.parquet and geo_rate_rows.parquet (Phase 7).
+    fn load_drawn(&mut self) -> Result<(), Error> {
+        let mut areas: Vec<(String, Polygon)> = vec![];
+        for b in batches(&self.path("geo_areas.parquet"), &["id", "lat", "lng"])? {
+            let (id, lat, lng) = (strs(&b, "id")?, col::<ListArray>(&b, "lat")?, col::<ListArray>(&b, "lng")?);
+            let list = |l: &ListArray, i: usize| -> Result<Vec<i64>, Error> {
+                let v = l.value(i);
+                let a = v.as_any().downcast_ref::<Int64Array>().ok_or("geo_areas: coordinates are not int64")?;
+                Ok(a.values().to_vec())
+            };
+            for i in 0..b.num_rows() {
+                let p = Polygon::new(list(lat, i)?, list(lng, i)?).map_err(|e| format!("area {}: {e}", id.value(i)))?;
+                areas.push((id.value(i).to_string(), p));
+            }
+        }
+        areas.sort_by(|a, b| a.0.cmp(&b.0));
+        let mut d = Drawn {
+            area_index: areas.iter().enumerate().map(|(i, a)| (a.0.clone(), i as u32)).collect(),
+            ..Drawn::default()
+        };
+        (d.area_ids, d.initial) = areas.into_iter().unzip();
+        let mut tables: HashMap<(u16, u16), Vec<DrawnRow>> = HashMap::new();
+        let cols = ["service", "origin", "area", "weight_min", "weight_max", "price", "transit_days"];
+        for b in batches(&self.path("geo_rate_rows.parquet"), &cols)? {
+            let (svc, origin, area) = (strs(&b, "service")?, strs(&b, "origin")?, strs(&b, "area")?);
+            let (wmin, wmax, price, transit) = (ints(&b, "weight_min")?, ints(&b, "weight_max")?, ints(&b, "price")?, ints(&b, "transit_days")?);
+            for i in 0..b.num_rows() {
+                let Some(&s) = self.svc_index.get(svc.value(i)) else { fail!("drawn row for unknown service {}", svc.value(i)) };
+                let Some(&o) = self.loc_index.get(origin.value(i)) else { fail!("drawn row from unknown location {}", origin.value(i)) };
+                let Some(&a) = d.area_index.get(area.value(i)) else { fail!("drawn row for unknown area {}", area.value(i)) };
+                let (w0, w1, p, t) = (wmin.value(i), wmax.value(i), price.value(i), transit.value(i));
+                if !(0 <= w0 && w0 < w1) || t < 0 || p < 0 {
+                    fail!("invalid drawn row {i}");
+                }
+                tables.entry((o as u16, s as u16)).or_default().push(DrawnRow {
+                    area: a,
+                    wmin: w0 as i32,
+                    wmax: w1 as i32,
+                    price: p as i32,
+                    transit: t as i16,
+                });
+            }
+        }
+        let mut list: Vec<DrawnTable> = tables
+            .into_iter()
+            .map(|((loc, svc), mut rows)| {
+                rows.sort_by_key(|r| (r.transit, r.price, r.area));
+                DrawnTable { loc, svc, rows }
+            })
+            .collect();
+        list.sort_by_key(|t| (t.loc, t.svc));
+        d.tables = list;
+        self.drawn = d;
         Ok(())
     }
 
     pub fn sku_index(&self, id: &str) -> Option<usize> {
         self.skus.ids.find(id)
     }
+}
+
+/// Two stock CSRs over the same SKUs merged, per SKU the first's entries then the second's.
+fn merge_stock(a: &(Vec<u32>, Vec<u16>, Vec<i32>), b: &(Vec<u32>, Vec<u16>, Vec<i32>)) -> (Vec<u32>, Vec<u16>, Vec<i32>) {
+    let n = a.0.len() - 1;
+    let mut start = Vec::with_capacity(n + 1);
+    let (mut loc, mut qty) = (Vec::with_capacity(a.1.len() + b.1.len()), Vec::with_capacity(a.2.len() + b.2.len()));
+    start.push(0);
+    for i in 0..n {
+        for s in [a, b] {
+            let r = s.0[i] as usize..s.0[i + 1] as usize;
+            loc.extend_from_slice(&s.1[r.clone()]);
+            qty.extend_from_slice(&s.2[r]);
+        }
+        start.push(loc.len() as u32);
+    }
+    (start, loc, qty)
 }
 
 impl std::fmt::Display for Dataset {

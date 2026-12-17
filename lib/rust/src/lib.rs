@@ -5,6 +5,7 @@
 
 pub mod calendar;
 pub mod dataset;
+pub mod geo;
 pub mod listing;
 pub mod postal;
 pub mod stock;
@@ -16,6 +17,7 @@ pub type Error = Box<dyn std::error::Error + Send + Sync>;
 
 pub use calendar::{Day, MAX_TIER, parse_now};
 pub use dataset::{Dataset, METHOD_NAMES, NUM_METHODS, Rates};
+pub use geo::{Drawn, DrawnRow, DrawnTable, Point, Polygon};
 pub use listing::{ListingResult, Query, RequestError, error_json, parse_query, parse_search_query};
 pub use stock::{Stock, StockEntry};
 pub use table::{Choice, Slice, Table};

@@ -53,6 +53,11 @@ impl Table {
         for i in 0..rates.len() {
             edges[rates.service[i] as usize].extend([rates.wmin[i], rates.wmax[i]]);
         }
+        for d in &ds.drawn.tables {
+            for r in &d.rows {
+                edges[d.svc as usize].extend([r.wmin, r.wmax]);
+            }
+        }
         for e in &mut edges {
             e.sort_unstable();
             e.dedup();
@@ -74,6 +79,11 @@ impl Table {
         for i in 0..t.rates.len() {
             let s = t.rates.service[i] as usize;
             t.max_transit[s] = t.max_transit[s].max(t.rates.transit[i]);
+        }
+        for d in &t.ds.drawn.tables {
+            for r in &d.rows {
+                t.max_transit[d.svc as usize] = t.max_transit[d.svc as usize].max(r.transit);
+            }
         }
         t.classify();
         t
@@ -174,6 +184,46 @@ impl Table {
             }
         }
         sl
+    }
+}
+
+impl Table {
+    /// Phase 7: adds the drawn options at a point to a slice. `holds(area)` says whether the
+    /// area (by index into `ds.drawn`) contains the point, with the areas as they stand now:
+    /// how that's found (a scan, a grid, cells) is the caller's design. Per drawn table and
+    /// weight class, the first row in the table's order (transit, price, area id) whose area
+    /// holds the point and whose band holds the class is the table's option (geo protocol,
+    /// section 3); then it competes like any postal option.
+    pub fn add_drawn(&self, sl: &mut Slice, now: &DateTime<FixedOffset>, holds: impl Fn(u32) -> bool) {
+        let ds = &self.ds;
+        let nc = self.classes();
+        for d in &ds.drawn.tables {
+            let rows: Vec<&crate::geo::DrawnRow> = d.rows.iter().filter(|r| holds(r.area)).collect();
+            if rows.is_empty() {
+                continue;
+            }
+            let (loc, svc) = (d.loc as usize, d.svc as usize);
+            let (l, s) = (&ds.locations[loc], &ds.services[svc]);
+            let start = ds.start_day(l, now);
+            for c in 0..nc {
+                let (lo, hi) = (self.class_lo[c][svc], self.class_hi[c][svc]);
+                let Some(r) = rows.iter().find(|r| r.wmin as i64 <= lo && hi <= r.wmax as i64) else {
+                    continue;
+                };
+                let arrival = self.arrival(loc, svc, start, r.transit);
+                let o = Choice {
+                    date: ds.at_destination(arrival, s, sl.dest),
+                    price: r.price,
+                    priority: l.priority,
+                    loc: loc as u16,
+                    svc: svc as u16,
+                };
+                let k = (loc * nc + c) * NUM_METHODS + s.method;
+                if sl.best[k].is_none_or(|b| o < b) {
+                    sl.best[k] = Some(o);
+                }
+            }
+        }
     }
 }
 

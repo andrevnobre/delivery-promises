@@ -273,6 +273,7 @@ def run_protocol(name: str, scale: str, seed: int, *, reps: int = 3, quick: bool
                 "memory_max_gb": max(x["memory"].get("max_gb") or 0 for x in runs),
                 "p99_runs_ms": [x["latency_us"]["p99"] / 1000 for x in runs],
                 **({"search": sorted(runs, key=lambda x: x["latency_us"]["p99"])[len(runs) // 2].get("search")} if search else {}),
+                **({"shape_tests": sorted(runs, key=lambda x: x["latency_us"]["p99"])[len(runs) // 2].get("shape_tests")} if geo else {}),
             })
             if p99 > 2 * gates["p99_ms"]:
                 break

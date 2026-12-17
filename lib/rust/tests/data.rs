@@ -175,3 +175,98 @@ fn parse_events() {
     let e = ds.parse_events(ev(&ok, &okl, "3").as_bytes()).unwrap();
     assert_eq!((e.len(), e[1].qty), (2, 3));
 }
+
+/// Phase 7: geo workloads answered with drawn areas, every area tested exactly (a scan).
+#[test]
+fn geo_expected_answers() {
+    for name in ["S-7", "M-7", "M-42", "L-7", "L-42"] {
+        let Some(exp) = workload(&format!("{name}-geo"), "expected.jsonl") else { continue };
+        let dir = root().join("data/generated").join(name);
+        if !wanted(name) || !dir.join("geo_areas.parquet").exists() {
+            continue;
+        }
+        let (ds, rates) = promise::Dataset::load_geo(&dir).unwrap();
+        let ds = Arc::new(ds);
+        let table = Table::new(ds.clone(), rates);
+        let shapes = &ds.drawn.initial;
+        let queries = lines(&workload(&format!("{name}-geo"), "correctness.jsonl").unwrap());
+        let want = lines(&exp);
+        let (mut bad, mut drawn) = (0, 0);
+        for (q, w) in queries.iter().zip(&want) {
+            let q: Value = serde_json::from_str(q).unwrap();
+            let body = serde_json::to_vec(&q["query"]).unwrap();
+            let mut w: Value = serde_json::from_str(w).unwrap();
+            w.as_object_mut().unwrap().remove("id");
+            let (status, out) = match parse_query(&body).and_then(|q| {
+                let p = q.point;
+                table.listing_at(&q, &ds.stock, |a| p.is_some_and(|p| shapes[a as usize].contains(p)))
+            }) {
+                Ok(r) => {
+                    let mut s = String::new();
+                    table.write_json(&mut s, &r);
+                    (200, s)
+                }
+                Err(e) => (400, error_json(e.0)),
+            };
+            let got = serde_json::json!({"status": status, "body": serde_json::from_str::<Value>(&out).unwrap()});
+            drawn += out.contains("same_day") as usize;
+            if got != w {
+                bad += 1;
+                if bad <= 3 {
+                    eprintln!("{name}-geo: {}\n got {}\nwant {}", q["query"], got, w);
+                }
+            }
+        }
+        assert_eq!(bad, 0, "{name}-geo: {bad} of {} wrong", queries.len());
+        eprintln!("{name}-geo: {} of {} equal, {drawn} with same day", queries.len(), queries.len());
+    }
+}
+
+/// Phase 7: area probes, replaying area events through `Drawn::parse_area_events`.
+#[test]
+fn area_event_probes() {
+    let name = "S-7";
+    let (Some(events), Some(probes)) = (workload("S-7-geo", "w2-area-events.tsv"), workload("S-7-geo", "w2-probes.jsonl")) else {
+        return;
+    };
+    let dir = root().join("data/generated").join(name);
+    let (ds, rates) = promise::Dataset::load_geo(&dir).unwrap();
+    let ds = Arc::new(ds);
+    let table = Table::new(ds.clone(), rates);
+    let probes: Vec<Value> = lines(&probes)
+        .iter()
+        .map(|l| serde_json::from_str::<Value>(l).unwrap())
+        .filter(|p| p["kind"] == "area")
+        .collect();
+    // Stock as when each probe's event is sent is approximated by the initial stock: area
+    // probes are quiet for their SKU's stock events, and S's dark-store SKUs rarely have any.
+    let mut shapes = ds.drawn.initial.clone();
+    let item = |shapes: &Vec<promise::Polygon>, p: &Value| -> Value {
+        let q = parse_query(&serde_json::to_vec(&p["query"]).unwrap()).unwrap();
+        let pt = q.point.unwrap();
+        let r = table.listing_at(&q, &ds.stock, |a| shapes[a as usize].contains(pt)).unwrap();
+        let mut s = String::new();
+        table.write_json(&mut s, &r);
+        let v: Value = serde_json::from_str(&s).unwrap();
+        v["page"].as_array().unwrap().iter().find(|it| it["sku"] == p["sku"]).unwrap().clone()
+    };
+    let (mut n, mut next, mut checked) = (0usize, 0usize, 0usize);
+    for line in lines(&events) {
+        let (_, body) = line.split_once('\t').unwrap();
+        for (a, poly) in ds.drawn.parse_area_events(body.as_bytes()).unwrap() {
+            let probed = next < probes.len() && probes[next]["event"] == n;
+            if probed && item(&shapes, &probes[next])["best_tier"] == probes[next]["before"]["best_tier"] {
+                shapes[a as usize] = poly.clone();
+                assert_eq!(item(&shapes, &probes[next])["best_tier"], probes[next]["after"]["best_tier"], "probe {next}");
+                checked += 1;
+            }
+            shapes[a as usize] = poly;
+            if probed {
+                next += 1;
+            }
+            n += 1;
+        }
+    }
+    assert!(next == probes.len() && checked * 2 > next, "checked {checked} of {next} area probes");
+    eprintln!("{n} area events, {checked} of {next} probes checked");
+}

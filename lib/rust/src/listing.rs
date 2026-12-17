@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use crate::calendar::{MAX_TIER, parse_now, tier};
 use crate::dataset::{METHOD_NAMES, NUM_METHODS, method_index};
+use crate::geo::{Point, parse_point};
 use crate::postal::{PostalError, brazil_key};
 use crate::stock::{Stock, StockEntry};
 use crate::table::{Choice, Slice, Table};
@@ -39,6 +40,8 @@ pub struct Query {
     pub limit: usize,
     pub max_tier: Option<usize>,
     pub methods: Option<[bool; NUM_METHODS]>,
+    /// Phase 7: the buyer's point, if given.
+    pub point: Option<Point>,
 }
 
 const BAD: RequestError = RequestError("bad_request");
@@ -97,6 +100,7 @@ fn parse_fields(o: &serde_json::Map<String, Value>, list: &str) -> Result<Query,
         }
         _ => return Err(BAD),
     };
+    let point = parse_point(o.get("point"))?;
     Ok(Query {
         category: category.to_string(),
         postal_code: postal_code.to_string(),
@@ -106,6 +110,7 @@ fn parse_fields(o: &serde_json::Map<String, Value>, list: &str) -> Result<Query,
         limit: limit as usize,
         max_tier,
         methods,
+        point,
     })
 }
 
@@ -169,6 +174,18 @@ impl Table {
         let c = *self.ds.cat_index.get(&q.category).ok_or(RequestError("unknown_category"))?;
         let (_, zone) = self.resolve(&q.postal_code)?;
         let sl = self.slice(zone, &q.now);
+        Ok(self.listing_of(q, &sl, &self.ds.cat_members[c], stock))
+    }
+
+    /// Phase 7: a category listing with drawn areas, `holds(area)` answering for the query's
+    /// point (see `add_drawn`); without a point, drawn services offer nothing.
+    pub fn listing_at(&self, q: &Query, stock: &Stock, holds: impl Fn(u32) -> bool) -> Result<ListingResult, RequestError> {
+        let c = *self.ds.cat_index.get(&q.category).ok_or(RequestError("unknown_category"))?;
+        let (_, zone) = self.resolve(&q.postal_code)?;
+        let mut sl = self.slice(zone, &q.now);
+        if q.point.is_some() {
+            self.add_drawn(&mut sl, &q.now, holds);
+        }
         Ok(self.listing_of(q, &sl, &self.ds.cat_members[c], stock))
     }
 

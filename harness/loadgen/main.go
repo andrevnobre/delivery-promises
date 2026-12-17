@@ -108,6 +108,7 @@ type Result struct {
 	WallSeconds   float64      `json:"wall_seconds"`
 	StartUnixUs   int64        `json:"start_unix_us"`    // when the schedule's time 0 was, on the wall clock
 	Search        *SearchStats `json:"search,omitempty"` // Phase 6: from the candidate's X-Search-* headers
+	ShapeTests    *Summary     `json:"shape_tests,omitempty"` // Phase 7: exact shape tests per query, from X-Shape-Tests
 }
 
 type Config struct {
@@ -182,6 +183,7 @@ func run(cfg Config, schedulePath string) (Result, error) {
 		failed           bool
 		err              string
 		search           searchSample
+		shapes           int64 // X-Shape-Tests, -1 when absent
 	}
 
 	var (
@@ -192,6 +194,8 @@ func run(cfg Config, schedulePath string) (Result, error) {
 		sCalls    = hdrhistogram.New(1, 1_000_000, 3)
 		sBytes    = hdrhistogram.New(1, 1<<40, 3)
 		sMicros   = hdrhistogram.New(1, histMax, 3)
+		shapeHist = hdrhistogram.New(0, 1_000_000, 3)
+		shapeN    int64
 		sN, sZero int64
 		errs      int64
 		errFirst  string
@@ -224,6 +228,10 @@ func run(cfg Config, schedulePath string) (Result, error) {
 			_ = sBytes.RecordValue(s.search.bytes)
 			_ = sMicros.RecordValue(s.search.micros)
 		}
+		if s.shapes >= 0 {
+			shapeN++
+			_ = shapeHist.RecordValue(s.shapes)
+		}
 		if s.failed {
 			errs++
 			if errFirst == "" {
@@ -239,11 +247,15 @@ func run(cfg Config, schedulePath string) (Result, error) {
 				sent := time.Now()
 				failed, msg := false, ""
 				var ss searchSample
+				shapes := int64(-1)
 				resp, err := client.Post(url, "application/json", bytes.NewReader(j.body))
 				if err != nil {
 					failed, msg = true, err.Error()
 				} else {
 					ss = searchHeaders(resp.Header)
+					if n, err := strconv.ParseInt(resp.Header.Get("X-Shape-Tests"), 10, 64); err == nil && n >= 0 {
+						shapes = n
+					}
 					_, _ = io.Copy(io.Discard, resp.Body)
 					resp.Body.Close()
 					if resp.StatusCode/100 != 2 {
@@ -252,7 +264,7 @@ func run(cfg Config, schedulePath string) (Result, error) {
 				}
 				done := time.Now()
 				if j.measured {
-					record(sample{done.Sub(j.scheduled), done.Sub(sent), failed, msg, ss})
+					record(sample{done.Sub(j.scheduled), done.Sub(sent), failed, msg, ss, shapes})
 				}
 				if cfg.Log != "" {
 					logRequest(logLine{j.scheduled, done.Sub(j.scheduled), !failed})
@@ -304,6 +316,10 @@ dispatch:
 		Latency: summarize(lat), ServiceTime: summarize(svc), DispatchLate: summarize(late),
 		Threads: runtime.GOMAXPROCS(0), Workers: cfg.Workers,
 		WarmupSeconds: scale(warmup).Seconds(), WallSeconds: wall.Seconds(), StartUnixUs: start.UnixMicro(),
+	}
+	if shapeN > 0 {
+		s := summarize(shapeHist)
+		res.ShapeTests = &s
 	}
 	if sN > 0 {
 		res.Search = &SearchStats{sN, summarize(sCalls), summarize(sBytes), summarize(sMicros), float64(sZero) / float64(sN)}
