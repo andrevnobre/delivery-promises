@@ -1,0 +1,51 @@
+[
+  {
+    "ready_s": 0.91,
+    "first_correct_s": 0.98,
+    "peak_memory_gb": 0.14,
+    "index_size_gb": 0.0,
+    "phase": "w1"
+  },
+  {
+    "ready_s": 0.9,
+    "first_correct_s": 0.95,
+    "peak_memory_gb": 0.142,
+    "index_size_gb": 0.0,
+    "phase": "w2-1"
+  },
+  {
+    "ready_s": 0.91,
+    "first_correct_s": 0.96,
+    "peak_memory_gb": 0.137,
+    "index_size_gb": 0.0,
+    "phase": "w2-2"
+  },
+  {
+    "ready_s": 0.9,
+    "first_correct_s": 0.96,
+    "peak_memory_gb": 0.141,
+    "index_size_gb": 0.0,
+    "phase": "w2-3"
+  },
+  {
+    "ready_s": 0.91,
+    "first_correct_s": 0.96,
+    "peak_memory_gb": 0.134,
+    "index_size_gb": 0.0,
+    "phase": "w3-1"
+  },
+  {
+    "ready_s": 0.9,
+    "first_correct_s": 0.96,
+    "peak_memory_gb": 0.139,
+    "index_size_gb": 0.0,
+    "phase": "w3-2"
+  },
+  {
+    "ready_s": 0.91,
+    "first_correct_s": 0.96,
+    "peak_memory_gb": 0.136,
+    "index_size_gb": 0.0,
+    "phase": "w3-3"
+  }
+]

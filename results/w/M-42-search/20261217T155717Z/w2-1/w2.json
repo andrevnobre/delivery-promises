@@ -1,0 +1,93 @@
+{
+  "probes": 200,
+  "unseen": 1,
+  "wrong": [],
+  "lag_s": {
+    "p50": 55.009018898010254,
+    "p99": 98.51695132255554,
+    "max": Infinity
+  },
+  "event_batches": 3600,
+  "bad_posts": [],
+  "sender_late_s": {
+    "p99": 0.0019271373748779297,
+    "max": 0.004934787750244141
+  },
+  "w1": {
+    "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-search/w1-0100.tsv",
+    "target": "http://127.0.0.1:34577",
+    "path": "/listing",
+    "speed": 1,
+    "offered_rate": 99.99798530676625,
+    "achieved_rate": 90.20452283030772,
+    "sent": 35988,
+    "measured": 29999,
+    "errors": 2938,
+    "error_sample": "Post \"http://127.0.0.1:34577/listing\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)",
+    "latency_us": {
+      "count": 29999,
+      "mean": 117844774.46101537,
+      "p50": 120061951,
+      "p90": 120061951,
+      "p99": 120061951,
+      "p999": 120061951,
+      "max": 120061951
+    },
+    "service_time_us": {
+      "count": 29999,
+      "mean": 6071630.569018967,
+      "p50": 946687,
+      "p90": 28246015,
+      "p99": 30015487,
+      "p999": 30015487,
+      "max": 30015487
+    },
+    "dispatch_late_us": {
+      "count": 29999,
+      "mean": 58.435581186039535,
+      "p50": 1,
+      "p90": 26,
+      "p99": 1772,
+      "p999": 3017,
+      "max": 5543
+    },
+    "histogram": "HISTFAAAAY142iSSwa0UYQyDg59lLCuKfg2j1R4QV8qgORpAHGiBQmiEDigBZd+cfmXkOPmcz99/fqrC36r6UFVv9f7tuz5+nfr2773w6wcYMhIsgxTkCIBAy0Wa5DHFSkJxlB6I8SQ9w6ZtQRTG0CpUIiKkuH+aEQmgjkYilJbCl7dulKFg0nIuX/5ymd7+qrhCtopDB2AhLnjHgzpgVhcz9JWsu33Y61eTsSvPi0LOyc54/ECB0vROIKmPqEGrj+PIRxGt8eM0+4rc0cS+5yTwwZoM2+c87bluBSw1opSlbh8URU/FrXQdHsgDRjG4EGyOWJDLS2fxr+8S3wcfO9zVt5zJRKbyPJLGbt7Mq6PbhLh1jzvUyFZ2C/vVquf2pteIMW3Pwa5uqw8DrjVhpDZ73getWhViXaThOqvYzOq56a3JSNZCDe3ucA9gRBfTxz3Uvah6txqre/muGDyKy0H30s4W3dLRbNIx8SIxK01yTgPd1mzGvRcbQZrSlXYZzGlfgk+3cUL/+f32PwAA///eBBxN",
+    "threads": 2,
+    "workers": 256,
+    "warmup_seconds": 60,
+    "wall_seconds": 863.964021937,
+    "start_unix_us": 1797525678291484,
+    "search": {
+      "reported": 27061,
+      "calls": {
+        "count": 27061,
+        "mean": 4.0269760910535455,
+        "p50": 1,
+        "p90": 11,
+        "p99": 29,
+        "p999": 59,
+        "max": 100
+      },
+      "bytes": {
+        "count": 27061,
+        "mean": 297492.37275045266,
+        "p50": 44383,
+        "p90": 952831,
+        "p99": 2506751,
+        "p999": 5197823,
+        "max": 8978431
+      },
+      "micros": {
+        "count": 27061,
+        "mean": 3465650.285207494,
+        "p50": 916991,
+        "p90": 9994239,
+        "p99": 25051135,
+        "p999": 29097983,
+        "max": 29933567
+      },
+      "shortcut_share": 0
+    }
+  },
+  "speed": 1.0
+}

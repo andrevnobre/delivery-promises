@@ -145,7 +145,7 @@ Phase 4 (statistical promise) ran after Phase 5. Its query path is the same tabl
 - [x] P6-4: Search workloads and expected answers (#39)
 - [x] P6-5: Candidate P: eligible sets pushed to the search as bitmaps (#40). `candidates/p/`, design reviewed 2026-12-17
 - [x] P6-6: Tuning P on seed 7 (#41). One change kept (per-SKU tier entries in parallel); frozen at the commit in `docs/tuning-log.md`
-- [ ] P6-7: Final measurement and report (#42). P done (3b08bac): passes M, fails L; W at M after #43
+- [x] P6-7: Final measurement and report (#42). P passes M, fails L; W fails M (p99 3.07 s at 25 req/s)
 - [x] P6-8: Reference W: search results in windows of 1,000 (#43). `candidates/w/`; measured at M in #42
 
 Decided with André on 2026-12-16. The search is a given (an OpenSearch stand-in with query tokens, no text), and the project doesn't build one. Windows of results handed to the promise fail on strict filters (a million results → 1,000 rounds, measured). So the promise pushes its eligible set to the search as Roaring bitmaps instead, with the exact semantics of spec section 8.

@@ -1,0 +1,20 @@
+{
+  "service": "post",
+  "submit_status": 202,
+  "submit_response": null,
+  "probes": 100,
+  "wrong_before_submit": [],
+  "unseen": 0,
+  "wrong": [],
+  "propagation_s": 147.63,
+  "w1_during": {
+    "requests": 14717,
+    "p99_ms": 195841.13
+  },
+  "w1_before": {
+    "requests": 30184,
+    "p99_ms": 430466.65
+  },
+  "w1_runs": 2,
+  "speed": 1.0
+}

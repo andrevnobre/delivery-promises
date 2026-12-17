@@ -1,0 +1,180 @@
+{
+  "candidate": "w",
+  "scale": "M",
+  "seed": 42,
+  "quick": false,
+  "results": "/home/ubuntu/delivery-promises/results/w/M-42-search/20261217T155717Z",
+  "search": true,
+  "build_s": 36.7,
+  "golden": {
+    "checked": 32,
+    "failed": 0
+  },
+  "search_standin": {
+    "alone": {
+      "query_total": 2000,
+      "memory_bytes": 5033701670,
+      "items_docs": 1000000,
+      "items_deleted": 0,
+      "candidate_indexes_bytes": 0,
+      "candidate_indexes": []
+    },
+    "warm_s": 9.1,
+    "after_w1": {
+      "query_total": 299296,
+      "memory_bytes": 5217311522,
+      "items_docs": 1000000,
+      "items_deleted": 0,
+      "candidate_indexes_bytes": 0,
+      "candidate_indexes": []
+    }
+  },
+  "correctness": {
+    "checked": 5000,
+    "failed": 0
+  },
+  "w1": [
+    {
+      "rate": 25,
+      "p99_ms": 3074.047,
+      "p50_ms": 24.479,
+      "p999_ms": 3467.263,
+      "errors": 0,
+      "pass": false,
+      "memory_max_gb": 0.246,
+      "p99_runs_ms": [
+        3094.527,
+        3067.903,
+        3074.047
+      ],
+      "search": {
+        "reported": 7512,
+        "calls": {
+          "count": 7512,
+          "mean": 9.158945686900958,
+          "p50": 1,
+          "p90": 28,
+          "p99": 87,
+          "p999": 98,
+          "max": 100
+        },
+        "bytes": {
+          "count": 7512,
+          "mean": 759009.364882854,
+          "p50": 66111,
+          "p90": 2447359,
+          "p99": 7745535,
+          "p999": 8790015,
+          "max": 8978431
+        },
+        "micros": {
+          "count": 7512,
+          "mean": 281381.2052715655,
+          "p50": 22431,
+          "p90": 913407,
+          "p99": 2920447,
+          "p999": 3409919,
+          "max": 3762175
+        },
+        "shortcut_share": 0
+      }
+    }
+  ],
+  "throughput": 0,
+  "p99_at_100_ms": null,
+  "memory_gb": null,
+  "search_memory_added_gb": 0.18,
+  "w2": {
+    "freshness_p99_s": {
+      "median": 89.80659484863281,
+      "min": 89.60067009925842,
+      "max": 98.51695132255554,
+      "missing": 0
+    },
+    "freshness_p50_s": {
+      "median": 49.745490074157715,
+      "min": 49.41015338897705,
+      "max": 55.009018898010254,
+      "missing": 0
+    },
+    "freshness_max_s": {
+      "median": Infinity,
+      "min": Infinity,
+      "max": Infinity,
+      "missing": 0
+    },
+    "unseen": 3,
+    "wrong": 0,
+    "bad_posts": 0
+  },
+  "w3": {
+    "propagation_s": {
+      "median": 147.94,
+      "min": 147.63,
+      "max": 149.21,
+      "missing": 0
+    },
+    "w1_p99_during_ms": {
+      "median": 196823.62,
+      "min": 195841.13,
+      "max": 197726.47,
+      "missing": 0
+    },
+    "w1_p99_before_ms": {
+      "median": 430848.25,
+      "min": 430466.65,
+      "max": 430955.7,
+      "missing": 0
+    },
+    "wrong": 0,
+    "unseen": 0,
+    "submit_errors": 0
+  },
+  "w4": {
+    "first_correct_s": {
+      "median": 0.96,
+      "min": 0.95,
+      "max": 0.98,
+      "missing": 0
+    },
+    "peak_memory_gb": {
+      "median": 0.139,
+      "min": 0.134,
+      "max": 0.142,
+      "missing": 0
+    },
+    "index_size_gb": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "missing": 0
+    },
+    "starts": 7
+  },
+  "gates": {
+    "p99 at 100 req/s": {
+      "value_ms": null,
+      "gate_ms": 50,
+      "pass": false
+    },
+    "steady-state memory": {
+      "value_gb": null,
+      "gate_gb": 8,
+      "pass": false
+    },
+    "freshness p99": {
+      "value_s": 89.80659484863281,
+      "gate_s": 5,
+      "pass": false
+    },
+    "rate change propagation": {
+      "value_s": 147.94,
+      "gate_s": 120,
+      "pass": false
+    },
+    "correctness": {
+      "pass": true
+    }
+  },
+  "verdict": "fail"
+}

@@ -1,0 +1,76 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-search/w1-0100.tsv",
+  "target": "http://127.0.0.1:35751",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 99.99798530676625,
+  "achieved_rate": 92.17121543109415,
+  "sent": 35988,
+  "measured": 29999,
+  "errors": 2348,
+  "error_sample": "Post \"http://127.0.0.1:35751/listing\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)",
+  "latency_us": {
+    "count": 29999,
+    "mean": 115907156.0561352,
+    "p50": 120061951,
+    "p90": 120061951,
+    "p99": 120061951,
+    "p999": 120061951,
+    "max": 120061951
+  },
+  "service_time_us": {
+    "count": 29999,
+    "mean": 5644857.883529451,
+    "p50": 769535,
+    "p90": 24444927,
+    "p99": 30015487,
+    "p999": 30015487,
+    "max": 30015487
+  },
+  "dispatch_late_us": {
+    "count": 29999,
+    "mean": 94.42158071935731,
+    "p50": 1,
+    "p90": 67,
+    "p99": 2273,
+    "p999": 3387,
+    "max": 5263
+  },
+  "histogram": "HISTFAAAAhR42iRTQcrmxhLrV59GTwhRNJ3GGPMxzGKYbHODXC7bwECOk1PkJjlC6P83XjSuskolqd9//PXLGK+/xxj/G2O8xudzzuP/v/b4/d/PD//8WVV6YdColweKQ4NVVQM1wMo5vWpUUcZHgShwZABVYAFRjUIQ4qMVUet0lhkLQwMSwvLQl08kDn4BKBYx+Downy+ViBoy1yA8CTEm2ZOE96avO7qfQiuHhiyKA1Pz8FeZHljpmuE9TV5urHadYXMaXFevJBlsm8QMPXiFHJmPUuzHhe/n368W5sX2gfmtJX01BN4J9lp82qpEcCeHZhykl9qVrUmwAQsWKRSOMKCgaRazFwr3U9LdtupHSOCbjdmHW1ueqpqMHAh5NyA1hM4TqqTdcmEWK+wcW0aNiZIHdLPTOjItlgoXICg5gnxWqrSQosYCCfkH62MVhP4WDC3zCL5FsPRMxntDvUM4sWwnrYrpiEGmom75rdBay2AnN5u4Nj2P10u3squZ0Ful2UeVbX140zg79cWZM2Cu8CA6t+dSDsMTjhmxxb4K7sey9qbwTEw0HU/ZcueY8tz8PnW/qVq3GotXu6+rIe8w6ndoK9sq3Y2T4hspI+HQ4vGRxcHj33F0AiKQJunnxHHPCelEUJoNrtjG9y1rvs3yG0CJl6Ux+Vah+xAZwhSfIjWXTlNypkiLqHHu04WfP1//BQAA///65Chf",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 803.632869559,
+  "start_unix_us": 1797531423262317,
+  "search": {
+    "reported": 27651,
+    "calls": {
+      "count": 27651,
+      "mean": 4.720444106903909,
+      "p50": 1,
+      "p90": 15,
+      "p99": 36,
+      "p999": 59,
+      "max": 100
+    },
+    "bytes": {
+      "count": 27651,
+      "mean": 360001.8947235181,
+      "p50": 45183,
+      "p90": 1314815,
+      "p99": 3225599,
+      "p999": 5197823,
+      "max": 8978431
+    },
+    "micros": {
+      "count": 27651,
+      "mean": 3567254.215182091,
+      "p50": 749055,
+      "p90": 11763711,
+      "p99": 28377087,
+      "p999": 29704191,
+      "max": 29933567
+    },
+    "shortcut_share": 0
+  }
+}

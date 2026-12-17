@@ -24,7 +24,7 @@ Phases 0 and 1 are done: domain spec, a slow and correct reference implementatio
 
 Phase 4 learned the promise from past shipments instead of the carrier tables, under rules frozen before fitting ([docs/accuracy-protocol.md](docs/accuracy-protocol.md)). On held-out shipments, the tables' promise is kept 70% of the time. **A simple back-off by route (municipality → state → service) keeps it 91% of the time**, for a mean promise 0.9 days longer, and matches an estimator that knows the true route effects. It goes into the same rate table, so the query path and its speed don't change. Details: [docs/statistical-promise.md](docs/statistical-promise.md), results in [docs/results.md](docs/results.md#phase-4-the-statistical-promise).
 
-Phase 6 filters search results by delivery promise. The search is given (an OpenSearch stand-in), so candidate P pushes each query's delivery tiers into it as Roaring bitmaps. **It passes at 1M SKUs (p99 44.6 ms at 100 req/s) and fails at 10M**: the bitmaps cover the whole catalog, 6.7 MB per request, and the search can't take them under load. Results in [docs/results.md](docs/results.md#phase-6-search-with-a-delivery-filter).
+Phase 6 filters search results by delivery promise. The search is given (an OpenSearch stand-in), so candidate P pushes each query's delivery tiers into it as Roaring bitmaps. **It passes at 1M SKUs (p99 44.6 ms at 100 req/s) and fails at 10M**: the bitmaps cover the whole catalog, 6.7 MB per request, and the search can't take them under load. The plain alternative, reading the matches in windows of 1,000 (reference W), already fails at 1M SKUs: p99 3.07 s at 25 req/s. Results in [docs/results.md](docs/results.md#phase-6-search-with-a-delivery-filter).
 
 ## License
 
