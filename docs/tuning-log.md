@@ -132,4 +132,4 @@ Seed 7, laptop (Apple M3 Pro). "W1 direct" is the W1 schedule of `<scale>-7-geo`
 
 **End of H's tuning session** (2026-12-17). Nothing changed: resolution stays 9. The cell index cuts exact shape tests per query (p99 at L: 37 for X, 7 for H at res 9), but those tests are a few microseconds against a listing of milliseconds, so latency, freshness and the area change lag are the same as X's within this laptop's noise. Res 10 would cut tests to 3 and cost 7 times the cells (1 M at L) and 18 s more at start; res 8 doubles tests for no gain either. The final run (#52) measures H and X as they are.
 
-H is frozen at the commit that adds this entry (2026-12-17); #52 measures that commit.
+H is frozen at 7500cba (2026-12-17); #52 measures that commit.
