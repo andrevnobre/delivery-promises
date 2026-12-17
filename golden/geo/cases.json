@@ -1,0 +1,531 @@
+{
+ "dataset": "dataset.json",
+ "notes": "Phase 7 golden cases (docs/geo-protocol.md). Coordinates in millionths of a degree around O = (-23.550000, -46.630000); in the `why`s a point (a, b) means O + (a, b) thousandths of a degree, i.e. lat -23550000 + 1000a, lng -46630000 + 1000b. Areas: a-inner is the square |a|,|b| <= 10; a-outer and a-slow the square |a|,|b| <= 30; b-c a C shape over a in [-20, 20], b in [20, 60] with the notch a in (-5, 5), b in (35, 60] cut out, open to the east. Area events in a case are applied to the dataset before it, and only for it.",
+ "promise_cases": [
+  {
+   "name": "centre-inner-ring",
+   "why": "(0, 0) is in a-inner, a-outer, a-slow; not in b-c (b < 20). milk: a-inner (t0, R$5.90) beats a-outer (t0, R$9.90) on price and a-slow (t1) on transit. Mon 10:00, cutoff 22:00, every day, handling 0, transit 0 → Mon, tier 0. Standard from dc-sp: Mon 10:00 before the 14:00 cutoff, handling 0, dispatch Mon, +2 working days = Wed 03-10, tier 2, R$15.00.",
+   "sku": "milk",
+   "postal_code": "01310-100",
+   "now": "2027-03-08T10:00:00-03:00",
+   "point": {
+    "lat": -23550000,
+    "lng": -46630000
+   },
+   "expect": {
+    "best_tier": 0,
+    "methods": {
+     "same_day": {
+      "date": "2027-03-08",
+      "tier": 0,
+      "price": 590,
+      "location": "dark-a",
+      "service": "quick"
+     },
+     "standard": {
+      "date": "2027-03-10",
+      "tier": 2,
+      "price": 1500,
+      "location": "dc-sp",
+      "service": "std"
+     }
+    }
+   }
+  },
+  {
+   "name": "on-inner-edge-is-inside",
+   "why": "(10, 0) is on a-inner's top edge: the boundary counts as inside, so a-inner, R$5.90, tier 0. Standard from dc-sp: Mon 10:00 before the 14:00 cutoff, handling 0, dispatch Mon, +2 working days = Wed 03-10, tier 2, R$15.00.",
+   "sku": "milk",
+   "postal_code": "01310-100",
+   "now": "2027-03-08T10:00:00-03:00",
+   "point": {
+    "lat": -23540000,
+    "lng": -46630000
+   },
+   "expect": {
+    "best_tier": 0,
+    "methods": {
+     "same_day": {
+      "date": "2027-03-08",
+      "tier": 0,
+      "price": 590,
+      "location": "dark-a",
+      "service": "quick"
+     },
+     "standard": {
+      "date": "2027-03-10",
+      "tier": 2,
+      "price": 1500,
+      "location": "dc-sp",
+      "service": "std"
+     }
+    }
+   }
+  },
+  {
+   "name": "one-microdegree-outside-inner",
+   "why": "lat one millionth of a degree past a-inner's top edge: only a-outer (t0, R$9.90) and a-slow (t1, R$1.90) hold it. Fewest transit days first: a-outer, tier 0, R$9.90. Standard from dc-sp: Mon 10:00 before the 14:00 cutoff, handling 0, dispatch Mon, +2 working days = Wed 03-10, tier 2, R$15.00.",
+   "sku": "milk",
+   "postal_code": "01310-100",
+   "now": "2027-03-08T10:00:00-03:00",
+   "point": {
+    "lat": -23539999,
+    "lng": -46630000
+   },
+   "expect": {
+    "best_tier": 0,
+    "methods": {
+     "same_day": {
+      "date": "2027-03-08",
+      "tier": 0,
+      "price": 990,
+      "location": "dark-a",
+      "service": "quick"
+     },
+     "standard": {
+      "date": "2027-03-10",
+      "tier": 2,
+      "price": 1500,
+      "location": "dc-sp",
+      "service": "std"
+     }
+    }
+   }
+  },
+  {
+   "name": "outer-vertex-is-inside",
+   "why": "(30, 30) is a vertex of a-outer and a-slow: inside both. b-c needs a <= 20: no. a-outer wins on transit: R$9.90, tier 0. Standard from dc-sp: Mon 10:00 before the 14:00 cutoff, handling 0, dispatch Mon, +2 working days = Wed 03-10, tier 2, R$15.00.",
+   "sku": "milk",
+   "postal_code": "01310-100",
+   "now": "2027-03-08T10:00:00-03:00",
+   "point": {
+    "lat": -23520000,
+    "lng": -46600000
+   },
+   "expect": {
+    "best_tier": 0,
+    "methods": {
+     "same_day": {
+      "date": "2027-03-08",
+      "tier": 0,
+      "price": 990,
+      "location": "dark-a",
+      "service": "quick"
+     },
+     "standard": {
+      "date": "2027-03-10",
+      "tier": 2,
+      "price": 1500,
+      "location": "dc-sp",
+      "service": "std"
+     }
+    }
+   }
+  },
+  {
+   "name": "in-the-notch",
+   "why": "(0, 45) is in b-c's notch (a in (-5, 5), b > 35): outside b-c; b > 30: outside dark-a's squares. No same day; standard only. Standard from dc-sp: Mon 10:00 before the 14:00 cutoff, handling 0, dispatch Mon, +2 working days = Wed 03-10, tier 2, R$15.00.",
+   "sku": "milk",
+   "postal_code": "01310-100",
+   "now": "2027-03-08T10:00:00-03:00",
+   "point": {
+    "lat": -23550000,
+    "lng": -46585000
+   },
+   "expect": {
+    "best_tier": 2,
+    "methods": {
+     "standard": {
+      "date": "2027-03-10",
+      "tier": 2,
+      "price": 1500,
+      "location": "dc-sp",
+      "service": "std"
+     }
+    }
+   }
+  },
+  {
+   "name": "on-the-notch-back-edge",
+   "why": "(0, 35) is on the notch's back edge, part of b-c's boundary: inside. dark-b, cutoff 12:00, Mon 10:00 → Mon, tier 0, R$7.90. Standard from dc-sp: Mon 10:00 before the 14:00 cutoff, handling 0, dispatch Mon, +2 working days = Wed 03-10, tier 2, R$15.00.",
+   "sku": "milk",
+   "postal_code": "01310-100",
+   "now": "2027-03-08T10:00:00-03:00",
+   "point": {
+    "lat": -23550000,
+    "lng": -46595000
+   },
+   "expect": {
+    "best_tier": 0,
+    "methods": {
+     "same_day": {
+      "date": "2027-03-08",
+      "tier": 0,
+      "price": 790,
+      "location": "dark-b",
+      "service": "quick"
+     },
+     "standard": {
+      "date": "2027-03-10",
+      "tier": 2,
+      "price": 1500,
+      "location": "dc-sp",
+      "service": "std"
+     }
+    }
+   }
+  },
+  {
+   "name": "two-stores-cheaper-wins",
+   "why": "(10, 25) is in a-outer, a-slow (|a|,|b| <= 30) and b-c's upper arm. dark-a's best row is a-outer (t0, R$9.90); dark-b's is b-c (t0, R$7.90). Same date Mon, so price: dark-b, R$7.90. Standard from dc-sp: Mon 10:00 before the 14:00 cutoff, handling 0, dispatch Mon, +2 working days = Wed 03-10, tier 2, R$15.00.",
+   "sku": "milk",
+   "postal_code": "01310-100",
+   "now": "2027-03-08T10:00:00-03:00",
+   "point": {
+    "lat": -23540000,
+    "lng": -46605000
+   },
+   "expect": {
+    "best_tier": 0,
+    "methods": {
+     "same_day": {
+      "date": "2027-03-08",
+      "tier": 0,
+      "price": 790,
+      "location": "dark-b",
+      "service": "quick"
+     },
+     "standard": {
+      "date": "2027-03-10",
+      "tier": 2,
+      "price": 1500,
+      "location": "dc-sp",
+      "service": "std"
+     }
+    }
+   }
+  },
+  {
+   "name": "two-stores-after-one-cutoff",
+   "why": "Same point at 13:00. dark-b's cutoff is 12:00, so its start day is Tue: tier 1. dark-a (cutoff 22:00) still delivers Mon via a-outer, R$9.90: the earlier date wins over the lower price. Standard: 13:00 is before 14:00, still Wed, tier 2.",
+   "sku": "milk",
+   "postal_code": "01310-100",
+   "now": "2027-03-08T13:00:00-03:00",
+   "point": {
+    "lat": -23540000,
+    "lng": -46605000
+   },
+   "expect": {
+    "best_tier": 0,
+    "methods": {
+     "same_day": {
+      "date": "2027-03-08",
+      "tier": 0,
+      "price": 990,
+      "location": "dark-a",
+      "service": "quick"
+     },
+     "standard": {
+      "date": "2027-03-10",
+      "tier": 2,
+      "price": 1500,
+      "location": "dc-sp",
+      "service": "std"
+     }
+    }
+   }
+  },
+  {
+   "name": "heavy-falls-to-slow-row",
+   "why": "tv bills 7,000 g (50×30×10 cm = 15,000 cm³ → 2,500 g cubic). At (20, 0): not in a-inner; a-outer holds the point but its band stops at 5,000 g; a-slow (≤ 10,000 g, t1, R$1.90) applies: Mon + 1 day = Tue 03-09, tier 1. Only dark-a stocks tv; no standard.",
+   "sku": "tv",
+   "postal_code": "01310-100",
+   "now": "2027-03-08T10:00:00-03:00",
+   "point": {
+    "lat": -23530000,
+    "lng": -46630000
+   },
+   "expect": {
+    "best_tier": 1,
+    "methods": {
+     "same_day": {
+      "date": "2027-03-09",
+      "tier": 1,
+      "price": 190,
+      "location": "dark-a",
+      "service": "quick"
+     }
+    }
+   }
+  },
+  {
+   "name": "heavy-in-inner-ring",
+   "why": "tv at (0, 0): a-inner's band goes to 10,000 g: t0, R$5.90, tier 0.",
+   "sku": "tv",
+   "postal_code": "01310-100",
+   "now": "2027-03-08T10:00:00-03:00",
+   "point": {
+    "lat": -23550000,
+    "lng": -46630000
+   },
+   "expect": {
+    "best_tier": 0,
+    "methods": {
+     "same_day": {
+      "date": "2027-03-08",
+      "tier": 0,
+      "price": 590,
+      "location": "dark-a",
+      "service": "quick"
+     }
+    }
+   }
+  },
+  {
+   "name": "no-point-no-drawn-options",
+   "why": "Without a point, drawn services offer nothing: milk gets standard only. Standard from dc-sp: Mon 10:00 before the 14:00 cutoff, handling 0, dispatch Mon, +2 working days = Wed 03-10, tier 2, R$15.00.",
+   "sku": "milk",
+   "postal_code": "01310-100",
+   "now": "2027-03-08T10:00:00-03:00",
+   "expect": {
+    "best_tier": 2,
+    "methods": {
+     "standard": {
+      "date": "2027-03-10",
+      "tier": 2,
+      "price": 1500,
+      "location": "dc-sp",
+      "service": "std"
+     }
+    }
+   }
+  },
+  {
+   "name": "not-stocked-at-dark-stores",
+   "why": "book is only at dc-sp; the point is in every dark-a area but that doesn't matter. Standard only. Standard from dc-sp: Mon 10:00 before the 14:00 cutoff, handling 0, dispatch Mon, +2 working days = Wed 03-10, tier 2, R$15.00.",
+   "sku": "book",
+   "postal_code": "01310-100",
+   "now": "2027-03-08T10:00:00-03:00",
+   "point": {
+    "lat": -23550000,
+    "lng": -46630000
+   },
+   "expect": {
+    "best_tier": 2,
+    "methods": {
+     "standard": {
+      "date": "2027-03-10",
+      "tier": 2,
+      "price": 1500,
+      "location": "dc-sp",
+      "service": "std"
+     }
+    }
+   }
+  },
+  {
+   "name": "after-area-event-shrinks-outer",
+   "why": "a-outer is replaced by the square |a|,|b| <= 15. At (20, 0) milk: a-outer no longer holds it; a-slow (t1, R$1.90) does: Tue 03-09, tier 1. Best tier stays 1 (standard is 2).",
+   "area_events": [
+    {
+     "area": "a-outer",
+     "lat": [
+      -23565000,
+      -23565000,
+      -23535000,
+      -23535000
+     ],
+     "lng": [
+      -46645000,
+      -46615000,
+      -46615000,
+      -46645000
+     ]
+    }
+   ],
+   "sku": "milk",
+   "postal_code": "01310-100",
+   "now": "2027-03-08T10:00:00-03:00",
+   "point": {
+    "lat": -23530000,
+    "lng": -46630000
+   },
+   "expect": {
+    "best_tier": 1,
+    "methods": {
+     "same_day": {
+      "date": "2027-03-09",
+      "tier": 1,
+      "price": 190,
+      "location": "dark-a",
+      "service": "quick"
+     },
+     "standard": {
+      "date": "2027-03-10",
+      "tier": 2,
+      "price": 1500,
+      "location": "dc-sp",
+      "service": "std"
+     }
+    }
+   }
+  },
+  {
+   "name": "before-that-area-event",
+   "why": "Same point with the dataset as given: a-outer (|a|,|b| <= 30) holds (20, 0): t0, R$9.90, tier 0.",
+   "sku": "milk",
+   "postal_code": "01310-100",
+   "now": "2027-03-08T10:00:00-03:00",
+   "point": {
+    "lat": -23530000,
+    "lng": -46630000
+   },
+   "expect": {
+    "best_tier": 0,
+    "methods": {
+     "same_day": {
+      "date": "2027-03-08",
+      "tier": 0,
+      "price": 990,
+      "location": "dark-a",
+      "service": "quick"
+     },
+     "standard": {
+      "date": "2027-03-10",
+      "tier": 2,
+      "price": 1500,
+      "location": "dc-sp",
+      "service": "std"
+     }
+    }
+   }
+  }
+ ],
+ "listing_cases": [
+  {
+   "name": "same-day-only-at-a-point",
+   "why": "At (20, 0): milk tier 0 (a-outer, R$9.90), tv tier 1 (a-slow), book tier 2 (standard). tier_counts [1, 1, 1, 0...]. max_tier 0 keeps milk only.",
+   "query": {
+    "skus": [
+     "milk",
+     "tv",
+     "book"
+    ],
+    "postal_code": "01310-100",
+    "now": "2027-03-08T10:00:00-03:00",
+    "point": {
+     "lat": -23530000,
+     "lng": -46630000
+    },
+    "max_tier": 0
+   },
+   "expect": {
+    "total": 1,
+    "tier_counts": [
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "page": [
+     {
+      "sku": "milk",
+      "best_tier": 0,
+      "methods": {
+       "same_day": {
+        "tier": 0,
+        "price": 990
+       },
+       "standard": {
+        "tier": 2,
+        "price": 1500
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "fastest-without-a-point",
+   "why": "No point: milk and book standard tier 2, tv undeliverable (only dark-a stocks it). fastest keeps input order within a tier and puts tv last.",
+   "query": {
+    "skus": [
+     "tv",
+     "book",
+     "milk"
+    ],
+    "postal_code": "01310-100",
+    "now": "2027-03-08T10:00:00-03:00",
+    "sort": "fastest"
+   },
+   "expect": {
+    "total": 3,
+    "tier_counts": [
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "page": [
+     {
+      "sku": "book",
+      "best_tier": 2,
+      "methods": {
+       "standard": {
+        "tier": 2,
+        "price": 1500
+       }
+      }
+     },
+     {
+      "sku": "milk",
+      "best_tier": 2,
+      "methods": {
+       "standard": {
+        "tier": 2,
+        "price": 1500
+       }
+      }
+     },
+     {
+      "sku": "tv",
+      "best_tier": null,
+      "methods": {}
+     }
+    ]
+   }
+  }
+ ],
+ "error_cases": [
+  {
+   "name": "latitude-out-of-range",
+   "kind": "listing",
+   "error": "invalid_point",
+   "query": {
+    "skus": [
+     "milk"
+    ],
+    "postal_code": "01310-100",
+    "now": "2027-03-08T10:00:00-03:00",
+    "point": {
+     "lat": 91000000,
+     "lng": 0
+    }
+   }
+  }
+ ]
+}

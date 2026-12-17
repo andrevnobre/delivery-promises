@@ -17,7 +17,8 @@ import pyarrow.parquet as pq
 from .areas import Area, AreaTree
 from .calendar import Holidays
 from .dataset import ADAPTERS, WEEKDAYS, Dataset, InvalidDataset
-from .model import Location, Method, RateRow, RateTable, Service, Sku
+from .drawn import Polygon
+from .model import DrawnRow, DrawnTable, Location, Method, RateRow, RateTable, Service, Sku
 from .postal import PostalRange
 
 
@@ -48,28 +49,42 @@ def load_base(directory: Path):
         raise InvalidDataset("holidays.date must be a date column, not text")
     holidays = Holidays(tree, hols)
 
-    locations = {
-        l["id"]: Location(
-            l["id"], l["kind"], l["area"], _weekdays(l["working_weekdays"]),
-            time.fromisoformat(l["cutoff"]), l["handling_days"], l["priority"],
-        )
-        for l in _rows(directory / "locations.parquet")
-    }
+    locations = {l["id"]: _location(l) for l in _rows(directory / "locations.parquet")}
 
     restricted: dict[str, list[PostalRange]] = defaultdict(list)
     for r in _rows(directory / "restricted.parquet"):
         restricted[r["service"]].append(PostalRange(r["key_start"], r["key_end"]))
-    services = {
-        s["id"]: Service(
-            s["id"], s["carrier"], Method(s["method"]), _weekdays(s["working_weekdays"]),
-            s["cubic_divisor"], s["currency"], tuple(restricted.get(s["id"], ())),
-        )
-        for s in _rows(directory / "services.parquet")
-    }
+    services = {s["id"]: _service(s, restricted) for s in _rows(directory / "services.parquet")}
     return adapter, tree, holidays, locations, services
 
 
-def load_parquet(directory: Path, *, with_stock: bool = True) -> Dataset:
+def _location(l: dict) -> Location:
+    return Location(
+        l["id"], l["kind"], l["area"], _weekdays(l["working_weekdays"]),
+        time.fromisoformat(l["cutoff"]), l["handling_days"], l["priority"],
+    )
+
+
+def _service(s: dict, restricted: dict[str, list[PostalRange]]) -> Service:
+    return Service(
+        s["id"], s["carrier"], Method(s["method"]), _weekdays(s["working_weekdays"]),
+        s["cubic_divisor"], s["currency"], tuple(restricted.get(s["id"], ())),
+    )
+
+
+def load_geo_base(directory: Path) -> tuple[dict[str, Location], dict[str, Service], dict[str, Polygon], dict[tuple[str, str], DrawnTable]]:
+    """Phase 7's geo_* files (#45): dark stores, drawn services, areas and drawn tables."""
+    locations = {l["id"]: _location(l) for l in _rows(directory / "geo_locations.parquet")}
+    services = {s["id"]: _service(s, {}) for s in _rows(directory / "geo_services.parquet")}
+    areas = {a["id"]: Polygon(tuple(a["lat"]), tuple(a["lng"])) for a in _rows(directory / "geo_areas.parquet")}
+    rows: dict[tuple[str, str], list[DrawnRow]] = defaultdict(list)
+    for r in _rows(directory / "geo_rate_rows.parquet"):
+        rows[(r["service"], r["origin"])].append(DrawnRow(r["area"], r["weight_min"], r["weight_max"], r["price"], r["transit_days"]))
+    return locations, services, areas, {k: DrawnTable(k[0], k[1], tuple(v)) for k, v in rows.items()}
+
+
+def load_parquet(directory: Path, *, with_stock: bool = True, with_geo: bool = False) -> Dataset:
+    """`with_geo` adds the drawn areas of Phase 7 (geo_* files) to the postal dataset."""
     adapter, tree, holidays, locations, services = load_base(directory)
 
     rows: dict[tuple[str, str], list[RateRow]] = defaultdict(list)
@@ -93,7 +108,17 @@ def load_parquet(directory: Path, *, with_stock: bool = True) -> Dataset:
         st = pq.read_table(directory / "stock.parquet").to_pydict()
         stock = {(s, l): a for s, l, a in zip(st["sku"], st["location"], st["available"])}
 
-    ds = Dataset(adapter, tree, holidays, locations, services, tables, skus, stock)
+    drawn_areas: dict[str, Polygon] = {}
+    drawn_tables: dict[tuple[str, str], DrawnTable] = {}
+    if with_geo:
+        geo_locations, geo_services, drawn_areas, drawn_tables = load_geo_base(directory)
+        locations |= geo_locations
+        services |= geo_services
+        if with_stock:
+            st = pq.read_table(directory / "geo_stock.parquet").to_pydict()
+            stock |= {(s, l): a for s, l, a in zip(st["sku"], st["location"], st["available"])}
+
+    ds = Dataset(adapter, tree, holidays, locations, services, tables, skus, stock, drawn_areas, drawn_tables)
     ds.validate()
     return ds
 

@@ -76,3 +76,25 @@ class Sku:
         volume_g = self.length * self.width * self.height * 1000
         cubic = -(-volume_g // service.cubic_divisor)  # ceiling division
         return max(self.weight, cubic)
+
+
+@dataclass(frozen=True, slots=True)
+class DrawnRow:
+    """A row of a drawn service's table (geo protocol, section 3): an area instead of a postal range."""
+
+    area: str  # id of a drawn area (a polygon)
+    weight_min: int  # grams, exclusive
+    weight_max: int  # grams, inclusive
+    price: int
+    transit_days: int
+
+    def rank(self) -> tuple[int, int, str]:
+        """Order among overlapping rows that hold the point: fewest transit days, lowest price, lowest area id."""
+        return (self.transit_days, self.price, self.area)
+
+
+@dataclass(frozen=True, slots=True)
+class DrawnTable:
+    service: str
+    origin: str
+    rows: tuple[DrawnRow, ...]

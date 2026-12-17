@@ -189,9 +189,31 @@ Phase 4 replaces `transit_days` with a value learned from delivery history (a qu
 
 - Carts, quantities above 1, splitting an order across locations
 - Pickup points and scheduled delivery
-- Delivery areas drawn as a radius or polygon instead of postal ranges (see the open questions in `PLAN.md`)
+- Polygons with holes, travel-time areas (isochrones), delivery slots within a day
 - Carrier capacity, location capacity, stock reservations
 - Freight price rules (free shipping, discounts); price is only a tie-break here
+
+## 11. Drawn delivery areas (Phase 7)
+
+Some services aren't priced by postal ranges: a store draws its area on a map. Rules frozen in [geo-protocol.md](geo-protocol.md); reference code in `promise_ref.drawn` and `promise_ref.oracle`.
+
+### Geometry
+
+- Coordinates are integers: latitude and longitude in millionths of a degree.
+- A **drawn area** is a simple polygon: one ring of at least 3 vertices, no repeated vertex, no two edges touching except consecutive ones at their shared vertex. Edges are straight lines in (longitude, latitude); the ring closes from the last vertex to the first.
+- A point is **inside** an area if it is in the polygon's interior **or on its boundary**. With integer coordinates this is decided exactly (orientation tests on products of integers).
+- A radius is not a shape of its own: data that means "r km around a point" is given as a polygon.
+
+### Drawn services
+
+- A service is **postal** (section 4) or **drawn**, never both. A drawn service has no restricted ranges.
+- A drawn service's rate table for an origin has rows of `area`, `weight_min`, `weight_max`, `price`, `transit_days`. **Rows may overlap.**
+- A listing query may carry a **point**. Condition 4 of section 6 becomes, for a drawn service: some row's area contains the point and its band holds the billable weight. Without a point, drawn services offer no options. A point that isn't two integers within ±90,000,000 / ±180,000,000 is an error (`invalid_point`).
+- Among the rows that hold the point and the weight, the one used has the **fewest transit days, then the lowest price, then the lowest area id**.
+- The postal code still gives the destination area: its time zone, holidays and tiers. The point is trusted as given.
+- An **area event** replaces an area's polygon from the moment it is accepted, like a stock event (`now` doesn't select a past shape).
+
+Everything else (delivery dates, best option, tiers, listing) is sections 6 to 8 unchanged.
 
 ## Worked example (Brazil)
 

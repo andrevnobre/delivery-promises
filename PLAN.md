@@ -156,7 +156,7 @@ Radius and polygon delivery areas (same day, quick commerce) with a geographic k
 
 - [x] P7-1: Geo protocol, frozen before building (#44). `docs/geo-protocol.md` (frozen 2026-12-17)
 - [x] P7-2: Drawn delivery areas in the generator (#45). `generator/src/promise_gen/geo.py`, `geo_*` files, data card section "Drawn areas"
-- [ ] P7-3: Spec, reference and oracle for drawn areas (#46)
+- [x] P7-3: Spec, reference and oracle for drawn areas (#46). Domain section 11, `promise_ref.drawn`, `golden/geo/` (17 cases), batch oracle with points
 - [ ] P7-4: Geo workloads and expected answers (#47)
 - [ ] P7-5: Rust library: drawn areas and the exact point test (#48)
 - [ ] P7-6: Candidate H: zones keyed by H3 cell (#49)

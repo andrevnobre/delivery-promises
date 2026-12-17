@@ -25,7 +25,8 @@ from datetime import datetime
 
 from .areas import AreaTree
 from .calendar import Holidays, delivery_date, tier
-from .model import Location, Method, RateRow, RateTable, Service, Sku
+from .drawn import Point, Polygon, contains
+from .model import DrawnTable, Location, Method, RateRow, RateTable, Service, Sku
 from .oracle import ListingResult, MethodPromise, Promise, assemble
 
 
@@ -80,8 +81,15 @@ def prepare(
     key: int,
     destination: str,
     now: datetime,
+    point: Point | None = None,
+    drawn_tables: Mapping[tuple[str, str], DrawnTable] | None = None,
+    drawn_areas: Mapping[str, Polygon] | None = None,
 ) -> Prepared:
-    """`tables` may hold more rows than those covering `key`; the others are skipped."""
+    """`tables` may hold more rows than those covering `key`; the others are skipped.
+
+    Drawn tables (Phase 7) count only with a point. Their rows that hold it are listed in
+    the order of geo protocol section 3 (transit, price, area id), so `promise` taking the
+    first row whose band holds the weight picks the row the spec picks."""
     options: dict[str, list] = defaultdict(list)
     tiers = {}
     for (svc_id, loc_id), table in tables.items():
@@ -101,6 +109,18 @@ def prepare(
             entries.append((r.weight_min, r.weight_max, (when, r.price, loc.priority, loc.id, svc.id)))
         if entries:
             options[loc_id].append((svc, entries))
+    if point is not None:
+        for (svc_id, loc_id), dtable in (drawn_tables or {}).items():
+            svc, loc = services[svc_id], locations[loc_id]
+            held = sorted((r for r in dtable.rows if contains(drawn_areas[r.area], point)), key=lambda r: r.rank())
+            entries = []
+            for r in held:
+                when = delivery_date(now, loc, svc, r.transit_days, destination, holidays)
+                if when not in tiers:
+                    tiers[when] = tier(now, when, destination, tree)
+                entries.append((r.weight_min, r.weight_max, (when, r.price, loc.priority, loc.id, svc.id)))
+            if entries:
+                options[loc_id].append((svc, entries))
     return Prepared(dict(options), tiers, now)
 
 
@@ -112,7 +132,7 @@ def promise(prep: Prepared, sku: Sku, stock: Mapping[str, int]) -> Promise:
         for svc, entries in prep.options.get(loc_id, ()):
             weight = sku.billable_weight(svc)
             for wmin, wmax, candidate in entries:
-                if wmin < weight <= wmax:  # rows never overlap: at most one matches
+                if wmin < weight <= wmax:  # postal rows never overlap; drawn rows come in spec order
                     if svc.method not in best or candidate < best[svc.method]:
                         best[svc.method] = candidate
                     break

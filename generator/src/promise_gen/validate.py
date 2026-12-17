@@ -188,6 +188,53 @@ def check_history_dates(ds, directory: Path, samples: int, seed: int) -> list[st
             bad += 1
     return [f"{bad} sampled shipments disagree with the reference calendar"] if bad else []
 
+def geo_summary(directory: Path) -> tuple[dict, list[str]]:
+    """#45: drawn areas, when the geo_* files are there. Every polygon (areas and area events)
+    is simple; rows, stock and events name areas, stores and SKUs that exist; events are in
+    time order; every buyer point's postal code is in its municipality's ranges."""
+    if not (directory / "geo_areas.parquet").exists():
+        return {}, []
+    from promise_ref.drawn import InvalidPolygon, Polygon, validate as validate_polygon
+
+    problems = []
+    areas = pq.read_table(directory / "geo_areas.parquet").to_pylist()
+    events = pq.read_table(directory / "geo_area_events.parquet").to_pylist()
+    ids = {a["id"] for a in areas}
+    for r in areas + events:
+        try:
+            validate_polygon(Polygon(tuple(r["lat"]), tuple(r["lng"])))
+        except InvalidPolygon as e:
+            problems.append(f"polygon for {r.get('id') or r.get('area')}: {e}")
+    if any(e["area"] not in ids for e in events):
+        problems.append("area events name unknown areas")
+    if [e["ts"] for e in events] != sorted(e["ts"] for e in events):
+        problems.append("area events are not in time order")
+    stores = set(pq.read_table(directory / "geo_locations.parquet", columns=["id"])["id"].to_pylist())
+    rows = pq.read_table(directory / "geo_rate_rows.parquet").to_pylist()
+    if any(r["area"] not in ids or r["origin"] not in stores for r in rows):
+        problems.append("drawn rows name unknown areas or stores")
+    st = pq.read_table(directory / "geo_stock.parquet", columns=["location"])["location"]
+    se = pq.read_table(directory / "geo_stock_events.parquet", columns=["location", "ts"])
+    if not set(st.unique().to_pylist()) <= stores or not set(se["location"].unique().to_pylist()) <= stores:
+        problems.append("dark-store stock names unknown stores")
+    ts = se["ts"].to_numpy()
+    if (ts[1:] < ts[:-1]).any():
+        problems.append("dark-store stock events are not in time order")
+    ranges: dict[str, list[tuple[int, int]]] = {}
+    for r in pq.read_table(directory / "area_ranges.parquet").to_pylist():
+        ranges.setdefault(r["area"], []).append((r["key_start"], r["key_end"]))
+    pts = pq.read_table(directory / "geo_points.parquet").to_pylist()
+    bad = sum(1 for p in pts if not any(s <= int(p["postal_code"]) <= e for s, e in ranges.get(p["municipality"], [])))
+    if bad:
+        problems.append(f"{bad} buyer points have a postal code outside their municipality")
+    return {
+        "stores": len(stores),
+        "areas": len(areas),
+        "vertices": sum(len(a["lat"]) for a in areas),
+        "area_events": len(events),
+        "points": len(pts),
+    }, problems
+
 
 def validate(directory: Path, raw_dir: Path, samples: int, seed: int) -> dict:
     if json.loads((directory / "manifest.json").read_text())["scale"] == "L":
@@ -195,7 +242,8 @@ def validate(directory: Path, raw_dir: Path, samples: int, seed: int) -> dict:
         report["history"], more = history_summary(directory)
         report["categories"], more_c = category_summary(directory)
         report["search"], more_s = search_summary(directory)
-        report["problems"] += more + more_c + more_s
+        report["geo"], more_g = geo_summary(directory)
+        report["problems"] += more + more_c + more_s + more_g
         return report
     t0 = time.perf_counter()
     ds = load_parquet(directory)  # runs Dataset.validate()
@@ -250,13 +298,15 @@ def validate(directory: Path, raw_dir: Path, samples: int, seed: int) -> dict:
     history, more = history_summary(directory)
     categories, more_c = category_summary(directory)
     search, more_s = search_summary(directory)
-    problems += more + more_c + more_s + check_history_dates(ds, directory, samples, seed)
+    geo, more_g = geo_summary(directory)
+    problems += more + more_c + more_s + more_g + check_history_dates(ds, directory, samples, seed)
 
     return {
         "dataset": directory.name,
         "history": history,
         "categories": categories,
         "search": search,
+        "geo": geo,
         "load_seconds": round(load_s, 1),
         "samples": samples,
         "oracle_ms_per_promise": round(1000 * oracle_s / samples, 2),

@@ -41,6 +41,7 @@ There are two encodings: **JSON** for small, hand-written datasets (the golden c
 - Weekdays: `mon` to `sun`. Times: `HH:MM`, local to the location. Dates: ISO `YYYY-MM-DD`.
 - Prices are integers in minor units of the service's currency.
 - Missing stock rows mean 0.
+- Phase 7 adds two optional lists: `"drawn_areas": [{"id": "a-inner", "lat": [...], "lng": [...]}]` (integer millionths of a degree, one simple polygon each) and `"drawn_tables": [{"service": "quick", "origin": "dark-a", "rows": [{"area": "a-inner", "weight_min": 0, "weight_max": 10000, "price": 590, "transit_days": 0}]}]`. A service with drawn tables has no postal ones. Extra fields on a location (such as `lat`, `lng`) are ignored.
 
 ## Golden cases
 
@@ -71,6 +72,8 @@ There are two encodings: **JSON** for small, hand-written datasets (the golden c
 **`error_cases`**: `kind` (`promise` or `listing`) with the same inputs, and `error`, one of `unknown_postal_code`, `invalid_postal_code`, `unknown_sku`, `duplicate_sku`.
 
 Map these to your language's errors however you like; the code only has to fail with the right kind.
+
+**Drawn areas (Phase 7).** `golden/geo/` has its own `dataset.json` and `cases.json`, in the same format. Cases may carry `"point": {"lat": ..., "lng": ...}` (in `query` for listing cases) and `"area_events": [{"area", "lat", "lng"}]`, applied to the dataset before that case only. The error list adds `invalid_point`.
 
 ## Parquet (generated datasets)
 

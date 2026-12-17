@@ -15,7 +15,8 @@ from .areas import Area, AreaTree
 from .calendar import Holidays
 from .countries.brazil import Brazil
 from .country import CountryAdapter
-from .model import Location, Method, RateRow, RateTable, Service, Sku
+from .drawn import InvalidPolygon, Polygon, validate as validate_polygon
+from .model import DrawnRow, DrawnTable, Location, Method, RateRow, RateTable, Service, Sku
 from .postal import PostalRange
 
 ADAPTERS: dict[str, CountryAdapter] = {"BR": Brazil()}
@@ -36,9 +37,22 @@ class Dataset:
     tables: dict[tuple[str, str], RateTable]  # (service id, origin location id)
     skus: dict[str, Sku]
     stock: dict[tuple[str, str], int] = field(default_factory=dict)  # (sku id, location id)
+    # Phase 7, drawn services (geo protocol, section 3): polygons by area id, and tables by (service, origin).
+    drawn_areas: dict[str, Polygon] = field(default_factory=dict)
+    drawn_tables: dict[tuple[str, str], DrawnTable] = field(default_factory=dict)
 
     def available(self, sku: str, location: str) -> int:
         return self.stock.get((sku, location), 0)
+
+    def replace_area(self, area_id: str, polygon: Polygon) -> None:
+        """An area event (Phase 7): the area's polygon from now on. Unknown area or invalid polygon: nothing changes."""
+        if area_id not in self.drawn_areas:
+            raise InvalidDataset(f"unknown drawn area {area_id}")
+        try:
+            validate_polygon(polygon)
+        except InvalidPolygon as e:
+            raise InvalidDataset(f"drawn area {area_id}: {e}") from None
+        self.drawn_areas[area_id] = polygon
 
     def validate(self) -> None:
         self.tree.validate()
@@ -65,6 +79,26 @@ class Dataset:
                         break
                     if a.overlaps(b):
                         raise InvalidDataset(f"rate table {service}/{origin}: rows overlap: {a} and {b}")
+        postal_services = {s for s, _ in self.tables}
+        for area_id, poly in self.drawn_areas.items():
+            try:
+                validate_polygon(poly)
+            except InvalidPolygon as e:
+                raise InvalidDataset(f"drawn area {area_id}: {e}") from None
+        for (service, origin), table in self.drawn_tables.items():
+            if service not in self.services:
+                raise InvalidDataset(f"drawn table for unknown service {service}")
+            if service in postal_services:
+                raise InvalidDataset(f"service {service} has both postal and drawn tables")
+            if self.services[service].restricted:
+                raise InvalidDataset(f"drawn service {service} has restricted ranges")
+            if origin not in self.locations:
+                raise InvalidDataset(f"drawn table from unknown location {origin}")
+            for r in table.rows:
+                if r.area not in self.drawn_areas:
+                    raise InvalidDataset(f"drawn table {service}/{origin}: unknown area {r.area}")
+                if not (0 <= r.weight_min < r.weight_max) or r.transit_days < 0 or r.price < 0:
+                    raise InvalidDataset(f"drawn table {service}/{origin}: invalid row {r}")
         for sku, location in self.stock:
             if sku not in self.skus or location not in self.locations:
                 raise InvalidDataset(f"stock for unknown sku or location: {sku}, {location}")
@@ -145,6 +179,18 @@ def from_json(doc: dict[str, Any]) -> Dataset:
     skus = {s["id"]: Sku(s["id"], s["weight"], s["length"], s["width"], s["height"]) for s in doc["skus"]}
     stock = {(s["sku"], s["location"]): s["available"] for s in doc.get("stock", [])}
 
-    ds = Dataset(adapter, tree, holidays, locations, services, tables, skus, stock)
+    drawn_areas = {a["id"]: Polygon(tuple(a["lat"]), tuple(a["lng"])) for a in doc.get("drawn_areas", [])}
+    drawn_tables = {}
+    for t in doc.get("drawn_tables", []):
+        key = (t["service"], t["origin"])
+        if key in drawn_tables or key in tables:
+            raise InvalidDataset(f"two rate tables for service {key[0]} from {key[1]}")
+        drawn_tables[key] = DrawnTable(
+            t["service"],
+            t["origin"],
+            tuple(DrawnRow(r["area"], r["weight_min"], r["weight_max"], r["price"], r["transit_days"]) for r in t["rows"]),
+        )
+
+    ds = Dataset(adapter, tree, holidays, locations, services, tables, skus, stock, drawn_areas, drawn_tables)
     ds.validate()
     return ds

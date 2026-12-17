@@ -12,6 +12,7 @@ from datetime import date, datetime
 from .calendar import MAX_TIER, delivery_date, tier
 from .country import resolve
 from .dataset import Dataset
+from .drawn import Point, contains, valid_point
 from .model import Method
 
 
@@ -21,6 +22,15 @@ class UnknownSku(LookupError):
 
 class DuplicateSku(ValueError):
     pass
+
+
+class InvalidPoint(ValueError):
+    """A query's point that isn't two integers within ±90° / ±180° (geo protocol, section 3)."""
+
+
+def check_point(point: Point | None) -> None:
+    if point is not None and not valid_point(point):
+        raise InvalidPoint(f"invalid point {point}")
 
 
 @dataclass(frozen=True)
@@ -43,12 +53,13 @@ class Promise:
         return min(tiers) if tiers else None
 
 
-def promise(ds: Dataset, sku_id: str, postal_code: str, now: datetime) -> Promise:
+def promise(ds: Dataset, sku_id: str, postal_code: str, now: datetime, point: Point | None = None) -> Promise:
     key, destination = resolve(ds.adapter, ds.tree, postal_code)
-    return _promise(ds, sku_id, key, destination, now)
+    check_point(point)
+    return _promise(ds, sku_id, key, destination, now, point)
 
 
-def _promise(ds: Dataset, sku_id: str, key: int, destination: str, now: datetime) -> Promise:
+def _promise(ds: Dataset, sku_id: str, key: int, destination: str, now: datetime, point: Point | None = None) -> Promise:
     sku = ds.skus.get(sku_id)
     if sku is None:
         raise UnknownSku(sku_id)
@@ -70,6 +81,21 @@ def _promise(ds: Dataset, sku_id: str, key: int, destination: str, now: datetime
             (row,) = rows  # validated: rows never overlap
             when = delivery_date(now, loc, svc, row.transit_days, destination, ds.holidays)
             # Section 7 tie-break order, as a tuple compared left to right.
+            candidate = (when, row.price, loc.priority, loc.id, svc.id)
+            if svc.method not in best or candidate < best[svc.method]:
+                best[svc.method] = candidate
+        if point is None:
+            continue  # without a point, drawn services offer nothing
+        for (svc_id, origin), dtable in ds.drawn_tables.items():
+            if origin != loc.id:
+                continue
+            svc = ds.services[svc_id]
+            weight = sku.billable_weight(svc)
+            held = [r for r in dtable.rows if r.weight_min < weight <= r.weight_max and contains(ds.drawn_areas[r.area], point)]
+            if not held:
+                continue
+            row = min(held, key=lambda r: r.rank())  # overlapping rows: geo protocol, section 3
+            when = delivery_date(now, loc, svc, row.transit_days, destination, ds.holidays)
             candidate = (when, row.price, loc.priority, loc.id, svc.id)
             if svc.method not in best or candidate < best[svc.method]:
                 best[svc.method] = candidate
@@ -107,6 +133,7 @@ def listing(
     sort: str = "relevance",
     offset: int = 0,
     limit: int = 48,
+    point: Point | None = None,
 ) -> ListingResult:
     """Section 8, by brute force: compute every promise, then filter, count, sort and slice."""
     if len(set(skus)) != len(skus):
@@ -115,8 +142,9 @@ def listing(
         raise ValueError(f"unknown sort {sort}")
     wanted = None if methods is None else list(dict.fromkeys(methods))
     key, destination = resolve(ds.adapter, ds.tree, postal_code)
+    check_point(point)
 
-    promises = [(sku_id, _promise(ds, sku_id, key, destination, now)) for sku_id in skus]
+    promises = [(sku_id, _promise(ds, sku_id, key, destination, now, point)) for sku_id in skus]
     return assemble(promises, max_tier=max_tier, methods=wanted, sort=sort, offset=offset, limit=limit)
 
 
