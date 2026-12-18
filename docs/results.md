@@ -180,3 +180,37 @@ The L run is partial: it stopped before W3 on a harness bug, now fixed, and was 
 - W was measured only at M. At L it would only be slower: more matches per token means more windows.
 - W's W2 and W3 numbers mostly measure its backlog under W1 load: probes queue behind slow queries. Its event handling is the same as C-rust's, so they say little about how fresh W's data is.
 
+
+## Phase 7: drawn delivery areas
+
+Rules in [geo-protocol.md](geo-protocol.md), frozen before building. Dark stores draw their own delivery areas (two rings each, some hand-drawn), and a listing query carries a point beside the postal code. H keys zones by H3 cell beside postal zones and runs the exact shape test only in cells an edge crosses ([candidates/h/DESIGN.md](../candidates/h/DESIGN.md)). X is the plain alternative: C-rust plus a grid of bounding boxes and the exact test on every area whose box holds the point. H was tuned on seed 7 ([tuning-log.md](tuning-log.md)), nothing was kept, and it was frozen at 7500cba. Both were measured once on seed 42 on the AWS m7g.4xlarge, from commit df35527, from 2026-12-18 12:59 to 22:00 UTC. Raw output: `results/h/` and `results/x/`.
+
+| Seed 42 | H at M-42 | X at M-42 | H at L-42 | X at L-42 | C-rust, Phase 5, L-42 |
+|---|---:|---:|---:|---:|---:|
+| Verdict | **pass** | **pass** | **pass** | **pass** | pass |
+| Golden (postal and geo); correctness | 51/51; 5,000/5,000 | 51/51; 5,000/5,000 | 51/51; 2,000/2,000 | 51/51; 2,000/2,000 | – |
+| Highest rate within the gate | 800 req/s | 800 req/s | 800 req/s | 800 req/s | 800 req/s |
+| p99 at 100 req/s (gate 50 ms at M, 100 ms at L) | 0.68 ms | 0.67 ms | 6.31 ms | 6.17 ms | 5.47 ms |
+| p99 at 800 req/s | 0.74 ms | 0.73 ms | 6.93 ms | 6.88 ms | – |
+| Exact shape tests per query, p50 / p99 (100 req/s) | 0 / 2–3 | 0 / 9–10 | 0 / 8 | 0 / 40 | – |
+| Steady-state memory | 0.23 GB | 0.20 GB | 1.81 GB | 1.78 GB | 1.66 GB |
+| Stock freshness p99 | 0.01 s | 0 s | 0.02 s | 0.02 s | 0.01 s |
+| Area change lag p99 (new gate: 5 s at M, 10 s at L) | 0.01 s | 0 s | 0.02 s | 0.01 s | – |
+| Rate change propagation | 0.75 s | 0.75 s | 4.87 s | 4.89 s | 4.89 s |
+| Cold start to first correct answer | 2.04 s | 1.14 s | 16.28 s | 11.97 s | 10.56 s |
+
+No wrong answer and no unseen probe in any run, area probes included. Distinct zones in use (places on the map with a distinct set of areas over them, from the data card): 2,845 at M-42, 28,456 at L-42.
+
+### What the numbers say
+
+- **Drawn areas are cheap on top of postal zones.** Both candidates pass every gate at M and L with the same headroom as C-rust: 800 req/s, p99 under 7 ms at 10M SKUs. Points add about 0.1 ms at M and 0.7–0.8 ms at L to C-rust's p99, and about 0.15 GB of memory at L.
+- **The H3 index does what it was built for, and it doesn't matter.** H runs 5 times fewer exact shape tests than X at L (p99 8 against 40). But X's extra tests don't show: H's p99 is the same as X's, about 0.1 ms worse at L, within run-to-run noise. A query spends its time on the listing, not on the shapes.
+- **H costs more to start.** Building the cell index adds 4.3 s to the cold start at L (16.3 s against 12.0 s) and 0.9 s at M, and H holds 0.03 GB more memory than X.
+- **Area events are not a problem for either.** A store shrinking its area is seen by the next probe: lag p99 0.01–0.02 s against a 5–10 s gate. H rebuilds only the cells the area touches; X swaps one polygon. Both are fast enough that the difference doesn't show.
+- **So the plain grid wins on simplicity.** At the shape counts of this dataset (up to 46 areas over one place at L), a bounding-box grid plus the exact test is enough. An H3 index would start to pay off with far more areas, many more vertices per area, or a query that tests many points at once. None of those was measured.
+
+### Caveats
+
+- The areas are synthetic: rings of 64 vertices and simple hand-drawn shapes. Real areas drawn on a map can have hundreds of vertices, which makes each exact test more expensive and helps H.
+- Only 18% (M) and 27% (L) of buyer points fall under any drawn area, so most queries test no shape at all (p50 0 for both).
+- Every `env.json` records the tree as dirty. `setup.sh` refuses to copy a tree with uncommitted changes, and the local tree was clean at df35527, so the change happened on the instance after the copy. It's most likely a build step rewriting a tracked lock file. The Phase 6 runs show the same flag. This wasn't checked before the instance was removed.

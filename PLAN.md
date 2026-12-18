@@ -162,7 +162,7 @@ Radius and polygon delivery areas (same day, quick commerce) with a geographic k
 - [x] P7-6: Candidate H: zones keyed by H3 cell (#49). `candidates/h/`, design reviewed 2026-12-17
 - [x] P7-7: Reference X: exact shape tests per query (#50). `candidates/x/`
 - [x] P7-8: Tuning H on seed 7 (#51). Nothing changed: res 9; H and X equal within noise; frozen in `docs/tuning-log.md`
-- [ ] P7-9: Final measurement and report (#52)
+- [x] P7-9: Final measurement and report (#52)
 
 ## Open questions
 

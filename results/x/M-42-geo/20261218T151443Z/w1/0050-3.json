@@ -1,0 +1,59 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-geo/w1-0050.tsv",
+  "target": "http://127.0.0.1:55693",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 49.338698105329996,
+  "achieved_rate": 49.338698105329996,
+  "sent": 17818,
+  "measured": 14801,
+  "errors": 0,
+  "latency_us": {
+    "count": 14801,
+    "mean": 390.84683467333286,
+    "p50": 365,
+    "p90": 540,
+    "p99": 678,
+    "p999": 789,
+    "max": 948
+  },
+  "service_time_us": {
+    "count": 14801,
+    "mean": 382.813593676103,
+    "p50": 357,
+    "p90": 532,
+    "p99": 668,
+    "p999": 773,
+    "max": 941
+  },
+  "dispatch_late_us": {
+    "count": 14801,
+    "mean": 2.875076008377812,
+    "p50": 1,
+    "p90": 3,
+    "p99": 47,
+    "p999": 59,
+    "max": 60
+  },
+  "histogram": "HISTFAAAAlt42iSSUUsjVxzF7/nPzW28Dpfr7Xh7GYZhOgxWQghB0hCKWJEgpZTQ+lAk+CBSRKSUPohIKSWIlGVZJLhBXFfEB5EQREJYQhAfwj7JPix+gv0M+xGW4OHA+XGef9HR668ZozeMMTDGPPacCbOvvlPsx8/Px1uPGHl8miY7QSE4CS6E9K0QWqlABr6SxtfaBNomSWLTuFSNCmmxXFsp1ZYXSvXGSrOxvrGzs/3n7n4LLewftPDX5in+6OEYHXRxgTaGuEMfI7zCA4a4Qh89DDHEPcbo4wZP6OERlzhHF0Oc4whDjPAOPdygj3uc4QM+4T1ucYcbjHCHW3TxgAGu0cYYVxjiCVc4xQBdvMRHjDHABQZ4xABjjHCNDh5xjC7+vcQLtHCNExyhgw5O0EYbZzg4xf/4579DHOzt/d3GIRpbzUNsN3eba9vrS+tbv9QbmytrG5u/LtfXFpfr9dWflyqlpcoPv/9UWagVKqvztfJiaXE+Kxaq1bRWKMwntXK56hZMmlXiKI2SYpxlzurIWhe5LHZxGtooTZPYJHO6aCKTOJdkxdQGgbPx3FySBC5OrB9HoXVhaK1yNgpCm+atzMtAaV9LFYTW+Fr5vlFOSam19ZXOhzoOtVUm8q3xnbMmMDZx2kZhmsWJttY6q7QJCq5kXRi5MIhSFztf+1rpzKQ6MEFg1KR5rfNaS8OEkHklfC25lHwiiRCMhJAsL4XknHEuOBHnxKc4J094lOOME88RkUdE05TjNE2MZrhHHk0R8W/Io1maoVn6jb6fCEgzlKNv6UsAAAD//wWzeXQ=",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.98814878,
+  "start_unix_us": 1797608751899968,
+  "shape_tests": {
+    "count": 14801,
+    "mean": 0.7058306871157354,
+    "p50": 0,
+    "p90": 3,
+    "p99": 9,
+    "p999": 15,
+    "max": 18
+  },
+  "memory": {
+    "samples": 590,
+    "median_gb": 0.205,
+    "max_gb": 0.205
+  },
+  "wall_start": 1797608751.891728
+}

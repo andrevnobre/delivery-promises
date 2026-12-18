@@ -1,0 +1,59 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-geo/w1-0050.tsv",
+  "target": "http://127.0.0.1:53373",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 49.338698105329996,
+  "achieved_rate": 49.338698105329996,
+  "sent": 17818,
+  "measured": 14801,
+  "errors": 0,
+  "latency_us": {
+    "count": 14801,
+    "mean": 397.7188703465982,
+    "p50": 373,
+    "p90": 549,
+    "p99": 683,
+    "p999": 791,
+    "max": 1087
+  },
+  "service_time_us": {
+    "count": 14801,
+    "mean": 389.41963380852644,
+    "p50": 365,
+    "p90": 539,
+    "p99": 674,
+    "p999": 778,
+    "max": 1083
+  },
+  "dispatch_late_us": {
+    "count": 14801,
+    "mean": 2.895074657117762,
+    "p50": 1,
+    "p90": 3,
+    "p99": 48,
+    "p999": 58,
+    "max": 264
+  },
+  "histogram": "HISTFAAAAld42iSS0Wd0RxjG53l3vrPT02Mc55uMMR3jWMd2bc/FXqy1bdeWFZ+0Vi9WRFTVqjgictlGbkpVRFVEpCkratVaKyoiYq2KqMhFReUyf0j/hNrk4fd6ve/Nc/FzB7++ZYzGjDEwxkrsNcudlT+U7LP/Xg+/legDIkbLMGJcBBQwQZxzTiIIRSSiSMYqlLFXTnmX6dC7apZn9bxRy1vt+ifvevV2r/VFf/Xb/kZzsD8svhwWGz/hu53iqzEOcYgfsX+JGca4xgh/4RhTnOIMY0xxgxEe8YQ7/INnLHCOWywwwwR/4w4zHOECD7jC5IUH/Iurl88jTjHFMeZ4wj1+xwx3GOEe17jFDZ5xghmucIZrnGOCOaa4xJ+4xAJzLPAzfsEB/sAEJ7jABMc4wByHOMLope4MeyPsnWHrCMXezs725u7GN0Wxu705HBb9wfr6Vmf4br3fGXzdW1tbHRRZt7PayPK82642m91Wr91qd+p5vtbMbWq7plaxaVZrVGr1vNmuuWrVRdanztYyH1dcpe5dalNvXM00lPVOe5PqNLFpnGTOu9g7m1VkmovIaBMbqZLUayFVbIwyPlQyllFsQmNkEEljvDJxIrRIrLImCTNlfWKNtcppY7yMfWaN9om1NnE61Gm1mvmK0akxyiVKK62lVFoJGUklTaRNKBMh4iiQRoRBKIWQPAw5FyLkEQs554JxxnnAQyECEpwTF8FyLoXiS1gQUIkYD94LiFaoRGUqEb1d+laiN/SGylTmK/Q+MfqIPqcV+phK9AN9T5/S/wEAAP//3dJ6eg==",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.988159248,
+  "start_unix_us": 1797600309744259,
+  "shape_tests": {
+    "count": 14801,
+    "mean": 0.12945071278967638,
+    "p50": 0,
+    "p90": 0,
+    "p99": 2,
+    "p999": 4,
+    "max": 7
+  },
+  "memory": {
+    "samples": 591,
+    "median_gb": 0.232,
+    "max_gb": 0.232
+  },
+  "wall_start": 1797600309.7360399
+}

@@ -1,0 +1,59 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-geo/w1-0050.tsv",
+  "target": "http://127.0.0.1:53373",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 49.338698105329996,
+  "achieved_rate": 49.338698105329996,
+  "sent": 17818,
+  "measured": 14801,
+  "errors": 0,
+  "latency_us": {
+    "count": 14801,
+    "mean": 394.5558408215661,
+    "p50": 369,
+    "p90": 547,
+    "p99": 680,
+    "p999": 770,
+    "max": 983
+  },
+  "service_time_us": {
+    "count": 14801,
+    "mean": 386.4388217012364,
+    "p50": 361,
+    "p90": 537,
+    "p99": 671,
+    "p999": 758,
+    "max": 975
+  },
+  "dispatch_late_us": {
+    "count": 14801,
+    "mean": 2.939193297750152,
+    "p50": 1,
+    "p90": 3,
+    "p99": 49,
+    "p999": 58,
+    "max": 64
+  },
+  "histogram": "HISTFAAAAlR42iSMUWd0RxzG55mdd3J63pPpmIwxpsf0OD22K46IOFbkYhMrasWqiooKJSoqInIVtaKiIlZEVG3iqDQqKqpyEWvVili5iIhe9KofoZ+gH6E2++f/+D2/iyc+uZghhP5CCAEhpEImN2Yy9akgy/9NxEWFfkCnKasElE1RxhiffMBoEERORSYUWmohvNVe+zRLrPPVfK5aX6gvFUWjsfZZq140tlqLrfYX2999s7F3cIlOF4cHlzhGic7uMXr4GVfo4QeUOPodnQF+wgi3eEYfj3jCAH/jR/TQxyuecIMR/sQQr7jHC4boY4ghrtFDiTv08Ih/MMAD/sUINyjxiL8wwB94wTWe8IIR7nH0jCFGOMUDhrjFPTo3OMcdrlHiFCV+w1GJX1HiCic4Qx/nKLHb6eIM5zhDFzvH2P9+d7/z7V4Xe4dfrm9tNlc32zvtfHtjo7W01p5vft5Y/2p9tVhbWGq2FotiZaVZ1FZraTpfr6WzC/n8Yl5P02w2zvOs5rJ6Xq0lPk+TWBex12lqEx97H9vMxYn1zplqEuskibWSOnGxSZRW3rrZxAnrY6uUkk57r5z2xgodS2+lUEIrI0IppBDaWCe0kaHKZBRb5ZU3idTaOGetUaYmtNFOuzmnjTWxsFVbC0ySaZtmVhqhhVNeKWmMjKWUKgwjOR4XgkdhwHnIw0goFlEecBaGjIcsoAEPOOdhxAhjnDNCGWGcB4ywgFBK6FvQCp3AO0bfjek9pVN0rAmt0Bn6Mf2Ifkjfv7Wv6TKt0Gm6TD+h/wcAAP//jQx5pw==",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.988178666,
+  "start_unix_us": 1797599944743939,
+  "shape_tests": {
+    "count": 14801,
+    "mean": 0.12945071278967638,
+    "p50": 0,
+    "p90": 0,
+    "p99": 2,
+    "p999": 4,
+    "max": 7
+  },
+  "memory": {
+    "samples": 591,
+    "median_gb": 0.232,
+    "max_gb": 0.232
+  },
+  "wall_start": 1797599944.7360487
+}

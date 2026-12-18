@@ -1,0 +1,2102 @@
+[
+ {
+  "kind": "stock",
+  "event": 186802,
+  "lag_s": 0.008204936981201172,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 187545,
+  "lag_s": 0.007834196090698242,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 259,
+  "lag_s": 0.004426240921020508,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 189573,
+  "lag_s": 0.00711822509765625,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 194627,
+  "lag_s": 0.015347957611083984,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 195076,
+  "lag_s": 0.013807296752929688,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 196798,
+  "lag_s": 0.012627124786376953,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 293,
+  "lag_s": 0.010620832443237305,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 203666,
+  "lag_s": 0.009024858474731445,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 300,
+  "lag_s": 0.004655122756958008,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 301,
+  "lag_s": 0.010598897933959961,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 205651,
+  "lag_s": 0.020697832107543945,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 326,
+  "lag_s": 0.008214473724365234,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 215713,
+  "lag_s": 0.016326189041137695,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 335,
+  "lag_s": 0.008148431777954102,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 339,
+  "lag_s": 0.010716915130615234,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 223046,
+  "lag_s": 0.009341239929199219,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 227762,
+  "lag_s": 0.00786280632019043,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 228348,
+  "lag_s": 0.011359453201293945,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 359,
+  "lag_s": 0.011990785598754883,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 232008,
+  "lag_s": 0.010530948638916016,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 233887,
+  "lag_s": 0.009904861450195312,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 234391,
+  "lag_s": 0.013863563537597656,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 237295,
+  "lag_s": 0.016535043716430664,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 372,
+  "lag_s": 0.013893604278564453,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 240323,
+  "lag_s": 0.007746458053588867,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 383,
+  "lag_s": 0.009050130844116211,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 242532,
+  "lag_s": 0.017334699630737305,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 243302,
+  "lag_s": 0.01674818992614746,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 244282,
+  "lag_s": 0.011504650115966797,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 245087,
+  "lag_s": 0.00730586051940918,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 395,
+  "lag_s": 0.009278535842895508,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 399,
+  "lag_s": 0.00777745246887207,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 248066,
+  "lag_s": 0.011623620986938477,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 249387,
+  "lag_s": 0.014617681503295898,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 407,
+  "lag_s": 0.00488734245300293,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 251178,
+  "lag_s": 0.010818243026733398,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 254677,
+  "lag_s": 0.010863780975341797,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 427,
+  "lag_s": 0.011509418487548828,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 257743,
+  "lag_s": 0.014647960662841797,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 261948,
+  "lag_s": 0.01634073257446289,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 266268,
+  "lag_s": 0.008149385452270508,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 444,
+  "lag_s": 0.0044176578521728516,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 268249,
+  "lag_s": 0.01179814338684082,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 270576,
+  "lag_s": 0.00833582878112793,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 271201,
+  "lag_s": 0.015135049819946289,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 272884,
+  "lag_s": 0.01172327995300293,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 461,
+  "lag_s": 0.008614063262939453,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 462,
+  "lag_s": 0.005902290344238281,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 276362,
+  "lag_s": 0.015737295150756836,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 277000,
+  "lag_s": 0.0070841312408447266,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 284505,
+  "lag_s": 0.008307218551635742,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 296144,
+  "lag_s": 0.01015615463256836,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 296169,
+  "lag_s": 0.013211250305175781,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 313327,
+  "lag_s": 0.017369508743286133,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 315427,
+  "lag_s": 0.012334585189819336,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 316850,
+  "lag_s": 0.009113788604736328,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 560,
+  "lag_s": 0.007800579071044922,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 320728,
+  "lag_s": 0.013165950775146484,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 328247,
+  "lag_s": 0.011754274368286133,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 586,
+  "lag_s": 0.006598472595214844,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 329297,
+  "lag_s": 0.00805521011352539,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 329904,
+  "lag_s": 0.013645648956298828,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 331144,
+  "lag_s": 0.013980627059936523,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 593,
+  "lag_s": 0.0057222843170166016,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 594,
+  "lag_s": 0.006533145904541016,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 337256,
+  "lag_s": 0.011130094528198242,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 338344,
+  "lag_s": 0.010653257369995117,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 642,
+  "lag_s": 0.013677358627319336,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 351183,
+  "lag_s": 0.012724161148071289,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 360338,
+  "lag_s": 0.013981342315673828,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 686,
+  "lag_s": 0.0049152374267578125,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 364251,
+  "lag_s": 0.00887608528137207,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 704,
+  "lag_s": 0.010893583297729492,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 708,
+  "lag_s": 0.01750326156616211,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 372979,
+  "lag_s": 0.012864112854003906,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 729,
+  "lag_s": 0.008615493774414062,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 732,
+  "lag_s": 0.011359214782714844,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 379958,
+  "lag_s": 0.01381063461303711,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 736,
+  "lag_s": 0.0040950775146484375,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 749,
+  "lag_s": 0.008220911026000977,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 394644,
+  "lag_s": 0.009749889373779297,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 399759,
+  "lag_s": 0.012998104095458984,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 400961,
+  "lag_s": 0.007108449935913086,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 784,
+  "lag_s": 0.008319616317749023,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 403886,
+  "lag_s": 0.012859582901000977,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 411729,
+  "lag_s": 0.017061471939086914,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 414654,
+  "lag_s": 0.009399652481079102,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 841,
+  "lag_s": 0.006890773773193359,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 423215,
+  "lag_s": 0.0075643062591552734,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 426039,
+  "lag_s": 0.015600204467773438,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 864,
+  "lag_s": 0.0071413516998291016,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 870,
+  "lag_s": 0.006058216094970703,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 430795,
+  "lag_s": 0.01501607894897461,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 871,
+  "lag_s": 0.0065839290618896484,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 880,
+  "lag_s": 0.006182670593261719,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 881,
+  "lag_s": 0.004788637161254883,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 434885,
+  "lag_s": 0.011414766311645508,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 435097,
+  "lag_s": 0.008012056350708008,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 888,
+  "lag_s": 0.007074832916259766,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 438053,
+  "lag_s": 0.007025241851806641,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 910,
+  "lag_s": 0.015588045120239258,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 912,
+  "lag_s": 0.011322259902954102,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 444824,
+  "lag_s": 0.008920431137084961,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 445319,
+  "lag_s": 0.02140974998474121,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 923,
+  "lag_s": 0.007915019989013672,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 451958,
+  "lag_s": 0.008010387420654297,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 454277,
+  "lag_s": 0.012058734893798828,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 955,
+  "lag_s": 0.00855255126953125,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 964,
+  "lag_s": 0.014404058456420898,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 965,
+  "lag_s": 0.004579305648803711,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 461289,
+  "lag_s": 0.016582727432250977,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 462156,
+  "lag_s": 0.009191274642944336,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 977,
+  "lag_s": 0.006240129470825195,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 472034,
+  "lag_s": 0.018006086349487305,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1002,
+  "lag_s": 0.014858245849609375,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 473604,
+  "lag_s": 0.017778635025024414,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 475447,
+  "lag_s": 0.00764155387878418,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1013,
+  "lag_s": 0.006506443023681641,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 477770,
+  "lag_s": 0.008305788040161133,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 479629,
+  "lag_s": 0.0073473453521728516,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1021,
+  "lag_s": 0.010106325149536133,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1029,
+  "lag_s": 0.0037403106689453125,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 490836,
+  "lag_s": 0.010312080383300781,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 496255,
+  "lag_s": 0.01024937629699707,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1078,
+  "lag_s": 0.005783796310424805,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 499312,
+  "lag_s": 0.006942272186279297,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1086,
+  "lag_s": 0.016510486602783203,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 499926,
+  "lag_s": 0.02395939826965332,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1094,
+  "lag_s": 0.009426593780517578,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 508207,
+  "lag_s": 0.007546186447143555,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 511774,
+  "lag_s": 0.011140823364257812,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1137,
+  "lag_s": 0.011951208114624023,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1154,
+  "lag_s": 0.008475065231323242,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 530345,
+  "lag_s": 0.014351606369018555,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 531738,
+  "lag_s": 0.009988784790039062,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 535063,
+  "lag_s": 0.009403705596923828,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1175,
+  "lag_s": 0.006289005279541016,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1184,
+  "lag_s": 0.0051610469818115234,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 540700,
+  "lag_s": 0.013112545013427734,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1190,
+  "lag_s": 0.01137995719909668,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 544969,
+  "lag_s": 0.016799211502075195,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1200,
+  "lag_s": 0.010402679443359375,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1209,
+  "lag_s": 0.0058405399322509766,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 554710,
+  "lag_s": 0.009617328643798828,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 556078,
+  "lag_s": 0.010622024536132812,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 556494,
+  "lag_s": 0.007724761962890625,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 558879,
+  "lag_s": 0.008055686950683594,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 561488,
+  "lag_s": 0.010532617568969727,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 562190,
+  "lag_s": 0.009768486022949219,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 562362,
+  "lag_s": 0.014151334762573242,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 563905,
+  "lag_s": 0.01555943489074707,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1276,
+  "lag_s": 0.006203413009643555,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1279,
+  "lag_s": 0.005648136138916016,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 570352,
+  "lag_s": 0.00813913345336914,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 572485,
+  "lag_s": 0.016599416732788086,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 574657,
+  "lag_s": 0.011847734451293945,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1304,
+  "lag_s": 0.01099848747253418,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1313,
+  "lag_s": 0.013875246047973633,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 579130,
+  "lag_s": 0.01698017120361328,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1321,
+  "lag_s": 0.007752895355224609,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 583523,
+  "lag_s": 0.01608729362487793,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 584797,
+  "lag_s": 0.009701967239379883,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1337,
+  "lag_s": 0.004964351654052734,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1346,
+  "lag_s": 0.004792451858520508,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 591435,
+  "lag_s": 0.013972282409667969,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 593821,
+  "lag_s": 0.01110529899597168,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 596247,
+  "lag_s": 0.0075266361236572266,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 597258,
+  "lag_s": 0.010445117950439453,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1361,
+  "lag_s": 0.007201671600341797,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 600612,
+  "lag_s": 0.007673501968383789,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 604193,
+  "lag_s": 0.00830078125,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 604235,
+  "lag_s": 0.008979320526123047,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 609794,
+  "lag_s": 0.013819694519042969,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1405,
+  "lag_s": 0.011847496032714844,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 618346,
+  "lag_s": 0.007046222686767578,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 618890,
+  "lag_s": 0.007495880126953125,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 620778,
+  "lag_s": 0.0065402984619140625,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 622210,
+  "lag_s": 0.009958744049072266,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1417,
+  "lag_s": 0.013827085494995117,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1431,
+  "lag_s": 0.013402223587036133,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 628924,
+  "lag_s": 0.013367176055908203,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 631391,
+  "lag_s": 0.01764082908630371,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 634115,
+  "lag_s": 0.011717557907104492,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1472,
+  "lag_s": 0.01335000991821289,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 642463,
+  "lag_s": 0.007536411285400391,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 647187,
+  "lag_s": 0.01676630973815918,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 657812,
+  "lag_s": 0.011917829513549805,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 663527,
+  "lag_s": 0.007628440856933594,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 674760,
+  "lag_s": 0.019772052764892578,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 680456,
+  "lag_s": 0.014835357666015625,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 683475,
+  "lag_s": 0.009843826293945312,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1594,
+  "lag_s": 0.011136770248413086,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 691140,
+  "lag_s": 0.009786844253540039,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 693107,
+  "lag_s": 0.009105920791625977,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 700446,
+  "lag_s": 0.014138221740722656,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 718743,
+  "lag_s": 0.007998228073120117,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 720460,
+  "lag_s": 0.012192726135253906,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 723119,
+  "lag_s": 0.019918203353881836,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 733297,
+  "lag_s": 0.007770538330078125,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1716,
+  "lag_s": 0.008065223693847656,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1718,
+  "lag_s": 0.009916067123413086,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 735566,
+  "lag_s": 0.017257213592529297,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 737681,
+  "lag_s": 0.010170936584472656,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1727,
+  "lag_s": 0.005453348159790039,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 743433,
+  "lag_s": 0.018639564514160156,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 745793,
+  "lag_s": 0.013506412506103516,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 753312,
+  "lag_s": 0.007169246673583984,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 754558,
+  "lag_s": 0.007110595703125,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 755952,
+  "lag_s": 0.007544994354248047,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 757463,
+  "lag_s": 0.008593559265136719,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1752,
+  "lag_s": 0.004088401794433594,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 763232,
+  "lag_s": 0.012583017349243164,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 764211,
+  "lag_s": 0.008287906646728516,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 764759,
+  "lag_s": 0.014534235000610352,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 766333,
+  "lag_s": 0.008200645446777344,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 769196,
+  "lag_s": 0.016657352447509766,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 774807,
+  "lag_s": 0.017107248306274414,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1785,
+  "lag_s": 0.011650800704956055,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1789,
+  "lag_s": 0.005353450775146484,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 790419,
+  "lag_s": 0.017082929611206055,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1796,
+  "lag_s": 0.005621433258056641,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1802,
+  "lag_s": 0.013417959213256836,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 798723,
+  "lag_s": 0.009759664535522461,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 800583,
+  "lag_s": 0.01447296142578125,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 809310,
+  "lag_s": 0.012935161590576172,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 811745,
+  "lag_s": 0.007327556610107422,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 813638,
+  "lag_s": 0.012290000915527344,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1834,
+  "lag_s": 0.010060548782348633,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 821480,
+  "lag_s": 0.019173383712768555,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 822569,
+  "lag_s": 0.01296377182006836,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 823850,
+  "lag_s": 0.014158964157104492,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 827653,
+  "lag_s": 0.007590770721435547,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 831730,
+  "lag_s": 0.014208078384399414,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1847,
+  "lag_s": 0.01332545280456543,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 834793,
+  "lag_s": 0.014980316162109375,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 836353,
+  "lag_s": 0.009103059768676758,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 842327,
+  "lag_s": 0.014026165008544922,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 845739,
+  "lag_s": 0.01723480224609375,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 845969,
+  "lag_s": 0.016270160675048828,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 846112,
+  "lag_s": 0.01498103141784668,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 848562,
+  "lag_s": 0.015365362167358398,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1864,
+  "lag_s": 0.005392551422119141,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1865,
+  "lag_s": 0.005006551742553711,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 851702,
+  "lag_s": 0.011353731155395508,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 853658,
+  "lag_s": 0.011759281158447266,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1875,
+  "lag_s": 0.008127212524414062,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 856895,
+  "lag_s": 0.012943744659423828,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1877,
+  "lag_s": 0.009778499603271484,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 864072,
+  "lag_s": 0.019013166427612305,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 865005,
+  "lag_s": 0.00970911979675293,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 866991,
+  "lag_s": 0.014862537384033203,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 869341,
+  "lag_s": 0.008382081985473633,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 869352,
+  "lag_s": 0.009881734848022461,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1893,
+  "lag_s": 0.007248640060424805,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1895,
+  "lag_s": 0.007442951202392578,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1897,
+  "lag_s": 0.007494211196899414,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 874274,
+  "lag_s": 0.013597726821899414,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 879233,
+  "lag_s": 0.012781858444213867,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 888124,
+  "lag_s": 0.008507728576660156,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 893190,
+  "lag_s": 0.007205486297607422,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 894131,
+  "lag_s": 0.015609979629516602,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1919,
+  "lag_s": 0.007622718811035156,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 895022,
+  "lag_s": 0.010009288787841797,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 896705,
+  "lag_s": 0.013567447662353516,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 899292,
+  "lag_s": 0.018338918685913086,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1927,
+  "lag_s": 0.005539417266845703,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1929,
+  "lag_s": 0.005850791931152344,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1931,
+  "lag_s": 0.008008003234863281,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1932,
+  "lag_s": 0.0077991485595703125,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 913863,
+  "lag_s": 0.0070934295654296875,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 914148,
+  "lag_s": 0.009125471115112305,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1939,
+  "lag_s": 0.011658430099487305,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 929243,
+  "lag_s": 0.008254766464233398,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 936789,
+  "lag_s": 0.011019229888916016,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 937869,
+  "lag_s": 0.006946086883544922,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 940335,
+  "lag_s": 0.006955623626708984,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 946840,
+  "lag_s": 0.008484125137329102,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 954515,
+  "lag_s": 0.014448881149291992,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 956832,
+  "lag_s": 0.006922483444213867,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 958491,
+  "lag_s": 0.007028818130493164,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 960553,
+  "lag_s": 0.009316205978393555,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 961386,
+  "lag_s": 0.006418704986572266,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1967,
+  "lag_s": 0.0072515010833740234,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 969512,
+  "lag_s": 0.0074007511138916016,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 971959,
+  "lag_s": 0.013614892959594727,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1972,
+  "lag_s": 0.004530429840087891,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 975203,
+  "lag_s": 0.011054277420043945,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 982724,
+  "lag_s": 0.006513357162475586,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 983682,
+  "lag_s": 0.007749795913696289,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 984890,
+  "lag_s": 0.01377415657043457,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1976,
+  "lag_s": 0.006012916564941406,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 986290,
+  "lag_s": 0.008435249328613281,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 988133,
+  "lag_s": 0.006558895111083984,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1978,
+  "lag_s": 0.004678249359130859,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "stock",
+  "event": 994244,
+  "lag_s": 0.006665706634521484,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 996475,
+  "lag_s": 0.00671839714050293,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "stock",
+  "event": 1003012,
+  "lag_s": 0.008237600326538086,
+  "wrong": [],
+  "answers": 5
+ },
+ {
+  "kind": "area",
+  "event": 1982,
+  "lag_s": 0.0035903453826904297,
+  "wrong": [],
+  "answers": 4
+ },
+ {
+  "kind": "area",
+  "event": 1986,
+  "lag_s": 0.007775068283081055,
+  "wrong": [],
+  "answers": 4
+ }
+]

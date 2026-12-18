@@ -1,0 +1,79 @@
+{
+  "probes": 200,
+  "unseen": 0,
+  "wrong": [],
+  "lag_s": {
+    "p50": 0.00817418098449707,
+    "p99": 0.015796661376953125,
+    "max": 0.017754077911376953
+  },
+  "event_batches": 5057,
+  "bad_posts": [],
+  "sender_late_s": {
+    "p99": 0.0058917999267578125,
+    "max": 0.010864019393920898
+  },
+  "w1": {
+    "schedule": "/home/ubuntu/delivery-promises/data/workloads/L-42-geo/w1-0100.tsv",
+    "target": "http://127.0.0.1:56773",
+    "path": "/listing",
+    "speed": 1,
+    "offered_rate": 99.99798530676625,
+    "achieved_rate": 99.99798530676625,
+    "sent": 35988,
+    "measured": 29999,
+    "errors": 0,
+    "latency_us": {
+      "count": 29999,
+      "mean": 2380.9701990066337,
+      "p50": 1747,
+      "p90": 4871,
+      "p99": 6591,
+      "p999": 8935,
+      "max": 11175
+    },
+    "service_time_us": {
+      "count": 29999,
+      "mean": 2372.9402980099335,
+      "p50": 1738,
+      "p90": 4863,
+      "p99": 6587,
+      "p999": 8927,
+      "max": 11167
+    },
+    "dispatch_late_us": {
+      "count": 29999,
+      "mean": 2.8560618687289576,
+      "p50": 1,
+      "p90": 3,
+      "p99": 47,
+      "p999": 59,
+      "max": 68
+    },
+    "histogram": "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",
+    "threads": 2,
+    "workers": 256,
+    "warmup_seconds": 60,
+    "wall_seconds": 360.004389057,
+    "start_unix_us": 1797630456427251,
+    "shape_tests": {
+      "count": 29999,
+      "mean": 2.9784326144204805,
+      "p50": 0,
+      "p90": 11,
+      "p99": 36,
+      "p999": 45,
+      "max": 52
+    }
+  },
+  "speed": 1.0,
+  "area": {
+    "probes": 100,
+    "unseen": 0,
+    "lag_s": {
+      "p50": 0.0028285980224609375,
+      "p99": 0.007589817047119141,
+      "max": 0.008397817611694336
+    }
+  }
+}

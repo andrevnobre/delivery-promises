@@ -1,0 +1,59 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-geo/w1-0050.tsv",
+  "target": "http://127.0.0.1:53373",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 49.338698105329996,
+  "achieved_rate": 49.338698105329996,
+  "sent": 17818,
+  "measured": 14801,
+  "errors": 0,
+  "latency_us": {
+    "count": 14801,
+    "mean": 396.0404702384974,
+    "p50": 371,
+    "p90": 547,
+    "p99": 681,
+    "p999": 773,
+    "max": 1017
+  },
+  "service_time_us": {
+    "count": 14801,
+    "mean": 387.95047631916765,
+    "p50": 363,
+    "p90": 539,
+    "p99": 672,
+    "p999": 765,
+    "max": 1009
+  },
+  "dispatch_late_us": {
+    "count": 14801,
+    "mean": 2.9430443888926425,
+    "p50": 1,
+    "p90": 3,
+    "p99": 49,
+    "p999": 59,
+    "max": 64
+  },
+  "histogram": "HISTFAAAAl542iSSwUt0VRyGz/ub893vdDveLqfD6XA4XS7DZbpcBpuGry8ZpilCXIhIhIjUECFDuHAVIiIiIUOIiEQNg8kgg8ggMoi0kBAREWnROlr3B7SI/oIYfBYvL8/68d2f32aMjhljYIyV2DOTz16+F7FP/n0Wv5ToTWKcSvwFMSoR45wCTpyiKAiFFFwGUsggElFoImuM0UVqXe5drUiq9WprurHYai7XP20tNRbb86sLC9vbnS86B1jf/fZ77OEHHGJra7OHnSHG2EcPXZyij3v8iDMMsXOBK/yJE5xgjD4e8Q9GuMEj/sYTzjHCFYZ4wjVu8AcuMcIDRrjFEQa4xW/4HWMM8BcecI4L/IoLnOES1xjiDv9hgDvc4xzHOMMRrvETxhhigD72cIMuHjDAAfo4xQg9bO6hj30cYa2HQ/SwcYoutnf38d1G5/OtLzsrq+2V9cXVb9rzs0srteV2q9FYaH729eyrteZSdW5upjXzutHMG5Wi+rpaJPX69Ks0L2pZrZpn1aQofO58lmR5WknTrJJFrpImhfI+cbacG18uV2JvbcXadNrZxOlyorPYppkyTsXWyXLirHLeGmWUVlYYbbwLlTYm0SZUSroo9qFRQjuZuCiJYyOVjkNlYxWnsuxik7vE61QrLa3JvU9s5k3FuXKaeW1d6qSNtZIm1NIomcRWqlBGkRKR1VEUKiECGYpQBFIFkRQhccGJC+IBDwQTQSACzihkNEmIAiLOwiliNCHgk+WTwkr0BpXoJU1RiYjRW0Qv6EN6h96l9+kjmqIP6GP6iv4PAAD//xgPefQ=",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.988146455,
+  "start_unix_us": 1797600674744633,
+  "shape_tests": {
+    "count": 14801,
+    "mean": 0.12945071278967638,
+    "p50": 0,
+    "p90": 0,
+    "p99": 2,
+    "p999": 4,
+    "max": 7
+  },
+  "memory": {
+    "samples": 590,
+    "median_gb": 0.232,
+    "max_gb": 0.232
+  },
+  "wall_start": 1797600674.7362795
+}

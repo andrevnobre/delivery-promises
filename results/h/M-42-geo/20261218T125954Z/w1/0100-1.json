@@ -1,0 +1,59 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-geo/w1-0100.tsv",
+  "target": "http://127.0.0.1:53373",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 99.99798530676625,
+  "achieved_rate": 99.99798530676625,
+  "sent": 35988,
+  "measured": 29999,
+  "errors": 0,
+  "latency_us": {
+    "count": 29999,
+    "mean": 386.53398446614887,
+    "p50": 360,
+    "p90": 546,
+    "p99": 680,
+    "p999": 843,
+    "max": 1030
+  },
+  "service_time_us": {
+    "count": 29999,
+    "mean": 378.87209573652456,
+    "p50": 352,
+    "p90": 538,
+    "p99": 671,
+    "p999": 838,
+    "max": 1020
+  },
+  "dispatch_late_us": {
+    "count": 29999,
+    "mean": 2.9200973365778857,
+    "p50": 1,
+    "p90": 3,
+    "p99": 48,
+    "p999": 59,
+    "max": 61
+  },
+  "histogram": "HISTFAAAAuh42iyST2jbZhjGv/f5vsiqJlzVFcYEYzzPaEIITQghjNA8EUJmTCjFjB7CGCWYEUYJJafRUwjGlFBC8UwIY5QQTAghhFJyGDuUUcowxZhSzChhjBGGGSGHbAcfShhD7j743j/P+/CcfvnWdzcZ458zxogxxtn7l8ws9XGafXb5Xvgb4EiBgWEGXDBAApOYkIUQQoGsCEVR06qiZTVZ1TLpXLFoa1bed+J6HIU1M6g3lxbDuyt3m4+oRQ+aXdqkHerRLvVoi3bpOT2iAZ1Qj97SkAb0M/1Jz2lIbUzojK6ohR28ox9whIfo4AiH2MOv6OIEI/yEA7zCKxzjHJcYYYghxjjAS1xhjL+wzrf4vxjiDFeYoM23+B/4ng9xiX8wwRjnOMNvOMQvuMAGX+d9bPMxXqOP13iGCzzmL3CMF3iLY4zQxzn6OMY+jvAMA5yghR6eTpUeBjhABwfYxSbWsYM97OMdPUYXm5jQKQ3odzqlU+pTGxc0oqf0ht7Qj3RIW9SnDu3RNr2kJ9ShDWpNe4e61KU2dekJbdI+PehM5bVtuvftapvWvly+v9J8SKvLX9+5901jg764f3sxWl5brTe/aq40l2r1+FZjsb50a6HRWIzmw4Xqwm23MdfwqtX5+p3Ir1RdP/JDa8Gfd12vZtX9Octz7aBasUzXDrzIKBhx2YlMzyzkS6FTsot22Q+LhmMaZmCWfC8s2WXbcQzDNkpFo2xZdhxbFSPvmCW7EtYcLwqLoeeYhj83V4nsquVXvDiwXDcK4sCt2bEbVYMoyBmmY5YNp5Avl7KFXKZQ1mdzubyeUXQ9pyvpQkbLzEoZPZvVZ7NyNq0pmirLQpckSRGqqiiaomiSyhRFkiBBVuWEUgFJBgcSXiGSKpIF7P8PpKQEaiEAkZIFmIBguCY4MJMwz5Mjg0gBTHDMJAbMCCY+SAJS05hpmOAiNXVzXAdugOFD3MQNXAfHp7gGfCI+wn8BAAD//wxDu2I=",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.996975986,
+  "start_unix_us": 1797601039750170,
+  "shape_tests": {
+    "count": 29999,
+    "mean": 0.1325044168138938,
+    "p50": 0,
+    "p90": 0,
+    "p99": 2,
+    "p999": 4,
+    "max": 8
+  },
+  "memory": {
+    "samples": 590,
+    "median_gb": 0.232,
+    "max_gb": 0.232
+  },
+  "wall_start": 1797601039.7366192
+}

@@ -1,0 +1,53 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-geo/w1-0100.tsv",
+  "target": "http://127.0.0.1:57091",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 99.99798530676625,
+  "achieved_rate": 99.99798530676625,
+  "sent": 35988,
+  "measured": 29999,
+  "errors": 0,
+  "latency_us": {
+    "count": 29999,
+    "mean": 389.3601786726224,
+    "p50": 363,
+    "p90": 551,
+    "p99": 694,
+    "p999": 860,
+    "max": 1088
+  },
+  "service_time_us": {
+    "count": 29999,
+    "mean": 381.62038734624485,
+    "p50": 355,
+    "p90": 542,
+    "p99": 683,
+    "p999": 849,
+    "max": 1086
+  },
+  "dispatch_late_us": {
+    "count": 29999,
+    "mean": 2.918363945464849,
+    "p50": 1,
+    "p90": 3,
+    "p99": 48,
+    "p999": 59,
+    "max": 69
+  },
+  "histogram": "HISTFAAAAvB42jRTb2QkZxx+n2ffTCab6XS7SVes7XaNtR1jjDHGiLHSFWutc6Ki7kPFiog496FOVZwTESdWVMRpT5yIFfshYq1z6px1ticqatU6JyK2p6pOPp1+OHFORVVNos+H9/nD++XxezLrP4wJEbshhIAQIiauEGkx/JkuPn97FfxGfsIPJSkoSFKSUlKVIh5B0+Oark/kkuOpVCadtT3LNjzPtQvTxS9rlfLCzMy33yx9dfvOysrdB6hj+e4mmtjGAR7hEXp4ij28RBttPMYL9NHGOY7wHhe4wDtscYvf8W/U+T3f4R532OQ+9zjgJvf5hEdsscN9tnmfHba5Fhtwl8+5zi4b/IUHPOUxz/k7+2zxNQ95dqnrHPBHvuBznnDAVzzjKXt8yi673Oav7PEx3/CQfW6wzx7f8j53OeAz7rDDXZ5whw22+R4b/JlHXOcG2zzgFh/yX/yDBu/xDS7wChfoock/cIa/cI5jdNHBKV7jAC/RxyG6aOEJTvAnujjGM/TQvexnG5tooI0WGthDB3U8QBMtHGF597K+JtbwEHWsrmHx9vLXK4t13FpdvbO4NH9z4WZtZf6LWm2hNjd7a2auVpldul5dWihfv3Zj9lp1brq8WK1WpirT86VyGFRnStMV2yuHk07JmZwyq2Yxb7t2GMwa1qQTmr7lW66RLhi2nXaMUmBZufyEUfCDgpX2clnfsA3TdzzHsQw/LExapuEUbMux3Jzt2WYw5flB4BeD0A/yYRC6+UIYlFzbLXpTdiHwfMvNWyXDL9qelXXzVjqbDc1cxsvn0smkkTOTSTOVSY9n9ZSRyWvpRCGZ0ib0cV1OZHRViydUNa4nE3EtqWq6pisJVYlrWkJVpa6oiqZIybhUhKJQKIqQjEkhVUlF0aJLllKhGpOUFDJ6paCUMUascJgjjDFyw4yIQ3KIVxsYiybAEckoEeTQ/8sYkoJDHOVo9GeYkRnhxxwhP6LgKD9ljGPkT+AH/C8AAP//qorDyg==",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.996954897,
+  "start_unix_us": 1797613498638014,
+  "shape_tests": {
+    "count": 29999,
+    "mean": 0.6256208540284676,
+    "p50": 0,
+    "p90": 2,
+    "p99": 8,
+    "p999": 14,
+    "max": 17
+  }
+}

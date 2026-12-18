@@ -1,0 +1,59 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-geo/w1-0050.tsv",
+  "target": "http://127.0.0.1:55693",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 49.338698105329996,
+  "achieved_rate": 49.338698105329996,
+  "sent": 17818,
+  "measured": 14801,
+  "errors": 0,
+  "latency_us": {
+    "count": 14801,
+    "mean": 388.9454090939801,
+    "p50": 364,
+    "p90": 537,
+    "p99": 675,
+    "p999": 773,
+    "max": 984
+  },
+  "service_time_us": {
+    "count": 14801,
+    "mean": 380.78292007296807,
+    "p50": 355,
+    "p90": 529,
+    "p99": 665,
+    "p999": 766,
+    "max": 979
+  },
+  "dispatch_late_us": {
+    "count": 14801,
+    "mean": 2.9362205256401595,
+    "p50": 1,
+    "p90": 3,
+    "p99": 48,
+    "p999": 59,
+    "max": 61
+  },
+  "histogram": "HISTFAAAAld42iSSUUsbWxDHz3/2uFnXZVnOPfdw7uGwLEvIXUKQIBJEgjd4w70SpJRSfAgSpA+liJRSihQRkWJ9EAliiwQp0kIQERERCSIiUqT40Cc/ST9CSZzhNwzDb+Zp7ManPxijA8YYGGMOe4x+z3J/h+yfX4+Dbw4x7tAQeZyIM3LI4R4nTq4f+VEQiMjTXHsyCbUYNVZmVZtmaakwUSxWG6O1ynR9vD43N99cWGq9ar1Yx+rq6vIm2lhaW1tpYxsd7OEOp7jBV5yghxMc42KQ5zjHBa5xhAsc4RAPuMQljnGJn7jFj8HW6cA6wQO2sI8udnGPK5zhCre4xw4O0EMHh1j5jgPcYBc3+IJr9LCPO7RxjO6APWzhM87QGxzsYgNtdLGNXbzeRAc76GIfH7CODhbfvlnH4vL8BlZ28H5hoTXdbL173nzWfDk193S+XpttzM5U/6s9mWpMlivVsfF6rVEdrc5MVcdmSpWJYn6ynGWViaxYjE2pnJXSgp3M0lKi8zZNbCktC53PpI1jW7BFI0ykbJYk0hZ0mjdJPomtiW0Sm7yyRsfaWm1NFChhlJFaKBlGYRDJKBSh5wlf+Er7gfaFF+lIeVaFoZQmEKE0SmkRiEgGoYmljhKdWJVYFadShkZbo9M0LMSJjY2xKrVxJIXyAyuVVIH2I0/4SeAK1zVK8iCSYeD6vuv5gc8pdAOP+UTEXc91XfKIuf3vIe5yRuT2IZeTw7lDRA6xfiFGnBgNkUM5yvUtRsNEIzREORomRn/SR9D/5NBffXuERuhf+h0AAP//fm15rw==",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.988113114,
+  "start_unix_us": 1797608021899207,
+  "shape_tests": {
+    "count": 14801,
+    "mean": 0.7058306871157354,
+    "p50": 0,
+    "p90": 3,
+    "p99": 9,
+    "p999": 15,
+    "max": 18
+  },
+  "memory": {
+    "samples": 591,
+    "median_gb": 0.205,
+    "max_gb": 0.205
+  },
+  "wall_start": 1797608021.8910224
+}

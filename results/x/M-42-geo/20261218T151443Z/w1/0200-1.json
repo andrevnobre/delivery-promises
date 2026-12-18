@@ -1,0 +1,59 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-geo/w1-0200.tsv",
+  "target": "http://127.0.0.1:55693",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 198.70486577335805,
+  "achieved_rate": 198.70486577335805,
+  "sent": 71610,
+  "measured": 59607,
+  "errors": 0,
+  "latency_us": {
+    "count": 59607,
+    "mean": 367.6979213850722,
+    "p50": 338,
+    "p90": 532,
+    "p99": 673,
+    "p999": 859,
+    "max": 1154
+  },
+  "service_time_us": {
+    "count": 59607,
+    "mean": 360.8126897847568,
+    "p50": 331,
+    "p90": 525,
+    "p99": 664,
+    "p999": 853,
+    "max": 1142
+  },
+  "dispatch_late_us": {
+    "count": 59607,
+    "mean": 2.699246732766286,
+    "p50": 1,
+    "p90": 3,
+    "p99": 46,
+    "p999": 58,
+    "max": 65
+  },
+  "histogram": "HISTFAAAA2p42iRTcUTkaRj+3ud732++nfvdmNtdo9vLGDm7a52s01/rdCtdkoyRlYyRZCRjjCRJkjEyMrqMuYyRlbWSJCsjKyNZI0mykpOuP5Jz1kpWcpckOb/2+/i+x/M87+P956md+OOBUvo/pRQppbT6elysPE986tfzr8RfgIAFClAWYAXLDK/Xeo3XwO/1W7/P5/MH6upC9fW1z162NjdHX7V1DyTTND6YpSkq0h6VaZlW6Ii26JpuaB15rGIL8zjDIlbxGVmd16v6Fhs6ra+wrKt6R6/pK/1ZX+hLXeQiz/AEV3mPd/iYr7nEJ1yU1zIp53zCOfnEp7wkZ3zLGzIrs+aN5MwH2ZOy2Zd5uZZduZFNWTCbciqzkpZTOZADSZsLueRF2ZFpWZR/eVNOZE/WZEbW5YLLsizHsi+nvCETsiZzkpe0ZGRZ0nLIX/iUD7nC+3yuy1zgIz7gA87zDE/yNq9whv/RU7yl/9ZVvakneFf/qSt6Xu/rj/qd3tB5vagL+hYfdU5fYlrvoqT3sI4KtvEaK1hCFWsooIwi5jCJHDKYQwYlpJHDDZ3RFV3RFzqjI7qhEzqnfTqm93RIVdqmDVqhKn2gT1ShJXpHFcrTNr29Q2UqUYUKtEBLNEfvKUdzVKSxeXpLBcrQJM3QGpVomrJUpNEc5WiCFqhAU5ShwRKNT1FymvqHshTP0OgbmqQMpWmaxkZH8jTUk6ORVGIwTcN9ka6ReGqsL5mMxAciid54IhrpjfV2hsNNryLhjkhzR2Nnd6yl9WVje7gt2tLW86KrPdIYDXd3xKI9qf54a7In1tHbl+jsT2apOxlLDfZlaaizp7t3ID6WHBlIpXI0mJihRDyVo+Gu8VTbcLJrINLXkYoNt0Q7G9sjjQ2/tIQj4Yamn9qf1jc1hOpeNDx/HHweeva09ufg49CPwVCwJuCEgnW1NYFA4P7DQMBnvY/8/kdB56ETcO7fr/WZGmusY/zWeh3HcaxlY+H1MRs2bI3xWeM48LIxFrBsDCyMMswWDnuNl9nAtcKx1ioGDDO7jAG7jTLQgKMYPhi2Cu41UMzQYLg6ux/uOujSBtDuJLtOgRvJd0lQ7L58p3ugoKFZcM9VXCO+AXsAD99jhXvw4AG+gwc/4AkUvoW7h8L3UPgNvxP+DwAA///h3gDQ",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.97794908,
+  "start_unix_us": 1797610211959742,
+  "shape_tests": {
+    "count": 59607,
+    "mean": 0.7397956615833711,
+    "p50": 0,
+    "p90": 3,
+    "p99": 9,
+    "p999": 15,
+    "max": 18
+  },
+  "memory": {
+    "samples": 591,
+    "median_gb": 0.205,
+    "max_gb": 0.205
+  },
+  "wall_start": 1797610211.938405
+}

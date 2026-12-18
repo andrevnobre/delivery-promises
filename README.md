@@ -26,6 +26,8 @@ Phase 4 learned the promise from past shipments instead of the carrier tables, u
 
 Phase 6 filters search results by delivery promise. The search is given (an OpenSearch stand-in), so candidate P pushes each query's delivery tiers into it as Roaring bitmaps. **It passes at 1M SKUs (p99 44.6 ms at 100 req/s) and fails at 10M**: the bitmaps cover the whole catalog, 6.7 MB per request, and the search can't take them under load. The plain alternative, reading the matches in windows of 1,000 (reference W), already fails at 1M SKUs: p99 3.07 s at 25 req/s. Results in [docs/results.md](docs/results.md#phase-6-search-with-a-delivery-filter).
 
+Phase 7 adds delivery areas drawn on the map, such as a dark store's rings, with a point on the query. **Both designs pass at 10M SKUs with the same speed as C-rust** (800 req/s, p99 about 6.2 ms at 100 req/s, area changes seen within 0.02 s). H indexes the areas by H3 cell and runs 5 times fewer exact shape tests than X, a plain bounding-box grid, but that doesn't make it faster, and it starts 4 s slower. The plain grid is enough here. Results in [docs/results.md](docs/results.md#phase-7-drawn-delivery-areas).
+
 ## License
 
 Apache-2.0

@@ -1,0 +1,53 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-geo/w1-0100.tsv",
+  "target": "http://127.0.0.1:35427",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 99.99798530676625,
+  "achieved_rate": 99.99798530676625,
+  "sent": 35988,
+  "measured": 29999,
+  "errors": 0,
+  "latency_us": {
+    "count": 29999,
+    "mean": 388.02530084336144,
+    "p50": 361,
+    "p90": 551,
+    "p99": 691,
+    "p999": 863,
+    "max": 1146
+  },
+  "service_time_us": {
+    "count": 29999,
+    "mean": 379.87176239207975,
+    "p50": 353,
+    "p90": 542,
+    "p99": 681,
+    "p999": 846,
+    "max": 1138
+  },
+  "dispatch_late_us": {
+    "count": 29999,
+    "mean": 2.970632354411814,
+    "p50": 1,
+    "p90": 3,
+    "p99": 49,
+    "p999": 59,
+    "max": 75
+  },
+  "histogram": "HISTFAAAAvN42iRTb2QkZxx+n2fffTM33UzWXqw1ttu11nSMNcYaY42YpqtitVERURGnok7lwzmxzn2IqnMiIlacbZ2KiJVGrIqIOOvEOedUxIl8iDpR1344serUOdUPcfqhJnnel+f353l+H3788os/XBciMS2EgBAiIa4Qx2LgY0N88u6q8Af5EckkeY2UkpKkElKkhaandKW0VCqdzZulTLGQtyzL96q18PP6VH1s9OvGxMRXd+80524vY2FhGSv4voUONrCFDh6gh8c4xDqO8RQv0cO/+AVt/oY+jvEf7vMRW+yjw/fY5BofXb4un3ONG9zlPg/ZY5svuM0eT3jINo/5mE95zlZimy94yuf8k1s84t/8la/ieYkLvuYhz3nEJ9znDt9xm094wQO+4hGPeMZT9tjjW57xIbvc5Tl3uMldHnCXLa5ymW1ucZ37bPEh/8EeN7nERXbY5U9c5QUu8CNf4i+8xjkWuco+3uMN3uIN+jjDCXbwO/o4wBme4RSb6OEEz9DBHg6wjg1sYwdd7OEBVrGBLrawgjbu4f7lzm4s49Y9rKGFNtbQvLmEFTTn528vNGfn55pLmJ+9++2dme+mv7w12bwxOzl+c2pmcmpqOpyZG5+Ios++mRkPGuOjUTDWCKOoHo403GB0zPVH/DCqe37Nsybyo55dDeulgh1YoWNaluvbXtkLnFrZdvK+XfAs2wmLJdv1olzg+YFds6oVP/DCulUcLgWuXS5XLHukVglcxyoHoReWxxwncvyq71lVtxEEWTeqeU5o14JKGLm2U64WKkHeLpVNK2uXc26lWCnmTNso5kq5fC6bN8yCaZqGnjdzZjpnGMPDykjrmYzMDGdUKmto6ZSma7rUJTVNpZWmdI1SNzRlSEVqSuhKV5RCSSVIoSjiJKlICqmkpKCQ1xgTBZmgSsYSJjjIBGWSQ5SCMaSM2wmSAxyIefDKdfU/4DUmeZ1DlxcT2wYpmJSx8gsOcJAfcoif8mfw/wAAAP//LMnCSQ==",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.996983614,
+  "start_unix_us": 1797613860369572,
+  "shape_tests": {
+    "count": 29999,
+    "mean": 0.6256208540284676,
+    "p50": 0,
+    "p90": 2,
+    "p99": 8,
+    "p999": 14,
+    "max": 17
+  }
+}

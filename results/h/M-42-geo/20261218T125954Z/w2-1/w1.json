@@ -1,0 +1,53 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-geo/w1-0100.tsv",
+  "target": "http://127.0.0.1:53163",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 99.99798530676625,
+  "achieved_rate": 99.99798530676625,
+  "sent": 35988,
+  "measured": 29999,
+  "errors": 0,
+  "latency_us": {
+    "count": 29999,
+    "mean": 418.1307043568119,
+    "p50": 385,
+    "p90": 578,
+    "p99": 733,
+    "p999": 3223,
+    "max": 7547
+  },
+  "service_time_us": {
+    "count": 29999,
+    "mean": 409.9540651355045,
+    "p50": 376,
+    "p90": 570,
+    "p99": 721,
+    "p999": 3215,
+    "max": 7535
+  },
+  "dispatch_late_us": {
+    "count": 29999,
+    "mean": 3.061468715623854,
+    "p50": 1,
+    "p90": 3,
+    "p99": 50,
+    "p999": 60,
+    "max": 69
+  },
+  "histogram": "HISTFAAAA3x42iSTYWhT5xvF3+d3X2+vMabXtv80xph/lmZZdrmL4e4Ss9B1UkTCFkIRt2XdFx1uMBlbKKIOZLjipIiI61yR4sSVLogLUlwZRbrODSlORFwZQWSI24d9GJ0UkSFjH8at5z28HB4OPM+HcxJHP+tWSltKKVFKGeoJAq06nomol1aeDD42MNiMqVijFaBMMFVImyFtWdq2CIUtu8fuiUSj8WQsk4nHU27Gc91yYWBbf6XycmV4ZPd79aF648AxOfD+/jGZkEPnZUzGZUJa0pJZuSLfymW5KPMyK3PSlnuyLD/KkrRlWR7In7Iso0wyyhEu8q9McZVHcppJHkmTX5njLKNc5BKztJlhhltcYJoLPOYa95lnntvc4D5L3GGJOS4xTYsFWtxlhpM8ps0yJ7nKNW6wRJNr3OUmiywyzT2aLNLkLBM0ucoxpmkyyxUWOMMUJ5jkBC3GGOc4VzjPDP/IdVbkgTyUv2WKm/KL/C4P5ZaMc1MW5bqsSFvurKrLsix/yIK0ZVwWpCW3ZU6Oyzm5JGdlXs5JU8bkjEzJgpySEzIpp2VGzshJOSrnZUJOSePwUTkuI41Dhz86IkdkpNF4a9+o7K2P7Duwe+9IY//Qvl3V4Xp9Z3Xv0FBtqPFOrTZc271reGBn3dtVrVYqtbpXHaztKO/o356pvFYaHPCqxbJfGRwslAqDA6V8sZR1XSedznm+46W9lJMse242UXSdRMHLOH7K73eyTqrsxTI5J9sTzzqel3V8r+T7Tt4vuel0yS35Tn57rpTJFotef7qUL5aLju8WvKxfdlwn5RRcP71te8b1C8Vy0sum88lcOl3Oeqlc0o7Hs34mke+KZiK5ZDSZiMQTXeGYHQ7b0WiXHbMjUaurx47ZPaFoJGyFInbMtC3LCkVMdBgrRChgyMRCW+iwxjA1WJZWGJapLQVaaQOwgmRrM0i4SQCTddowTUMbKK1MrVCmAWtArb6AYKA7ArU2+NZppdfTgbFaFGWtGnV3UJzOwGmwEcX/2MoGDNNAsYH/Q69ej0Gn7uML4TfhJwm2dLCFXjbRzXfCG6xlM98IfXwNb/M6W9hKN+voC05az+fCVjrZRC97eJY1HOQpfhA+YCMvsocX+FL0J8JBevlK2MObdPIqBq9g8KE2+B56eZenWctfwnP0YfCpBHyen4X/AgAA//+2u9jO",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 359.997107586,
+  "start_unix_us": 1797605422489812,
+  "shape_tests": {
+    "count": 29999,
+    "mean": 0.1255708523617454,
+    "p50": 0,
+    "p90": 0,
+    "p99": 2,
+    "p999": 4,
+    "max": 8
+  }
+}

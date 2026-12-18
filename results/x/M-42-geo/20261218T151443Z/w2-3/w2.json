@@ -1,0 +1,79 @@
+{
+  "probes": 200,
+  "unseen": 0,
+  "wrong": [],
+  "lag_s": {
+    "p50": 0.0025806427001953125,
+    "p99": 0.00400233268737793,
+    "max": 0.004793643951416016
+  },
+  "event_batches": 3972,
+  "bad_posts": [],
+  "sender_late_s": {
+    "p99": 0.0008327960968017578,
+    "max": 0.0011811256408691406
+  },
+  "w1": {
+    "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-geo/w1-0100.tsv",
+    "target": "http://127.0.0.1:60797",
+    "path": "/listing",
+    "speed": 1,
+    "offered_rate": 99.99798530676625,
+    "achieved_rate": 99.99798530676625,
+    "sent": 35988,
+    "measured": 29999,
+    "errors": 0,
+    "latency_us": {
+      "count": 29999,
+      "mean": 388.1325044168139,
+      "p50": 362,
+      "p90": 548,
+      "p99": 686,
+      "p999": 862,
+      "max": 1076
+    },
+    "service_time_us": {
+      "count": 29999,
+      "mean": 380.12387079569316,
+      "p50": 353,
+      "p90": 540,
+      "p99": 676,
+      "p999": 853,
+      "max": 1069
+    },
+    "dispatch_late_us": {
+      "count": 29999,
+      "mean": 2.9782326077535917,
+      "p50": 1,
+      "p90": 3,
+      "p99": 49,
+      "p999": 60,
+      "max": 66
+    },
+    "histogram": "HISTFAAAAu942iySUWQkdwDG/983/52drm1tc2MbMdYYYzrG3BhrjLW221j7cI0VcdbJQ9RZfagT0YcTlYeoilXrxLpGnaiIExEr6sSJiDysOhEnIg8nYt3DOafOiaqKExVas9f//+H/+fl/38PnM5Z+viGEMiOEgBBCER9OokX680/El399AP+SKSklUzItSSkFpVRlRpPZkRFNy+RG8gXDyOZHCpYfu3boePXinajRmG7WZm/Pzc20vm7juzbmF37DJuZXsIo9LGMNx3iGI1xhgJOhOsYRXuASZ7hCj5d4wGtc4RE7fIkVrvMpH3GDq9zhJk/Z5xEvscUt7nKP23zCNb7mgK94wnOec5/P2OP74d+O0udz/s5zXvCYf/IFd/mOb/iW29zjGvvc5x5XlEOe8G8+50u+4SHPuMNDbnCDuzzhgDt8zDY3ecQuO3zALgdc5i63eI11rnOJ7/AP3uICV8N7jTav8SNf4T0u8Ade4xT7GKCHM5ziKc6wjQP0cTBs4ACr6KOHJ9hEF1308Cs66GHxIR5iC0v4CR08xmIXy0mbi138gtlv5xfu/4A27t1v3l3o4PtvZuYnp2Zb062Fuel79WarPleemro7PTl5+06rGTXGJ241J4K4XGk0Jm75tcnAr9eiqFGtxqW4Eob1imVWpkrVsXLRG/dDxzGLbuR5TlgKfcsuRlW3GDjBmG0Elu1bTqVgBrbjmWEYWXbsm5FZdJt5y7bKtaBiumU7KpdLfhSPV6rjkVEqxbEV+a7rFiO77BVrQbUWxlXHtTwnNCqe59hmPBaYhm0ZumfbupkfzRuWYeUKBV3PjWZ1fWw0nzP0bC6XzY3msrrOXDaTlXlN1TRNMpNRNU0KMqNJSlVTpZAyQ0pVSEpJkWyXMkWpJixLIZVkymrykqQUVAUpSEWmpcJ0wpimQkGFpEJFiiSVilTIFNNSSCXBqhRDGxWmEvG/IYGpJCbFj+RnQ3iT/JQKb/Amv+LH/IL/BQAA//8AB8St",
+    "threads": 2,
+    "workers": 256,
+    "warmup_seconds": 60,
+    "wall_seconds": 359.996999265,
+    "start_unix_us": 1797614222100389,
+    "shape_tests": {
+      "count": 29999,
+      "mean": 0.6256208540284676,
+      "p50": 0,
+      "p90": 2,
+      "p99": 8,
+      "p999": 14,
+      "max": 17
+    }
+  },
+  "speed": 1.0,
+  "area": {
+    "probes": 100,
+    "unseen": 0,
+    "lag_s": {
+      "p50": 0.0019996166229248047,
+      "p99": 0.002355337142944336,
+      "max": 0.0023643970489501953
+    }
+  }
+}

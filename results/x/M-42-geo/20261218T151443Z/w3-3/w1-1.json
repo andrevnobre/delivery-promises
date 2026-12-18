@@ -1,0 +1,53 @@
+{
+  "schedule": "/home/ubuntu/delivery-promises/data/workloads/M-42-geo/w1-0100.tsv",
+  "target": "http://127.0.0.1:44853",
+  "path": "/listing",
+  "speed": 1,
+  "offered_rate": 98.67912196675842,
+  "achieved_rate": 98.67912196675842,
+  "sent": 12192,
+  "measured": 6203,
+  "errors": 0,
+  "latency_us": {
+    "count": 6203,
+    "mean": 370.28244397872,
+    "p50": 343,
+    "p90": 530,
+    "p99": 659,
+    "p999": 799,
+    "max": 4017
+  },
+  "service_time_us": {
+    "count": 6203,
+    "mean": 362.42140899564725,
+    "p50": 335,
+    "p90": 521,
+    "p99": 648,
+    "p999": 798,
+    "max": 4011
+  },
+  "dispatch_late_us": {
+    "count": 6203,
+    "mean": 2.9798484604223763,
+    "p50": 1,
+    "p90": 3,
+    "p99": 48,
+    "p999": 59,
+    "max": 64
+  },
+  "histogram": "HISTFAAAAbd42iSQwWrbXBCF7388mUzuP53eKhehCGFcY1whTGqMEa4QrhAhCGOyMCaEtJQu+ijdddkX7QsUipJZDB/fzOac4ufva+cQnXP/Oecm7nVGdpcfzH3+8yp+TXABhwtgApBgwgRHLEIQ8Sw+NZMs02QWQpLneZ4WYZrls2o9n7fzslotbte7ZrepdsO8Ot71i35/OO3v97umO9319/vHx+/nh/vNw/lcfz327fB0bk7t4/PhR/Pc9U9d87A+7trnb8PQdofm1A7N0NdN1w/Hujl09Xo9bKflpj5s6q7cbubb27ZeLldVebtY5ctlVSzLbazKUCyqVRaLPJ+VxdRmcZVOsyBplk/jLAm5ThNLg6ZmWWJRovoxV5FYmmXBYsiywjikapYYS2YhwiyQqrD3XhNW/4LwrF7YPAWDF3ZKIirMrJTIWJoasx9BTIkRY3hxJsRBSZWFWY2cildKyJtaNAtSsKam5ok5ChMZKzGx+aCs3oITqPNk8CBhEITBwgBk/INjInLsAAeBIxC9LDiM6goOb/COcD3eJrjCDSZ0iRtc4X9c4C0+4hPwHl/wd4Z/AQAA//96MjaM",
+  "threads": 2,
+  "workers": 256,
+  "warmup_seconds": 60,
+  "wall_seconds": 122.860891774,
+  "start_unix_us": 1797614832132492,
+  "shape_tests": {
+    "count": 6203,
+    "mean": 0.7202966306625826,
+    "p50": 0,
+    "p90": 3,
+    "p99": 9,
+    "p999": 15,
+    "max": 16
+  }
+}
